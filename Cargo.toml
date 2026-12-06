@@ -1,9 +1,13 @@
 [package]
 name = "dappr"
 version = "0.1.0"
-edition = "2021"
-authors = ["Davide Del Papa"]
 description = "Data Apps in Rust made easy"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords = ["wasm", "data-app", "dashboard", "reactive", "charts"]
+categories = ["wasm", "visualization", "web-programming", "gui"]
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -16,10 +20,16 @@ members = [
     "examples/*",
 ]
 
+[workspace.package]
+edition = "2021"
+authors = ["Davide Del Papa"]
+license = "MIT"
+repository = "https://github.com/davidedelpapa/dappr"
+
 [workspace.dependencies]
 # Internal crates
-dappr-macros = { path = "dappr-macros" }
-dappr-styles = { path = "dappr-styles" }
+dappr-macros = { path = "dappr-macros", version = "0.1.0" }
+dappr-styles = { path = "dappr-styles", version = "0.1.0" }
 
 # External crates
 wasm-bindgen = "0.2"

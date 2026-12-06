@@ -1,8 +1,11 @@
 [package]
 name = "dappr-styles"
 version = "0.1.0"
-edition = "2021"
-description = "Build-time CSS discovery and bundling for Dappr apps (used from build.rs)"
+description = "Compile-time CSS scoping and minifying for Dappr, with the vendored Pico CSS"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
 
 [lib]
 

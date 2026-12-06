@@ -1,7 +1,11 @@
 [package]
 name = "dappr-macros"
 version = "0.1.0"
-edition = "2021"
+description = "Procedural macros for Dappr: style!, style_file! and the built-in stylesheets"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
 
 [lib]
 proc-macro = true
