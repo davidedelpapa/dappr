@@ -60,38 +60,84 @@ dapp!(dapp, {
   `just example-loading`.
 - **Cargo features:** `csv` and `json` are on by default; `ndarray` adds
   `DTable::from_ndarray`. Use `default-features = false` to drop the parsers
-  you do not need.
+  you do not need (they cost nothing in an app that never calls them, but
+  they do take time to compile).
 
 See `just example-data`.
 
 ## Charts
 
-`line_chart`, `bar_chart` and `scatter_chart` take a table, the column for the
-x-axis, and the columns to plot. Like `dapp.table`, they follow a
-`Signal<DTable>`:
+Each chart takes a table, the column for the x-axis, and the columns to plot.
+Like `dapp.table`, they follow a `Signal<DTable>`:
 
 ```rust
 dapp.line_chart(&monthly, "month", &["north", "south", "east"])
     .title("Units sold per month")
     .y_label("Units");
 
+// The same numbers as parts of a whole.
+dapp.bar_chart(&monthly, "month", &["north", "south", "east"]).stacked();
+
+// Dates on x (2026-03-05, 2026-03, 2026-03-05 14:30) get a time axis.
+dapp.area_chart(&per_day, "date", &["revenue"]);
+
 // Bars compare totals: add up the orders of each region first.
 let by_region = selected.map(|orders| orders.sum_by("region", &["revenue"]));
-dapp.bar_chart(by_region, "region", &["revenue"]).title("Revenue by region");
+dapp.bar_chart(by_region, "region", &["revenue"]);
 
 dapp.scatter_chart(&selected, "units", &["revenue"]);
+
+// How one column's values are spread.
+dapp.histogram(&selected, "revenue").bins(10);
 ```
+
+| Chart | Use it for |
+|---|---|
+| `line_chart` | change along an ordered x: time, steps |
+| `area_chart` | the same, for an amount; best with one or two columns |
+| `bar_chart` | comparing categories; `.stacked()` for parts of a whole |
+| `scatter_chart` | how two numeric columns relate |
+| `histogram` | how the values of one column are spread |
 
 Every chart sizes itself to its place on the page, follows the light or dark
 theme, and comes with a legend (for several series), a read-out that follows
 the pointer or the arrow keys, and a "Show data" table. Colours are assigned in
 a fixed order chosen to stay distinguishable for colour-blind readers, which is
-why a line or bar chart draws at most 8 series and a scatter chart 3.
+why a line, area or bar chart draws at most 8 series and a scatter chart 3.
 
 For anything these do not cover, use a plotting crate: `dapp.svg(text)` shows
 SVG output (for example from `poloto`), and `dapp.canvas(w, h)` gives you a
 canvas to draw on (for example with `plotters`). See `just example-charts` and
 `just example-chart-crates`.
+
+## Markdown and LaTeX
+
+```rust
+dapp.markdown("## Method\n\nWe fit a **linear** model, $y = ax + b$.");
+dapp.latex(r"\hat{a} = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sum (x_i - \bar{x})^2}");
+
+// Both follow a Signal<String>: a live preview of what the user types.
+let notes = dapp.textarea("Notes (Markdown)");
+dapp.markdown(notes.value());
+
+// text! shorthands, with a template and a signal if you like.
+text!("Total: **{}**", total, _md);
+```
+
+- **Markdown** covers headings, emphasis, lists, links, images, code, tables,
+  task lists and footnotes; `$...$` and `$$...$$` are math.
+- **Safe by default.** HTML written inside Markdown is shown as text, links
+  that would run script go nowhere, and LaTeX cannot add markup, so text from
+  users, files and APIs can be shown as is. `dapp.markdown_with_html` allows
+  HTML, for text that is part of your app.
+- **Nothing to add to `index.html`.** Math is drawn as MathML, which browsers
+  display themselves. It looks best where a math font is installed (Cambria
+  Math, STIX Two Math, Latin Modern Math); most desktops have one.
+- **Cargo features:** `markdown` and `latex`, both on by default. Together
+  they add roughly 300 KB to the wasm of an app that uses them, and nothing to
+  one that does not.
+
+See `just example-prose`.
 
 ## Inputs
 

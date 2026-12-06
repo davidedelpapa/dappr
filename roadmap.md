@@ -86,9 +86,9 @@ Data types
 
 - Canvas -- OK (`dapp.canvas`, `Canvas::draw_on`) *(rustream: `<Canvas>` + `<CanvasElement>`)*
 
-- Markdown *(rustream: via `pulldown-cmark`)*
+- Markdown -- OK (`dapp.markdown`, `text!(.., _md)`; safe by default) *(rustream: via `pulldown-cmark`)*
 
-- LaTeX *(rustream: via `katex`)*
+- LaTeX -- OK (`dapp.latex`, `text!(.., _latex)`, math in Markdown), as MathML via `pulldown-latex` instead of KaTeX. Still to do: an optional bundled math font, for machines that have none *(rustream: via `katex`)*
 
 - Csv (Tsv, etc) -- OK (`DTable::from_csv`, `from_tsv`, `CsvOptions`) *(rustream: delimiter / headers / flexible / trim options)*
 
@@ -99,11 +99,13 @@ Data types
 - Table view of a DTable -- OK *(rustream: `<ViewTable>`, `<ViewCsv>`)*
 
 - Charts
-  - built-in line, bar and scatter charts from a DTable -- OK (`line_chart`,
-    `bar_chart`, `scatter_chart`)
+  - built-in charts from a DTable -- OK (`line_chart`, `area_chart`,
+    `bar_chart` with `.stacked()`, `scatter_chart`, `histogram`), with a time
+    axis for dates
   - integrate existing Rust chart crates -- OK, see `examples/chart_crates`
     *(rustream: `poloto` through RawSvg, `plotters` through Canvas)*
-  - still to do: area and stacked bars, histograms, a number-line for dates
+  - still to do: horizontal bars for long category names, a metric / stat
+    tile, dates in formats other than ISO
   - mermaid
 
 - REST APIs (fetch) -- OK for GET (`fetch_table`, `fetch_text`, refetch on a URL signal); POST, headers and authentication are still to do
@@ -111,6 +113,6 @@ Data types
 Packaging
 
 - One Cargo feature per heavy component (csv, json, markdown, latex, ...) --
-  started (`csv`, `json`, `ndarray`, `sanitizehtml`), so
+  started (`csv`, `json`, `markdown`, `latex`, `ndarray`, `sanitizehtml`), so
   apps only pay in wasm size for what they use *(rustream; its README notes
   3-4 MB wasm files as the problem this addresses)*
