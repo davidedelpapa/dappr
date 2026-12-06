@@ -24,8 +24,8 @@
 //! }
 //! ```
 use crate::app::Dapp;
-use dappr_core::framework::dom::{create_element, document};
-use dappr_core::framework::traits::Component;
+use crate::framework::dom::{create_element, document};
+use crate::framework::traits::Component;
 use std::ops::Deref;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
@@ -89,7 +89,7 @@ impl Dapp {
     pub fn clear(&self) {
         while let Some(child) = self.root.first_element_child() {
             child.remove();
-            dappr_core::framework::dom::release(&child);
+            crate::framework::dom::release(&child);
         }
         // Whatever is left is loose text.
         self.root.set_text_content(None);

@@ -31,8 +31,8 @@
 //! }
 //! ```
 use crate::app::Dapp;
-use dappr_core::components::field::{Field, UploadedFile};
-use dappr_core::framework::traits::Component;
+use crate::components::field::{Field, UploadedFile};
+use crate::framework::traits::Component;
 use std::fmt::Display;
 
 /// Typed inputs

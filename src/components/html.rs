@@ -40,7 +40,7 @@ pub enum Sanitize {
 /// ## Usage
 ///
 /// ```no_run
-/// # use dappr_core::prelude::*;
+/// # use dappr::prelude::*;
 /// RawHtml::new("<h1>This is an example of Raw HTML with substitution: {}</h1>", Signal::new(0usize), None);
 /// ```
 pub struct RawHtml {
@@ -58,7 +58,7 @@ impl RawHtml {
     /// ### Usage
     ///
     /// ```no_run
-    /// # use dappr_core::prelude::*;
+    /// # use dappr::prelude::*;
     /// RawHtml::sanitized(
     ///     "<h1>This is an example of sanitized HTML with substituttion: {}</h1>",
     ///     Signal::new(String::new()),
@@ -161,7 +161,7 @@ impl Component for RawHtml {
 /// ## Usage
 ///
 /// ```no_run
-/// # use dappr_core::prelude::*;
+/// # use dappr::prelude::*;
 /// RawHtmlStatic::new("<h1>This is an example of Raw HTML</h1>");
 /// ```
 pub struct RawHtmlStatic {
@@ -179,7 +179,7 @@ impl RawHtmlStatic {
     /// ### Usage
     ///
     /// ```no_run
-    /// # use dappr_core::prelude::*;
+    /// # use dappr::prelude::*;
     /// RawHtmlStatic::sanitized(
     ///     "<h1>This is an example of sanitized HTML</h1>",
     ///     Sanitize::None, // Does not apply Sanitize

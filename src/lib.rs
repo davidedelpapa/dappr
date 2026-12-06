@@ -44,66 +44,67 @@
 //! For more information and lots of examples, start with:
 //! - [`Dapp`](crate::app::Dapp) struct
 //! - [`text!`](crate::text) macro
-pub use dappr_core::*;
 pub use dappr_macros::*;
 
-/// The main Dappr app, the entry point for all the components
+/// The main Dappr app, the entry point for all the components: the
+/// [`Dapp`](crate::app::Dapp) page and its methods, grouped by topic.
 pub mod app;
 
-/// Showing data: tables
+/// Charts drawn from a `DTable`: the renderer behind the chart components
+pub mod charts;
+
+/// Signals, dispatchers and subscriptions: how values change and who is told
+pub mod communication;
+
+/// The components that make up a page: text, inputs, tables, charts, ...
+pub mod components;
+
+/// Tabular data: `DTable`, and loading it from CSV, JSON, files and URLs
 pub mod data;
 
-/// Typed inputs: number, slider, checkbox, switch, select, radio, text
-pub mod inputs;
-
-/// Layout containers: columns, cards, expanders, the sidebar
-pub mod layout;
-
-/// Markdown text and LaTeX equations
-#[cfg(any(feature = "markdown", feature = "latex"))]
-pub mod prose;
+/// The DOM helpers and the `Component` trait every component implements
+pub mod framework;
 
 /// Values computed from several signals: the `computed!` macro
 pub mod reactive;
 
 /// Prelude: all the needed imports to run a data app
 pub mod prelude {
+    pub use crate::app::layout::Container;
     pub use crate::app::Dapp;
     #[doc(hidden)]
     pub use crate::app::DAPP_INSTANCE;
     pub use crate::computed;
     pub use crate::dapp;
-    pub use crate::layout::Container;
     pub use crate::text;
 
-    pub use dappr_core::charts::{
+    pub use crate::charts::{
         format_compact, format_value, parse_date, parse_date_with, ChartKind, ChartSpec,
     };
-    pub use dappr_core::communication::dispatcher::Dispatcher;
-    pub use dappr_core::communication::signals::{Signal, WeakSignal};
-    pub use dappr_core::communication::subscription::Subscription; // <-- added
-    pub use dappr_core::components::button::*;
-    pub use dappr_core::components::chart::Chart;
-    pub use dappr_core::components::drawing::{Canvas, Svg};
-    pub use dappr_core::components::field::{Field, UploadedFile};
-    pub use dappr_core::components::html::*;
-    pub use dappr_core::components::input::*;
+    pub use crate::communication::dispatcher::Dispatcher;
+    pub use crate::communication::signals::{Signal, WeakSignal};
+    pub use crate::communication::subscription::Subscription;
+    pub use crate::components::button::*;
+    pub use crate::components::chart::Chart;
+    pub use crate::components::drawing::{Canvas, Svg};
+    pub use crate::components::field::{Field, UploadedFile};
+    pub use crate::components::html::*;
+    pub use crate::components::input::*;
     #[cfg(feature = "latex")]
-    pub use dappr_core::components::markdown::Latex;
+    pub use crate::components::markdown::Latex;
     #[cfg(feature = "markdown")]
-    pub use dappr_core::components::markdown::Markdown;
-    pub use dappr_core::components::metric::Metric;
-    pub use dappr_core::components::status::LoadStatus;
-    pub use dappr_core::components::table::{Table, TableSource};
-    pub use dappr_core::components::text::*;
+    pub use crate::components::markdown::Markdown;
+    pub use crate::components::metric::Metric;
+    pub use crate::components::status::LoadStatus;
+    pub use crate::components::table::{Table, TableSource};
+    pub use crate::components::text::*;
     #[cfg(feature = "csv")]
-    pub use dappr_core::data::csv::CsvOptions;
-    pub use dappr_core::data::fetch::{fetch_table, fetch_text, UrlSource};
-    pub use dappr_core::data::load::{parse_table, Loadable};
-    pub use dappr_core::data::table::{Cell, DColumn, DTable, Row};
-    pub use dappr_core::data::DataError;
-    pub use dappr_core::framework::traits::*;
-    pub use dappr_core::*;
+    pub use crate::data::csv::CsvOptions;
+    pub use crate::data::fetch::{fetch_table, fetch_text, UrlSource};
+    pub use crate::data::load::{parse_table, Loadable};
+    pub use crate::data::table::{Cell, DColumn, DTable, Row};
+    pub use crate::data::DataError;
+    pub use crate::framework::traits::*;
     pub use dappr_macros::*;
     #[doc(hidden)]
     pub use std::cell::RefCell;

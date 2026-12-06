@@ -7,7 +7,7 @@
 //! - a list of rows: `[[1, 2], [3, 4]]` (columns are named `column_1`, ...)
 //!
 //! ```
-//! use dappr_core::data::table::DTable;
+//! use dappr::data::table::DTable;
 //!
 //! let table = DTable::from_json(r#"[{"name": "Ada", "age": 36}, {"name": "Alan"}]"#).unwrap();
 //! assert_eq!(table.headers(), vec!["name", "age"]);

@@ -1,20 +1,33 @@
-use dappr_core::communication::signals::Signal;
-use dappr_core::components::button::Button;
+use crate::communication::signals::Signal;
+use crate::components::button::Button;
 #[cfg(any(feature = "sanitizehtml", doc, test))]
-use dappr_core::components::html::Sanitize;
-use dappr_core::components::html::{RawHtml, RawHtmlStatic};
-use dappr_core::components::input::SimpleInput;
-use dappr_core::components::text::{Text, TextStatic};
-use dappr_core::framework::dom::{
+use crate::components::html::Sanitize;
+use crate::components::html::{RawHtml, RawHtmlStatic};
+use crate::components::input::SimpleInput;
+use crate::components::text::{Text, TextStatic};
+use crate::framework::dom::{
     append_to_body, create_element, document, inject_base_style, inject_style,
 };
-use dappr_core::framework::traits::Component;
+use crate::framework::traits::Component;
 //use dappr_macros::style;
 use std::cell::RefCell;
 use std::fmt::Display;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 use web_sys::HtmlElement;
+
+/// Showing data: tables, charts, headline figures, your own drawings
+pub mod data;
+
+/// Typed inputs: number, slider, checkbox, switch, select, radio, text, file
+pub mod inputs;
+
+/// Layout containers: columns, cards, expanders, the sidebar
+pub mod layout;
+
+/// Markdown text and LaTeX equations
+#[cfg(any(feature = "markdown", feature = "latex"))]
+pub mod prose;
 
 /// Generates a `Dapp` method that appends a **static** text element to the page.
 ///
@@ -172,7 +185,7 @@ impl Dapp {
         Self { root }
     }
 
-    /// Runs `body` with this Dapp (or [`Container`](crate::layout::Container))
+    /// Runs `body` with this Dapp (or [`Container`](crate::app::layout::Container))
     /// as the place where [`text!`](crate::text) and [`dapp!`](crate::dapp)
     /// put things -- Dappr's version of Streamlit's `with col:` block.
     ///

@@ -530,7 +530,7 @@ pub fn parse_date(text: &str) -> Option<f64> {
 /// else in the format must appear as is.
 ///
 /// ```
-/// use dappr_core::charts::{parse_date, parse_date_with};
+/// use dappr::charts::{parse_date, parse_date_with};
 ///
 /// // The 3rd of May in the US, the 5th of March elsewhere: say which.
 /// assert_eq!(parse_date_with("03/05/2026", "%m/%d/%Y"), parse_date("2026-03-05"));

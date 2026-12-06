@@ -1,7 +1,7 @@
 //! Loading a [`DTable`] from CSV text.
 //!
 //! ```
-//! use dappr_core::data::table::DTable;
+//! use dappr::data::table::DTable;
 //!
 //! let table = DTable::from_csv("name,age\nDavid,37\nStephanie,31").unwrap();
 //! assert_eq!(table.headers(), vec!["name", "age"]);
@@ -21,7 +21,7 @@ use ::csv::{ReaderBuilder, Trim};
 /// need, then [`parse`](CsvOptions::parse).
 ///
 /// ```
-/// use dappr_core::data::csv::CsvOptions;
+/// use dappr::data::csv::CsvOptions;
 ///
 /// let table = CsvOptions::new()
 ///     .delimiter(b';')
