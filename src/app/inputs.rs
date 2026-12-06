@@ -31,7 +31,9 @@
 //! }
 //! ```
 use crate::app::Dapp;
+use crate::components::button::Button;
 use crate::components::field::{Field, UploadedFile};
+use crate::components::input::SimpleInput;
 use crate::framework::traits::Component;
 use std::fmt::Display;
 
@@ -143,5 +145,52 @@ impl Dapp {
     /// ```
     pub fn file_upload(&self, label: &str) -> Field<Option<UploadedFile>> {
         self.add_field(Field::file(label))
+    }
+}
+
+/// Buttons, and the plain text box that came before typed inputs
+impl Dapp {
+    /// Returns an input field
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use dappr::prelude::*;
+    /// use wasm_bindgen::prelude::*;
+    ///
+    /// #[wasm_bindgen(main)]
+    /// fn main() {
+    ///     let dapp = Dapp::new();
+    ///     let input = dapp.input("What is your name?");
+    ///     text!("Hello, {}!", input.text());
+    /// }
+    /// ```
+    pub fn input(&self, placeholder: &str) -> SimpleInput {
+        let el = SimpleInput::new(placeholder);
+        self.append(el.get_element());
+        el
+    }
+
+    /// Returns a button
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use dappr::prelude::*;
+    /// use wasm_bindgen::prelude::*;
+    ///
+    /// #[wasm_bindgen(main)]
+    /// fn main() {
+    ///     let dapp = Dapp::new();
+    ///     let button = dapp.button("Press me!");
+    ///     button.pressed(move || {
+    ///         text!("Button pressed");
+    ///     });
+    /// }
+    /// ```
+    pub fn button(&self, label: &str) -> Button {
+        let el = Button::new(label);
+        self.append(el.get_element());
+        el
     }
 }
