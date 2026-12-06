@@ -10,16 +10,16 @@
 //! `Signal<Loadable<DTable>>`, which [`Dapp::table`] accepts directly and
 //! [`Dapp::load_status`] reports on.
 use crate::app::Dapp;
-use dappr_core::charts::ChartKind;
-use dappr_core::communication::signals::Signal;
-use dappr_core::components::chart::Chart;
-use dappr_core::components::drawing::{Canvas, Svg};
-use dappr_core::components::metric::Metric;
-use dappr_core::components::status::LoadStatus;
-use dappr_core::components::table::{Table, TableSource};
-use dappr_core::data::load::Loadable;
-use dappr_core::framework::traits::Component;
-use dappr_core::framework::traits::TextSource;
+use crate::charts::ChartKind;
+use crate::communication::signals::Signal;
+use crate::components::chart::Chart;
+use crate::components::drawing::{Canvas, Svg};
+use crate::components::metric::Metric;
+use crate::components::status::LoadStatus;
+use crate::components::table::{Table, TableSource};
+use crate::data::load::Loadable;
+use crate::framework::traits::Component;
+use crate::framework::traits::TextSource;
 
 /// Data
 impl Dapp {

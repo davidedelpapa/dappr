@@ -18,13 +18,6 @@ push:
     git commit -m "Bump minor version"
     git push origin main
 
-[working-directory: 'dappr-core']
-push-core:
-    cargo bump minor
-    git add .
-    git commit -m "Bump minor version"
-    git push origin main
-
 [working-directory: 'dappr-macros']
 push-macros:
     cargo bump minor
@@ -32,7 +25,7 @@ push-macros:
     git commit -m "Bump minor version"
     git push origin main
 
-push-all: push push-core push-macros
+push-all: push push-macros
 
 [working-directory: 'examples/hello_dappr']
 @example-hello:

@@ -2,7 +2,7 @@
 //! cells, every column the same length.
 //!
 //! ```
-//! use dappr_core::data::table::DTable;
+//! use dappr::data::table::DTable;
 //!
 //! let mut cities = DTable::with_columns(&["city", "population"]);
 //! cities.push_row(("Rome", 2_750_000));
@@ -419,7 +419,7 @@ impl DTable {
     /// too long is cut.
     ///
     /// ```
-    /// # use dappr_core::data::table::DTable;
+    /// # use dappr::data::table::DTable;
     /// let mut table = DTable::with_columns(&["name", "age", "member"]);
     /// table.push_row(("Ada", 36, true));
     /// table.push_row(("Alan", None::<f64>, false));
@@ -463,7 +463,7 @@ impl DTable {
     /// A new table with only the rows for which `keep` returns true.
     ///
     /// ```
-    /// # use dappr_core::data::table::DTable;
+    /// # use dappr::data::table::DTable;
     /// # let mut cities = DTable::with_columns(&["city", "country"]);
     /// # cities.push_row(("Rome", "Italy"));
     /// let italian = cities.filter(|row| row.text("country") == Some("Italy"));
@@ -504,7 +504,7 @@ impl DTable {
     /// This is the usual step before a bar chart.
     ///
     /// ```
-    /// # use dappr_core::data::table::DTable;
+    /// # use dappr::data::table::DTable;
     /// let mut orders = DTable::with_columns(&["region", "units"]);
     /// orders.push_row(("North", 2));
     /// orders.push_row(("South", 5));

@@ -198,7 +198,7 @@ impl<T: Clone + 'static> Signal<T> {
     /// source never keeps the derived Signal alive:
     ///
     /// ```
-    /// # use dappr_core::prelude::*;
+    /// # use dappr::prelude::*;
     /// let celsius = Signal::new(20.0);
     /// let fahrenheit = Signal::new(68.0);
     /// let target = fahrenheit.downgrade();

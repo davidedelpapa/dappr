@@ -11,10 +11,10 @@
 //! specifiers for them.
 use crate::app::Dapp;
 #[cfg(feature = "latex")]
-use dappr_core::components::markdown::Latex;
+use crate::components::markdown::Latex;
 #[cfg(feature = "markdown")]
-use dappr_core::components::markdown::Markdown;
-use dappr_core::framework::traits::{Component, TextSource};
+use crate::components::markdown::Markdown;
+use crate::framework::traits::{Component, TextSource};
 
 /// Markdown and LaTeX
 impl Dapp {

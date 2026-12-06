@@ -1,20 +1,13 @@
-use dappr_core::communication::signals::Signal;
-use dappr_core::components::button::Button;
+//! Text on the page: titles, headings, paragraphs and raw HTML, plus the
+//! `text!` macro.
+use crate::app::Dapp;
+use crate::communication::signals::Signal;
 #[cfg(any(feature = "sanitizehtml", doc, test))]
-use dappr_core::components::html::Sanitize;
-use dappr_core::components::html::{RawHtml, RawHtmlStatic};
-use dappr_core::components::input::SimpleInput;
-use dappr_core::components::text::{Text, TextStatic};
-use dappr_core::framework::dom::{
-    append_to_body, create_element, document, inject_base_style, inject_style,
-};
-use dappr_core::framework::traits::Component;
-//use dappr_macros::style;
-use std::cell::RefCell;
+use crate::components::html::Sanitize;
+use crate::components::html::{RawHtml, RawHtmlStatic};
+use crate::components::text::{Text, TextStatic};
+use crate::framework::traits::Component;
 use std::fmt::Display;
-use std::rc::Rc;
-use wasm_bindgen::prelude::*;
-use web_sys::HtmlElement;
 
 /// Generates a `Dapp` method that appends a **static** text element to the page.
 ///
@@ -64,203 +57,8 @@ macro_rules! reactive_text_el {
     };
 }
 
-/// Dapp is the main hub to create data apps in a structured way.
-///
-/// For a more ergonomic usage, see the following macros:
-/// - [`dapp!`](crate::dapp) macro: Creates an environment for your app.
-/// - [`text!`](crate::text) macro: displays text on the page.
-///
-/// # Example
-/// ```no_run
-/// use dappr::prelude::*;
-/// use wasm_bindgen::prelude::*;
-///
-/// #[wasm_bindgen(main)]
-/// pub fn main() {
-///     dapp!(dapp, {
-///         text!("Hello Dappr!", _title);
-///         text!("Data apps in Rust made easy.", _subtitle);
-///         let input = dapp.input("What's your name?");
-///         text!("Hello, {}!", input.text());
-///         let button = dapp.button("Press me!");
-///         button.pressed(move || {
-///             text!("Button pressed");
-///         });
-///     });
-/// }
-/// ```
-#[derive(Clone)]
-pub struct Dapp {
-    pub(crate) root: HtmlElement,
-}
-
-impl Default for Dapp {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
+/// Text
 impl Dapp {
-    /// [`Dapp`] main constructor.
-    ///
-    /// To use the Dapp without [`dapp!`](crate::dapp) macro, you need to first build your own Dapp.
-    ///
-    /// # Example
-    ///
-    /// ```no_run
-    /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
-    ///
-    /// #[wasm_bindgen(main)]
-    /// fn main() {
-    ///     let dapp = Dapp::new();
-    ///     dapp.title_static("Hello, Dapp!");
-    /// }
-    /// ```
-    ///
-    /// The Dapp renders into the element with `id="dapp"`, creating a
-    /// `<main id="dapp" class="container">` in the body if the page has none.
-    /// It also adds Dappr's baseline stylesheet (Pico CSS, shipped inside the
-    /// crate) to the page, so `index.html` needs no stylesheet link.
-    pub fn new() -> Self {
-        inject_base_style(&[crate::PICO_STYLE::CSS, crate::DAPPR_STYLE::CSS].concat());
-        let root = match document().get_element_by_id("dapp") {
-            Some(dapp_el) => dapp_el
-                .dyn_into::<HtmlElement>()
-                .expect("Failed to convert dapp root element to HtmlElement"),
-            None => {
-                let root = create_element("main");
-                root.set_id("dapp");
-                root.set_class_name(crate::PICO_STYLE::container);
-                append_to_body(&root);
-                root
-            }
-        };
-        Self { root }
-    }
-
-    /// Adds custom CSS to the page.
-    ///
-    /// Meant to be used with the [`style!`](crate::style) macro, which scopes
-    /// the CSS and generates the class names to go with it. Calling this
-    /// again with the same CSS adds nothing, so it is safe inside code that
-    /// runs many times.
-    ///
-    /// # Example
-    ///
-    /// ```no_run
-    /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
-    ///
-    /// style!("badge", ".pill { border-radius: 999px; padding: 0 0.5rem; }");
-    ///
-    /// #[wasm_bindgen(main)]
-    /// pub fn main() {
-    ///     dapp!(dapp, {
-    ///         dapp.style(badge::CSS);
-    ///         let button = dapp.button("New");
-    ///         button.add_class(badge::pill);
-    ///     });
-    /// }
-    /// ```
-    pub fn style(&self, css: &str) {
-        inject_style(css);
-    }
-
-    /// A Dapp that renders into `root`. This is what a layout container is.
-    pub(crate) fn from_root(root: HtmlElement) -> Self {
-        Self { root }
-    }
-
-    /// Runs `body` with this Dapp (or [`Container`](crate::layout::Container))
-    /// as the place where [`text!`](crate::text) and [`dapp!`](crate::dapp)
-    /// put things -- Dappr's version of Streamlit's `with col:` block.
-    ///
-    /// `body` also receives the container, for calling methods on it.
-    ///
-    /// ```no_run
-    /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
-    ///
-    /// #[wasm_bindgen(main)]
-    /// pub fn main() {
-    ///     dapp!(dapp, {
-    ///         let [left, right] = dapp.columns();
-    ///         left.with(|col| {
-    ///             text!("In the left column", _h3);
-    ///             col.button("Also in the left column");
-    ///         });
-    ///         right.with(|_| text!("In the right column"));
-    ///         text!("Back in the page, below both columns");
-    ///     });
-    /// }
-    /// ```
-    ///
-    /// This covers the code that runs *inside* `body`. A callback registered
-    /// there (say, with `button.pressed`) runs later, after `with` has
-    /// returned, so it should call `with` again on the container it targets.
-    pub fn with<R>(&self, body: impl FnOnce(&Dapp) -> R) -> R {
-        struct PopOnDrop;
-        impl Drop for PopOnDrop {
-            fn drop(&mut self) {
-                SCOPES.with(|scopes| scopes.borrow_mut().pop());
-            }
-        }
-        SCOPES.with(|scopes| scopes.borrow_mut().push(self.clone()));
-        let _pop = PopOnDrop; // pops even if `body` panics
-        body(self)
-    }
-
-    pub(crate) fn append(&self, el: &HtmlElement) {
-        self.root
-            .append_child(el)
-            .expect("Failed to append to dapp's root");
-    }
-
-    /// Returns an input field
-    ///
-    /// # Example
-    ///
-    /// ```no_run
-    /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
-    ///
-    /// #[wasm_bindgen(main)]
-    /// fn main() {
-    ///     let dapp = Dapp::new();
-    ///     let input = dapp.input("What is your name?");
-    ///     text!("Hello, {}!", input.text());
-    /// }
-    /// ```
-    pub fn input(&self, placeholder: &str) -> SimpleInput {
-        let el = SimpleInput::new(placeholder);
-        self.append(el.get_element());
-        el
-    }
-
-    /// Returns a button
-    ///
-    /// # Example
-    ///
-    /// ```no_run
-    /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
-    ///
-    /// #[wasm_bindgen(main)]
-    /// fn main() {
-    ///     let dapp = Dapp::new();
-    ///     let button = dapp.button("Press me!");
-    ///     button.pressed(move || {
-    ///         text!("Button pressed");
-    ///     });
-    /// }
-    /// ```
-    pub fn button(&self, label: &str) -> Button {
-        let el = Button::new(label);
-        self.append(el.get_element());
-        el
-    }
-
     // ---- Static text/heading elements ----------------------------------
     // Body: `TextStatic::<tag>(text)` -> append -> return.
     // See `static_text_el!` above for what each of these expands to.
@@ -1070,27 +868,6 @@ impl Dapp {
     }
 }
 
-// Global instance of Dapp
-thread_local! {
-    #[doc(hidden)]
-    pub static DAPP_INSTANCE: Rc<RefCell<Dapp>> = Rc::new(RefCell::new(Dapp::new()));
-}
-
-thread_local! {
-    /// The containers currently entered with [`Dapp::with`], innermost last.
-    static SCOPES: RefCell<Vec<Dapp>> = const { RefCell::new(Vec::new()) };
-}
-
-/// Calls `f` with the Dapp that `text!` and `dapp!` currently target: the
-/// innermost container entered with [`Dapp::with`], or the page-level Dapp.
-#[doc(hidden)]
-pub fn with_current<R>(f: impl FnOnce(&Dapp) -> R) -> R {
-    let current = SCOPES
-        .with(|scopes| scopes.borrow().last().cloned())
-        .unwrap_or_else(|| DAPP_INSTANCE.with(|dapp| dapp.borrow().clone()));
-    f(&current)
-}
-
 /// text! macro: prints a text to the page.
 ///
 /// The `text!` maro iutputs a text to the page. It accepts various paraeters,
@@ -1470,29 +1247,5 @@ macro_rules! text {
         $crate::app::with_current(|dapp_instance| {
             dapp_instance.sanitized_html($template, $signal, Some($init), $sanitize);
         });
-    };
-}
-
-/// The dapp! macro open a context to use the global Dapp for reactive purposes.
-///
-/// Inside a [`Dapp::with`] block it gives the container being filled instead.
-///
-/// # Example
-/// ```no_run
-/// use dappr::prelude::*;
-/// use wasm_bindgen::prelude::*;
-///
-/// #[wasm_bindgen(main)]
-/// pub fn main() {
-///     dapp!(dapp, {
-///         let input = dapp.input("What's your name?");
-///         text!("Hello, {}!", input.text());
-///     });
-/// }
-/// ```
-#[macro_export]
-macro_rules! dapp {
-    ($var:ident, $code:block) => {
-        $crate::app::with_current(|$var| $code);
     };
 }
