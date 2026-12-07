@@ -1,4 +1,5 @@
-//! HTML related module
+//! Raw HTML on the page: [`RawHtml`], which can follow a Signal, and
+//! [`RawHtmlStatic`].
 use crate::communication::signals::Signal;
 use crate::framework::dom;
 use crate::framework::traits::Component;

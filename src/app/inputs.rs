@@ -1,4 +1,5 @@
-//! Typed inputs.
+//! Typed inputs: number, slider, checkbox, switch, select, radio, text,
+//! file.
 //!
 //! Each method adds a labelled control and returns a [`Field<T>`] whose
 //! [`value()`](Field::value) is a [`Signal<T>`](crate::prelude::Signal) of the

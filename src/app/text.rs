@@ -964,8 +964,8 @@ impl Dapp {
 ///
 /// **Data Display**
 /// - `_html`: injects HTML on the page. If followed by a [`Sanitize`] specifier, it sanitize the HTML before injection.
-/// - `_md`: renders the text as Markdown (see [`Dapp::markdown`]). Works with a template and a signal too.
-/// - `_latex`: renders the text as a LaTeX equation (see [`Dapp::latex`]). Works with a template and a signal too.
+/// - `_md`: renders the text as Markdown (see `Dapp::markdown`; needs the `markdown` feature). Works with a template and a signal too.
+/// - `_latex`: renders the text as a LaTeX equation (see `Dapp::latex`; needs the `latex` feature). Works with a template and a signal too.
 #[macro_export]
 macro_rules! text {
     ($text:expr) => {

@@ -1,4 +1,4 @@
-//! Showing data.
+//! Showing data: tables, charts, headline figures, your own drawings.
 //!
 //! Load a [`DTable`](crate::prelude::DTable) with `DTable::from_csv` or
 //! `DTable::from_json` (or build one row by row), then show it with

@@ -6,20 +6,15 @@ use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 use web_sys::HtmlElement;
 
-/// Showing data: tables, charts, headline figures, your own drawings
 pub mod data;
 
-/// Typed inputs: number, slider, checkbox, switch, select, radio, text, file
 pub mod inputs;
 
-/// Layout containers: columns, cards, expanders, the sidebar
 pub mod layout;
 
-/// Markdown text and LaTeX equations
 #[cfg(any(feature = "markdown", feature = "latex"))]
 pub mod prose;
 
-/// Text: titles, headings, paragraphs, raw HTML, and the `text!` macro
 pub mod text;
 
 /// Dapp is the main hub to create data apps in a structured way.

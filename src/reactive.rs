@@ -1,4 +1,5 @@
-//! Helpers for values computed from several signals.
+//! Values computed from several signals: the [`computed!`](crate::computed)
+//! macro.
 
 /// A Signal computed from other Signals, recomputed whenever any of them
 /// changes.

@@ -1,17 +1,12 @@
 //! Tabular data: the [`DTable`](table::DTable) structure, and loading it
-//! from CSV and JSON.
+//! from CSV, JSON, files and URLs.
 
-/// Loading a `DTable` from CSV text
 #[cfg(feature = "csv")]
 pub mod csv;
-/// Loading from a URL
 pub mod fetch;
-/// Loading a `DTable` from JSON text
 #[cfg(feature = "json")]
 pub mod json;
-/// `Loadable`, the state of data that arrives later
 pub mod load;
-/// The `DTable`, `DColumn` and `Cell` structures
 pub mod table;
 
 use std::fmt;
