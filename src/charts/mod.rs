@@ -25,6 +25,7 @@ mod scale;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use dates::parse_offset;
 pub use dates::{parse_date, parse_date_with};
 pub use format::{escape, format_compact, format_value};
 pub use histogram::histogram_table;
@@ -90,6 +91,11 @@ pub struct ChartSpec {
     /// How dates on x are written, for [`parse_date_with`], when they are
     /// not in a form that is recognised on its own (see [`parse_date`]).
     pub date_format: Option<String>,
+    /// The time the date axis is drawn in, as minutes from UTC: its ticks
+    /// fall on round hours and days there, and are labelled with its clock.
+    /// `None` picks one: the offset every time on x is written with, when
+    /// they share one, and UTC otherwise.
+    pub time_offset: Option<i32>,
 }
 
 impl ChartSpec {
@@ -106,6 +112,7 @@ impl ChartSpec {
             bins: 0,
             horizontal: false,
             date_format: None,
+            time_offset: None,
         }
     }
 

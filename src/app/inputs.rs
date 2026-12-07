@@ -87,6 +87,33 @@ impl Dapp {
         self.add_field(Field::slider(label, min, max, initial))
     }
 
+    /// A number input for whole numbers, starting at `initial`. Its value is
+    /// an `i64`. Chain `.min()`, `.max()` and `.step()` to constrain it.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let copies = dapp.integer("Copies", 1).min(1).max(99);
+    /// dapp.text("Printing {} copies", copies.value(), None);
+    /// ```
+    pub fn integer(&self, label: &str, initial: i64) -> Field<i64> {
+        self.add_field(Field::integer(label, initial))
+    }
+
+    /// A slider over the whole numbers from `min` to `max`, starting at
+    /// `initial`, with the current value shown beside the label. Its value
+    /// is an `i64`. Chain `.step()` for steps other than 1.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let rooms = dapp.integer_slider("Rooms", 1, 10, 2);
+    /// let price = rooms.value().map(|rooms| 80.0 * *rooms as f64);
+    /// ```
+    pub fn integer_slider(&self, label: &str, min: i64, max: i64, initial: i64) -> Field<i64> {
+        self.add_field(Field::integer_slider(label, min, max, initial))
+    }
+
     /// A checkbox.
     pub fn checkbox(&self, label: &str, initial: bool) -> Field<bool> {
         self.add_field(Field::checkbox(label, initial))

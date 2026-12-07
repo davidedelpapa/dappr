@@ -114,8 +114,11 @@ why a line, area or bar chart draws at most 8 series and a scatter chart 3.
 
 Dates are recognised when they cannot be misread: `2026-03-05` and
 `05.03.2026`, each with or without a time (`2026-03-05 14:30`), and
-`5 Mar 2026`. A time with an offset (`14:30+01:00`) is placed in UTC, so data
-logged in different time zones lines up. For anything else, such as
+`5 Mar 2026`. A time with an offset (`14:30+01:00`) is placed by that
+offset, so data logged in different time zones lines up. The axis is drawn in
+the offset the times share, or in UTC when they differ; choose with
+`.time_in_utc()` or `.time_offset("+05:30")`. The read-out shows each time as
+written. For anything else, such as
 `03/05/2026`, say how it is written: `.date_format("%m/%d/%Y")`. The last
 section of `just example-charts` reads each of these.
 
@@ -185,20 +188,22 @@ Inputs are typed: each returns a `Field<T>` whose `.value()` is a reactive
 ```rust
 dapp!(dapp, {
     let price = dapp.number("Price", 9.5).min(0.0).step(0.5);     // f64
-    let quantity = dapp.slider("Quantity", 1.0, 20.0, 3.0);       // f64
+    let quantity = dapp.integer_slider("Quantity", 1, 20, 3);     // i64
     let gift = dapp.checkbox("Gift wrap (+2)", false);            // bool
     let unit = dapp.select("Currency", &["EUR", "USD"]);          // &str
 
     let total = price.value()
         .zip(&quantity.value())
         .zip(&gift.value())
-        .map(|((p, q), gift)| p * q + if *gift { 2.0 } else { 0.0 });
+        .map(|((p, q), gift)| p * *q as f64 + if *gift { 2.0 } else { 0.0 });
     text!("Total: {}", total);
 });
 ```
 
-Available: `text_input`, `textarea`, `number`, `slider`, `checkbox`, `switch`,
-`select`, `radio`. Options of `select` and `radio` can be any type that is
+Available: `text_input`, `textarea`, `number`, `slider`, `integer`,
+`integer_slider`, `checkbox`, `switch`, `select`, `radio`. `number` and
+`slider` give an `f64`; `integer` and `integer_slider` give an `i64`, step by
+1 and show no decimals. Options of `select` and `radio` can be any type that is
 `Display + Clone + PartialEq`, including your own enums. `Signal::map` and
 `Signal::zip` derive new values from inputs. See `just example-inputs`.
 

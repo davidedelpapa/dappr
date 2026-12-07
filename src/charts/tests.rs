@@ -641,6 +641,45 @@ fn a_date_format_puts_ambiguous_dates_on_a_time_axis() {
     assert!((ratio - 9.0).abs() < 1e-6);
 }
 
+// ---- Time offsets ----
+
+/// One day of readings, midnight to midnight in New York, with `offset` on
+/// the last one.
+fn new_york_day(last_offset: &str) -> DTable {
+    let mut table = DTable::with_columns(&["time", "v"]);
+    table.push_row(("2026-03-05T00:00-05:00", 1));
+    table.push_row(("2026-03-05T12:00-05:00", 2));
+    table.push_row((format!("2026-03-05T{}", last_offset).as_str(), 3));
+    table
+}
+
+#[test]
+fn the_time_axis_is_drawn_in_the_offset_the_times_share() {
+    let spec = ChartSpec::new(ChartKind::Line, "time", &["v"]);
+    // All at -05:00: ticks on New York's midnight and hours.
+    let plot = render(&spec, &new_york_day("23:59-05:00"), 640.0);
+    assert!(plot.svg.contains(">Mar 5<"), "local midnight is a tick");
+    // The read-out shows each time as written.
+    assert_eq!(plot.layout.unwrap().rows[0].label, "2026-03-05T00:00-05:00");
+
+    // Different offsets: UTC, where the day starts at 05:00, so the first
+    // midnight is not on the axis.
+    let mixed = render(&spec, &new_york_day("23:59-04:00"), 640.0);
+    assert!(!mixed.svg.contains(">Mar 5<"));
+
+    // Asked for UTC, or another offset: that, whatever the data.
+    let mut utc = spec.clone();
+    utc.time_offset = Some(0);
+    assert!(!render(&utc, &new_york_day("23:59-05:00"), 640.0)
+        .svg
+        .contains(">Mar 5<"));
+    let mut fixed = spec;
+    fixed.time_offset = Some(-300);
+    assert!(render(&fixed, &new_york_day("23:59-04:00"), 640.0)
+        .svg
+        .contains(">Mar 5<"));
+}
+
 // ---- Horizontal bars ----
 
 fn horizontal(y: &[&str], stacked: bool) -> ChartSpec {

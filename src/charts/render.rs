@@ -1,6 +1,6 @@
 //! Drawing: [`render`], and the message drawn when there is nothing to draw.
 use super::bars::{bar_path, render_horizontal_bars, stack};
-use super::dates::{parse_date, parse_date_with, time_ticks};
+use super::dates::{parse_date, parse_date_with, time_ticks, written_offset};
 use super::format::{escape, format_tick, format_value, shorten, text_width};
 use super::histogram::bins_of;
 use super::scale::{nice_ticks, padded, whole_ticks, Scale};
@@ -272,7 +272,21 @@ pub fn render(spec: &ChartSpec, data: &DTable, width: f64) -> Plot {
                 .map(|(i, label)| (scale.at(bins.first + bins.step * i as f64), label))
                 .collect()
         } else if date_x {
-            time_ticks(x_min, x_max, target)
+            // The offset the times share, if they do. (`parse_date_with`
+            // reads no offsets: its times are UTC.)
+            let offset = spec.time_offset.unwrap_or_else(|| {
+                let mut offsets = cells.iter().filter_map(|cell| match cell {
+                    Cell::Text(text) if spec.date_format.is_none() => Some(written_offset(text)),
+                    _ => None,
+                });
+                let first = offsets.next().unwrap_or(0);
+                if offsets.all(|offset| offset == first) {
+                    first
+                } else {
+                    0
+                }
+            });
+            time_ticks(x_min, x_max, target, offset)
                 .into_iter()
                 .map(|(value, label)| (scale.at(value), label))
                 .collect()
