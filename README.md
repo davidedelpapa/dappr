@@ -279,9 +279,23 @@ just example-hello
 just test
 ```
 
-This runs the native tests and then the browser tests (headless Firefox, so
-`geckodriver` must be installed). CI runs the browser tests in both headless
-Chrome and headless Firefox.
+This runs the native tests and then the browser tests in headless Firefox.
+The browser tests need Firefox, and `geckodriver` to drive it: `wasm-pack`
+uses the `geckodriver` on your `PATH`, or downloads one on the first run.
+Firefox runs headless on its own, so no virtual display is needed.
+
+On Ubuntu, where Firefox usually comes as a snap, a downloaded `geckodriver`
+often cannot start it. Use the `geckodriver` that comes with the snap, passing
+its path to `wasm-pack test` with `--geckodriver <path>`, or install Firefox
+from Mozilla's `.deb` package instead.
+
+To use Chrome instead (`chromedriver` is found or downloaded the same way):
+
+```bash
+wasm-pack test --headless --chrome --features all
+```
+
+CI runs the browser tests in both headless Chrome and headless Firefox.
 
 ## License
 
