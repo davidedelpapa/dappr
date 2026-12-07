@@ -21,6 +21,31 @@ pub fn run() {
 }
 ```
 
+## Twelve apps, one file each: see what Dappr can do
+
+From a hello-world to an orders explorer with charts, every example is a
+single `src/lib.rs` you can read in a few minutes and run with one command.
+Each comes with screenshots and a walk-through of the code that matters.
+
+<table>
+<tr>
+<td width="33%" align="center">
+<a href="examples/data/"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/data/screenshot-dark.png"><img alt="An orders explorer: filters in the sidebar, headline figures and the table" src="examples/data/screenshot-light.png" width="280"></picture></a><br>
+<a href="examples/data/">Orders explorer</a>
+</td>
+<td width="33%" align="center">
+<a href="examples/charts/"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/charts/screenshot-dark.png"><img alt="Charts: a line chart with its read-out open, above a stacked bar chart" src="examples/charts/screenshot-light.png" width="280"></picture></a><br>
+<a href="examples/charts/">Charts</a>
+</td>
+<td width="33%" align="center">
+<a href="examples/prose/"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/prose/screenshot-dark.png"><img alt="Markdown and LaTeX: a compound-interest report with live equations" src="examples/prose/screenshot-light.png" width="280"></picture></a><br>
+<a href="examples/prose/">Markdown and LaTeX</a>
+</td>
+</tr>
+</table>
+
+**[Browse all the examples →](examples/README.md)**
+
 ## Data
 
 `DTable` is a small table of typed cells. Load one from CSV or JSON (or build
@@ -274,7 +299,8 @@ just
 
 ## Run examples
 
-Using `just` all examples recipes start with *example-* and use `trunk` to run.
+[The examples](examples/README.md) each have a README with screenshots. Using
+`just`, all example recipes start with *example-* and use `trunk` to run.
 List all recipes and select the example you want
 
 ```bash

@@ -1,0 +1,56 @@
+# Inputs: a pizza order
+
+Typed inputs driving computed values: every control hands you a Signal of the right type, and the order total follows them.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
+  <img alt="Pizza order: name, size, topping, how many, extra cheese and tip on the left; a card with the order and its total on the right" src="screenshot-light.png">
+</picture>
+
+## What it shows
+
+- Every kind of input: text, textarea, number, a whole-number slider, checkbox, switch, select and radio.
+- Inputs are typed: a slider gives an `f64`, `integer_slider` an `i64`, a checkbox a `bool`, and a radio over your own enum gives that enum.
+- `Signal::zip` and `map` compute the prices; the summary card updates as you change anything.
+- Inputs can be driven from code too: "Start over" sets every one back, and the controls follow.
+
+## The heart of it
+
+From [`src/lib.rs`](src/lib.rs):
+
+```rust
+let size = form.radio("Size", &[Size::Small, Size::Medium, Size::Large]);
+let topping = form.select("Topping", &["Margherita", "Funghi", "Diavola"]);
+let quantity = form.integer_slider("How many", 1, 10, 2);
+let extra_cheese = form.checkbox("Extra cheese (+1.50 each)", false);
+
+// Each pizza: the size's price, plus cheese if ticked.
+let unit_price = size
+    .value()
+    .zip(&extra_cheese.value())
+    .map(|(size, cheese)| size.price() + if *cheese { 1.5 } else { 0.0 });
+let subtotal = unit_price
+    .zip(&quantity.value())
+    .map(|(unit, quantity)| unit * *quantity as f64);
+```
+
+## Run it
+
+From the repository root:
+
+```bash
+just example-inputs
+```
+
+Or from this folder, with [Trunk](https://trunkrs.dev/):
+
+```bash
+trunk serve --release
+```
+
+Then open <http://127.0.0.1:8080>. You need the `wasm32-unknown-unknown`
+target (`rustup target add wasm32-unknown-unknown`) and Trunk.
+
+---
+
+Next: [Layout](../layout/) · [Data: an orders explorer](../data/) · [All examples](../)
