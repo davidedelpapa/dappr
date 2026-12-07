@@ -82,7 +82,7 @@ fn tooltip(chart: &Chart) -> Option<Vec<String>> {
 async fn test_line_chart_has_title_legend_marks_and_fits_its_place() {
     let dapp = Dapp::new();
     let chart = dapp
-        .line_chart(&sales(), "month", &["north", "south"])
+        .line_chart(sales(), "month", &["north", "south"])
         .title("Monthly sales")
         .y_label("Units");
     let el = chart.get_element();
@@ -127,7 +127,7 @@ async fn test_line_chart_has_title_legend_marks_and_fits_its_place() {
 #[wasm_bindgen_test]
 fn test_single_series_needs_no_legend() {
     let dapp = Dapp::new();
-    let chart = dapp.bar_chart(&sales(), "month", &["north"]);
+    let chart = dapp.bar_chart(sales(), "month", &["north"]);
     let el = chart.get_element();
     assert!(one(el, ".dappr-chart-legend").hidden());
     assert!(one(el, "figcaption").hidden());
@@ -137,7 +137,7 @@ fn test_single_series_needs_no_legend() {
 #[wasm_bindgen_test]
 async fn test_readout_follows_the_pointer_and_shows_every_series() {
     let dapp = Dapp::new();
-    let chart = dapp.line_chart(&sales(), "month", &["north", "south"]);
+    let chart = dapp.line_chart(sales(), "month", &["north", "south"]);
     sleep(60).await;
     assert!(tooltip(&chart).is_none());
 
@@ -177,7 +177,7 @@ async fn test_readout_follows_the_pointer_and_shows_every_series() {
 #[wasm_bindgen_test]
 async fn test_readout_works_from_the_keyboard() {
     let dapp = Dapp::new();
-    let chart = dapp.bar_chart(&sales(), "month", &["north"]);
+    let chart = dapp.bar_chart(sales(), "month", &["north"]);
     sleep(60).await;
     let plot = one(chart.get_element(), ".dappr-chart-plot");
     assert_eq!(plot.tab_index(), 0);
@@ -293,7 +293,7 @@ fn test_too_many_series_is_reported() {
 #[wasm_bindgen_test]
 async fn test_area_chart_has_a_fill_and_a_line_readout() {
     let dapp = Dapp::new();
-    let chart = dapp.area_chart(&sales(), "month", &["north"]);
+    let chart = dapp.area_chart(sales(), "month", &["north"]);
     sleep(60).await;
     let el = chart.get_element();
     assert_eq!(count(el, "svg .dappr-chart-area"), 1);
@@ -346,9 +346,9 @@ async fn test_dates_get_a_time_axis() {
 #[wasm_bindgen_test]
 async fn test_stacked_bars_stack_and_list_every_series() {
     let dapp = Dapp::new();
-    let grouped = dapp.bar_chart(&sales(), "month", &["north", "south"]);
+    let grouped = dapp.bar_chart(sales(), "month", &["north", "south"]);
     let stacked = dapp
-        .bar_chart(&sales(), "month", &["north", "south"])
+        .bar_chart(sales(), "month", &["north", "south"])
         .stacked();
     sleep(60).await;
 

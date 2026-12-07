@@ -23,7 +23,7 @@ fn texts(root: &Element, selector: &str) -> Vec<String> {
 #[wasm_bindgen_test]
 fn test_table_renders_headers_and_rows() {
     let dapp = Dapp::new();
-    let table = dapp.table(&people());
+    let table = dapp.table(people());
     let el = table.get_element();
 
     assert_eq!(texts(el, "thead th"), vec!["name", "age", "member"]);

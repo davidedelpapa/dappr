@@ -42,7 +42,7 @@ pub struct TextStatic {
 impl TextStatic {
     fn new(tag: &str, text: &str) -> Self {
         let element = dom::create_element(tag);
-        element.set_text_content(Some(&text));
+        element.set_text_content(Some(text));
         TextStatic { el: element }
     }
 }
