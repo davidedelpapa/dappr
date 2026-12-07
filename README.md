@@ -297,6 +297,18 @@ wasm-pack test --headless --chrome --features all
 
 CI runs the browser tests in both headless Chrome and headless Firefox.
 
+## Size
+
+```bash
+just sizes
+```
+
+This builds every example the way an app ships (`trunk build --release`) and
+prints the size of its WebAssembly, as built and gzipped. For scale,
+`hello_dappr` is about 35 KiB gzipped. CI does the same on every pull request
+and puts the table, with the change from the base branch, in the run's
+summary.
+
 ## License
 
 Copyright (c) 2024-2026 Davide Del Papa under the terms of the MIT License (see LICENSE file attached).

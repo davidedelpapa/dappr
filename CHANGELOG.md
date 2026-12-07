@@ -125,6 +125,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   with no default features: lints, documentation, and the native tests.
   The test suite now compiles and passes with any set of features; tests
   that need one (CSV, JSON, Markdown, LaTeX) say so. ([#15])
+- A wasm size report: `just sizes` builds every example as it ships and
+  prints the size of its wasm, as built and gzipped. CI does the same and
+  puts the table in the run's summary, on a pull request with the change
+  from the base branch. ([#17])
 - Crate metadata for crates.io: licence (MIT), repository, descriptions,
   keywords and categories. Each crate carries the licence text. ([#12])
 - This changelog.
@@ -217,3 +221,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#14]: https://github.com/davidedelpapa/dappr/pull/14
 [#15]: https://github.com/davidedelpapa/dappr/pull/15
 [#16]: https://github.com/davidedelpapa/dappr/pull/16
+[#17]: https://github.com/davidedelpapa/dappr/pull/17
