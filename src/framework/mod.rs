@@ -1,7 +1,7 @@
-//! The framework module contains the core of the Dappr framework.
-//! It includes the DOM and the traits for the components.
+//! The DOM helpers, and the `Component` trait every component implements.
 
-/// The communication module (Dispatcher and Signal)
+/// DOM helpers: creating elements, adding styles, listening to events,
+/// and tying subscriptions to an element's time on the page
 pub mod dom;
 /// The useful traits (Component)
 pub mod traits;

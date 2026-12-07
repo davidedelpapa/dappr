@@ -23,7 +23,7 @@ fn texts(root: &Element, selector: &str) -> Vec<String> {
 #[wasm_bindgen_test]
 fn test_table_renders_headers_and_rows() {
     let dapp = Dapp::new();
-    let table = dapp.table(&people());
+    let table = dapp.table(people());
     let el = table.get_element();
 
     assert_eq!(texts(el, "thead th"), vec!["name", "age", "member"]);
@@ -153,6 +153,7 @@ fn test_reactive_table_follows_inputs() {
 }
 
 /// CSV and JSON loading work in the browser too, and feed a table.
+#[cfg(all(feature = "csv", feature = "json"))]
 #[wasm_bindgen_test]
 fn test_loaded_data_can_be_shown_in_a_container() {
     let dapp = Dapp::new();

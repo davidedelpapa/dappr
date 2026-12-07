@@ -1,4 +1,5 @@
-//! HTML related module
+//! Raw HTML on the page: [`RawHtml`], which can follow a Signal, and
+//! [`RawHtmlStatic`].
 use crate::communication::signals::Signal;
 use crate::framework::dom;
 use crate::framework::traits::Component;
@@ -75,32 +76,31 @@ impl RawHtml {
     ) -> RawHtml {
         let div_element = dom::create_element("div");
 
-        match initial_render {
-            Some(initial_content) => {
-                let sanitized_html: String =
-                    match sanitize {
-                        Sanitize::None => initial_content.to_string(),
-                        #[cfg(feature = "sanitizehtml")]
-                        Sanitize::RemoveAll => sanitize_str(&DEFAULT, initial_content)
-                            .expect("Failed Sanitize::RemoveAll"),
-                        #[cfg(feature = "sanitizehtml")]
-                        Sanitize::Basic => {
-                            sanitize_str(&BASIC, initial_content).expect("Failed Sanitize::Basic")
-                        }
-                        #[cfg(feature = "sanitizehtml")]
-                        Sanitize::Relaxed => sanitize_str(&RELAXED, initial_content)
-                            .expect("Failed Sanitize::Relaxed"),
-                        #[cfg(feature = "sanitizehtml")]
-                        Sanitize::Restricted => sanitize_str(&RESTRICTED, initial_content)
-                            .expect("Failed Sanitize::Restricted"),
-                        #[cfg(feature = "sanitizehtml")]
-                        Sanitize::Untrusted => sanitize_str(&UNTRUSTED, initial_content)
-                            .expect("Failed Sanitize::Untrusted"),
-                    };
-                let div_element_cloned = div_element.clone();
-                div_element_cloned.set_inner_html(&sanitized_html);
-            }
-            None => (),
+        if let Some(initial_content) = initial_render {
+            let sanitized_html: String =
+                match sanitize {
+                    Sanitize::None => initial_content.to_string(),
+                    #[cfg(feature = "sanitizehtml")]
+                    Sanitize::RemoveAll => {
+                        sanitize_str(&DEFAULT, initial_content).expect("Failed Sanitize::RemoveAll")
+                    }
+                    #[cfg(feature = "sanitizehtml")]
+                    Sanitize::Basic => {
+                        sanitize_str(&BASIC, initial_content).expect("Failed Sanitize::Basic")
+                    }
+                    #[cfg(feature = "sanitizehtml")]
+                    Sanitize::Relaxed => {
+                        sanitize_str(&RELAXED, initial_content).expect("Failed Sanitize::Relaxed")
+                    }
+                    #[cfg(feature = "sanitizehtml")]
+                    Sanitize::Restricted => sanitize_str(&RESTRICTED, initial_content)
+                        .expect("Failed Sanitize::Restricted"),
+                    #[cfg(feature = "sanitizehtml")]
+                    Sanitize::Untrusted => sanitize_str(&UNTRUSTED, initial_content)
+                        .expect("Failed Sanitize::Untrusted"),
+                };
+            let div_element_cloned = div_element.clone();
+            div_element_cloned.set_inner_html(&sanitized_html);
         }
 
         let template_owned = template.to_string();

@@ -60,6 +60,7 @@ fn csv_url(csv: &str) -> String {
 
 // ---- File upload ------------------------------------------------------------
 
+#[cfg(feature = "csv")]
 #[wasm_bindgen_test]
 async fn test_upload_reads_the_picked_file() {
     let dapp = Dapp::new();
@@ -80,6 +81,7 @@ async fn test_upload_reads_the_picked_file() {
     assert_eq!(file.table().unwrap().column("age").unwrap().sum(), 77.0);
 }
 
+#[cfg(all(feature = "csv", feature = "json"))]
 #[wasm_bindgen_test]
 async fn test_upload_table_picks_the_parser_and_reports_bad_files() {
     let dapp = Dapp::new();
@@ -141,6 +143,7 @@ async fn test_fetch_text_goes_from_loading_to_ready() {
     );
 }
 
+#[cfg(all(feature = "csv", feature = "json"))]
 #[wasm_bindgen_test]
 async fn test_fetch_table_reads_csv_and_json() {
     let csv = fetch_table(csv_url("city,pop\nRome,2.75\nMilan,1.37"));
@@ -155,6 +158,7 @@ async fn test_fetch_table_reads_csv_and_json() {
     assert_eq!(table.ready().expect("json should load").n_rows(), 2);
 }
 
+#[cfg(feature = "json")]
 #[wasm_bindgen_test]
 async fn test_fetch_reports_missing_files_and_bad_content() {
     let missing = fetch_table("/definitely-not-here-dappr.csv");
@@ -170,6 +174,7 @@ async fn test_fetch_reports_missing_files_and_bad_content() {
         .contains("invalid JSON"));
 }
 
+#[cfg(feature = "csv")]
 #[wasm_bindgen_test]
 async fn test_fetch_follows_a_url_signal_and_drives_the_page() {
     let dapp = Dapp::new();

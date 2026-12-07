@@ -1,3 +1,4 @@
+#![cfg(any(feature = "markdown", feature = "latex"))]
 #![allow(dead_code)]
 use dappr::prelude::*;
 use wasm_bindgen::JsCast;
@@ -19,6 +20,7 @@ fn count(root: &Element, selector: &str) -> u32 {
     root.query_selector_all(selector).unwrap().length()
 }
 
+#[cfg(feature = "markdown")]
 #[wasm_bindgen_test]
 fn test_markdown_becomes_real_elements() {
     let dapp = Dapp::new();
@@ -37,6 +39,7 @@ fn test_markdown_becomes_real_elements() {
 }
 
 /// Text from anywhere can be given to `markdown`: nothing in it runs.
+#[cfg(feature = "markdown")]
 #[wasm_bindgen_test]
 fn test_markdown_from_untrusted_text_is_inert() {
     let dapp = Dapp::new();
@@ -58,6 +61,7 @@ fn test_markdown_from_untrusted_text_is_inert() {
     assert!(pwned.is_undefined());
 }
 
+#[cfg(feature = "markdown")]
 #[wasm_bindgen_test]
 fn test_markdown_with_html_inserts_trusted_html() {
     let dapp = Dapp::new();
@@ -66,6 +70,7 @@ fn test_markdown_with_html_inserts_trusted_html() {
     assert_eq!(count(md.get_element(), "mark"), 1);
 }
 
+#[cfg(feature = "markdown")]
 #[wasm_bindgen_test]
 fn test_markdown_follows_a_signal() {
     let dapp = Dapp::new();
@@ -87,6 +92,7 @@ fn test_markdown_follows_a_signal() {
 }
 
 /// Math is real MathML that the browser lays out, inline and as a block.
+#[cfg(all(feature = "markdown", feature = "latex"))]
 #[wasm_bindgen_test]
 fn test_math_in_markdown_is_native_mathml() {
     let dapp = Dapp::new();
@@ -114,6 +120,7 @@ fn test_math_in_markdown_is_native_mathml() {
     assert!(el.text_content().unwrap().contains("$5 today"));
 }
 
+#[cfg(feature = "latex")]
 #[wasm_bindgen_test]
 fn test_latex_renders_follows_a_signal_and_reports_mistakes() {
     let dapp = Dapp::new();
@@ -132,6 +139,7 @@ fn test_latex_renders_follows_a_signal_and_reports_mistakes() {
     assert_eq!(count(broken.get_element(), "merror"), 1);
 }
 
+#[cfg(feature = "latex")]
 #[wasm_bindgen_test]
 fn test_latex_from_untrusted_text_is_inert() {
     let dapp = Dapp::new();
@@ -145,6 +153,7 @@ fn test_latex_from_untrusted_text_is_inert() {
     assert!(pwned.is_undefined());
 }
 
+#[cfg(all(feature = "markdown", feature = "latex"))]
 #[wasm_bindgen_test]
 fn test_text_macro_md_and_latex_specifiers() {
     let total = Signal::new(3);

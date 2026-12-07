@@ -1,6 +1,6 @@
 //! ## Chart: a line, area, bar or scatter chart, or a histogram, of a [`DTable`]
 //!
-//! Like [`Table`](crate::components::table::Table), a chart takes a
+//! Like [`Table`], a chart takes a
 //! `DTable` for a fixed chart, or a `Signal<DTable>` for one that redraws
 //! when the data changes.
 //!

@@ -21,7 +21,11 @@ async fn settle() {
 }
 
 fn people() -> DTable {
-    DTable::from_csv("name,age\nAda,36\nAlan,41").unwrap()
+    // Built row by row, so the tests also run without the `csv` feature.
+    let mut table = DTable::with_columns(&["name", "age"]);
+    table.push_row(("Ada", 36));
+    table.push_row(("Alan", 41));
+    table
 }
 
 #[wasm_bindgen_test]
@@ -76,7 +80,9 @@ fn test_clear_releases_everything_in_a_container() {
     container.table(&data);
     container.line_chart(&data, "name", &["age"]);
     container.histogram(&data, "age");
+    #[cfg(feature = "markdown")]
     container.markdown(&text);
+    #[cfg(feature = "latex")]
     container.latex(text.map(|_| "x^2".to_string()));
     container.svg(text.map(|_| "<svg></svg>".to_string()));
     container
@@ -95,7 +101,10 @@ fn test_clear_releases_everything_in_a_container() {
         data.subscriber_count() >= 4,
         "table, two charts, nested table"
     );
-    assert!(text.subscriber_count() >= 3);
+    // The svg always follows `text`; markdown and latex when their features are on.
+    let text_users =
+        1 + usize::from(cfg!(feature = "markdown")) + usize::from(cfg!(feature = "latex"));
+    assert!(text.subscriber_count() >= text_users);
     assert!(number.subscriber_count() >= 4);
     assert_eq!(state.subscriber_count(), 1);
     assert!(bound_count() > before);
@@ -263,6 +272,7 @@ fn test_unmounted_inputs_and_buttons_stop_listening() {
 }
 
 /// Data being fetched stops when nobody is waiting for it any more.
+#[cfg(feature = "csv")]
 #[wasm_bindgen_test]
 async fn test_fetch_stops_following_the_url_when_unused() {
     let dapp = Dapp::new();

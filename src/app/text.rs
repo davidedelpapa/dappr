@@ -740,6 +740,7 @@ impl Dapp {
     /// Returns a static element that injects Raw HTML in the page.
     ///
     /// > Data Display
+    ///
     /// Internally it wraps a `<div>` tag that wraps around the injected HTML.
     ///
     /// <div class="warning">This is potentially dangerous, as the HTML injected is not sanitized in any way</div>
@@ -764,6 +765,7 @@ impl Dapp {
     /// Returns a reactive element that injects Raw HTML in the page.
     ///
     /// > Data Display
+    ///
     /// Internally it wraps a `<div>` tag that wraps around the injected HTML.
     /// Optionally, it can take an initial value.
     /// If present, the text will be initialized to that initial value,
@@ -901,7 +903,7 @@ impl Dapp {
 /// - *Static text*: This is always on the page.
 /// - *Responsive, un-initialized text*: This text appears when the signal it contains gets dispatched.
 /// - *Responsive, initialized text*: This text has two parts,
-/// one that is displayed up until the signal it contains gets dispatched, and another one that appears after.
+///   one that is displayed up until the signal it contains gets dispatched, and another one that appears after.
 ///
 /// *Notice* that the texts that appears after the Signal is dispatched doesn't need to appear inside the
 ///
@@ -962,8 +964,8 @@ impl Dapp {
 ///
 /// **Data Display**
 /// - `_html`: injects HTML on the page. If followed by a [`Sanitize`] specifier, it sanitize the HTML before injection.
-/// - `_md`: renders the text as Markdown (see [`Dapp::markdown`]). Works with a template and a signal too.
-/// - `_latex`: renders the text as a LaTeX equation (see [`Dapp::latex`]). Works with a template and a signal too.
+/// - `_md`: renders the text as Markdown (see `Dapp::markdown`; needs the `markdown` feature). Works with a template and a signal too.
+/// - `_latex`: renders the text as a LaTeX equation (see `Dapp::latex`; needs the `latex` feature). Works with a template and a signal too.
 #[macro_export]
 macro_rules! text {
     ($text:expr) => {

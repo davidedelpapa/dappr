@@ -1,4 +1,4 @@
-//! Layout containers.
+//! Layout containers: columns, cards, expanders, the sidebar.
 //!
 //! A [`Container`] is a region of the page that you fill exactly like the
 //! page itself: it has every method [`Dapp`] has (`button`, `input`, `h2`,

@@ -50,22 +50,16 @@ pub use dappr_macros::*;
 /// [`Dapp`](crate::app::Dapp) page and its methods, grouped by topic.
 pub mod app;
 
-/// Charts drawn from a `DTable`: the renderer behind the chart components
 pub mod charts;
 
-/// Signals, dispatchers and subscriptions: how values change and who is told
 pub mod communication;
 
-/// The components that make up a page: text, inputs, tables, charts, ...
 pub mod components;
 
-/// Tabular data: `DTable`, and loading it from CSV, JSON, files and URLs
 pub mod data;
 
-/// The DOM helpers and the `Component` trait every component implements
 pub mod framework;
 
-/// Values computed from several signals: the `computed!` macro
 pub mod reactive;
 
 /// Prelude: all the needed imports to run a data app

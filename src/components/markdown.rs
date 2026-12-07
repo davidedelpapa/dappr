@@ -1,8 +1,15 @@
 //! ## Markdown and LaTeX
 //!
-//! - [`Markdown`] shows Markdown text: headings, lists, tables, links, code,
-//!   and (with the `latex` feature) math written as `$...$` and `$$...$$`.
-//! - [`Latex`] shows one equation written in LaTeX.
+// Each item is listed only when its feature is on, so the links resolve.
+#![cfg_attr(
+    feature = "markdown",
+    doc = "- [`Markdown`] shows Markdown text: headings, lists, tables, links, code, \
+           and (with the `latex` feature) math written as `$...$` and `$$...$$`."
+)]
+#![cfg_attr(
+    feature = "latex",
+    doc = "- [`Latex`] shows one equation written in LaTeX."
+)]
 //!
 //! Both follow a `Signal<String>` when given one.
 //!
