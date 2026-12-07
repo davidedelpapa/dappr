@@ -81,7 +81,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - Dates on the x-axis are placed by time, with ticks on round moments. ISO
   dates, named months (`5 Mar 2026`), dotted day-first dates (`05.03.2026`)
   and time-zone offsets are read without a date library; `Chart::date_format`
-  and `parse_date_with` read any other form.
+  and `parse_date_with` read any other form. The `charts` example shows each
+  ([#17]).
 - `dapp.metric`: a headline figure with an optional `delta()`, marked by an
   arrow and sign as well as colour, and `lower_is_better()` for costs.
   `format_compact` shortens large numbers (`12.9K`, `4.2M`).

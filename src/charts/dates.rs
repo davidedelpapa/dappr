@@ -460,6 +460,11 @@ mod tests {
         }
         assert_eq!(parse_date("March 2026"), parse_date("2026-03-01"));
         assert_eq!(parse_date("Sept 2026"), parse_date("2026-09-01"));
+        // Dotted dates take a time too.
+        assert_eq!(
+            parse_date("05.03.2026 14:30:15"),
+            parse_date("2026-03-05T14:30:15")
+        );
         // Offsets are applied: 14:30 at +01:00 is 13:30 UTC.
         assert_eq!(
             parse_date("2026-03-05T14:30:00+01:00"),
