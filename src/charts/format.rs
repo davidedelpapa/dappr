@@ -67,8 +67,10 @@ pub fn format_value(value: f64) -> String {
     group_thousands(&cleaned.to_string())
 }
 
-/// A number shortened for a headline figure: `1,284` in full below ten
-/// thousand, then `12.9K`, `4.2M`, `1.3B`.
+/// A number shortened for a headline figure: `12.9K`, `4.2M` and `1.3B` from
+/// ten thousand, and below that in full, whole from a thousand (`1,284`),
+/// with one decimal from a hundred (`252.7`) and two below (`5.68`). A figure
+/// that moves past a thousand as the data changes keeps its look.
 pub fn format_compact(value: f64) -> String {
     if !value.is_finite() {
         return value.to_string();
@@ -77,7 +79,14 @@ pub fn format_compact(value: f64) -> String {
         v if v >= 1e9 => (value / 1e9, "B"),
         v if v >= 1e6 => (value / 1e6, "M"),
         v if v >= 1e4 => (value / 1e3, "K"),
-        _ => return format_value((value * 100.0).round() / 100.0),
+        v => {
+            let rounded = match v {
+                v if v >= 1000.0 => value.round(),
+                v if v >= 100.0 => (value * 10.0).round() / 10.0,
+                _ => (value * 100.0).round() / 100.0,
+            };
+            return format_value(rounded);
+        }
     };
     // Three significant digits: 12.9K, 129K, 1.29M.
     let decimals = match scaled.abs() {
@@ -142,7 +151,10 @@ mod tests {
             (0.0, "0"),
             (7.0, "7"),
             (1284.0, "1,284"),
-            (9999.4, "9,999.4"),
+            (9999.4, "9,999"),
+            (5168.6, "5,169"),
+            (252.73, "252.7"),
+            (-1284.5, "-1,285"),
             (12_900.0, "12.9K"),
             (129_000.0, "129K"),
             (4_200_000.0, "4.2M"),

@@ -3,7 +3,7 @@ use super::bars::{bar_path, render_horizontal_bars, stack};
 use super::dates::{parse_date, parse_date_with, time_ticks};
 use super::format::{escape, format_tick, format_value, shorten, text_width};
 use super::histogram::bins_of;
-use super::scale::{nice_ticks, Scale};
+use super::scale::{nice_ticks, padded, whole_ticks, Scale};
 use super::{ChartKind, ChartSpec, Layout, Plot, PointLayout, RowLayout, SeriesLayout, FONT_SIZE};
 use crate::data::table::{Cell, DTable};
 use std::fmt::Write;
@@ -59,7 +59,7 @@ pub fn render(spec: &ChartSpec, data: &DTable, width: f64) -> Plot {
     };
 
     let drawn: Vec<String> = match &histogram {
-        Some(_) => vec!["rows".to_string()],
+        Some(_) => vec![spec.count_name().to_string()],
         None => spec.drawn_series().to_vec(),
     };
     if drawn.is_empty() {
@@ -171,12 +171,18 @@ pub fn render(spec: &ChartSpec, data: &DTable, width: f64) -> Plot {
         y_min = y_min.min(0.0);
         y_max = y_max.max(0.0);
     }
-    let (mut y_first, mut y_step, mut y_count) = nice_ticks(y_min, y_max, 5);
-    if histogram.is_some() && y_step < 1.0 {
-        // Counts are whole numbers: no ticks at 0.5 rows.
-        (y_first, y_step) = (0.0, 1.0);
-        y_count = y_max.ceil() as usize + 1;
+    if kind == ChartKind::Scatter {
+        // The axis ends on a round tick, and a round extreme would be that
+        // tick: its dot would sit on the edge, cut in half. A little room past
+        // the extremes moves the axis on to the next tick.
+        (y_min, y_max) = padded(y_min, y_max, 0.03);
     }
+    let (y_first, y_step, y_count) = if histogram.is_some() {
+        // Counts are whole numbers: no tick at 2.5 rows.
+        whole_ticks(y_min, y_max, 5)
+    } else {
+        nice_ticks(y_min, y_max, 5)
+    };
     let y_last = y_first + y_step * (y_count - 1) as f64;
     let compact = y_first.abs().max(y_last.abs()) >= 10_000.0;
     let y_ticks: Vec<(f64, String)> = (0..y_count)

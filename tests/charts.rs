@@ -80,6 +80,12 @@ fn tooltip(chart: &Chart) -> Option<Vec<String>> {
     })
 }
 
+/// The class of the colour key on the read-out's first row.
+fn readout_key(chart: &Chart) -> String {
+    let tip = one(chart.get_element(), ".dappr-chart-tooltip");
+    one(&one(&tip, ".dappr-chart-tooltip-row"), "span").class_name()
+}
+
 #[wasm_bindgen_test]
 async fn test_line_chart_has_title_legend_marks_and_fits_its_place() {
     let dapp = Dapp::new();
@@ -186,6 +192,7 @@ async fn test_readout_works_from_the_keyboard() {
 
     plot.focus().unwrap();
     assert_eq!(tooltip(&chart).unwrap(), vec!["Jan", "120 north"]);
+    assert!(readout_key(&chart).contains("dappr-chart-swatch-bar"));
     press(&chart, "ArrowRight");
     assert_eq!(tooltip(&chart).unwrap(), vec!["Feb", "150 north"]);
     press(&chart, "End");
@@ -220,6 +227,8 @@ async fn test_scatter_readout_needs_the_pointer_near_a_dot() {
     let fy = (dot.top() + dot.height() / 2.0 - drawing.top() + 5.0) / drawing.height();
     pointer_to(&chart, fx, fy);
     assert_eq!(tooltip(&chart).unwrap(), vec!["minutes: 20", "5 km"]);
+    // Its key is a dot, like the mark it describes.
+    assert!(readout_key(&chart).contains("dappr-chart-swatch-dot"));
 
     // In empty space, away from every dot: nothing.
     pointer_to(&chart, 0.5, 0.05);
@@ -427,6 +436,18 @@ async fn test_histogram_counts_and_follows_the_data() {
     // Asking for more bars redraws with more.
     let finer = dapp.histogram(&data, "minutes").bins(6);
     assert!(count(finer.get_element(), "details tbody tr") > 3);
+
+    // With a y label, the counts take its name, in the read-out and the
+    // table alike.
+    let labelled = dapp.histogram(&data, "minutes").bins(3).y_label("Trips");
+    sleep(60).await;
+    let el = labelled.get_element();
+    assert_eq!(texts(el, "details thead th"), vec!["from", "to", "Trips"]);
+    pointer_to(&labelled, 0.5, 0.5);
+    assert_eq!(
+        tooltip(&labelled).unwrap(),
+        vec!["10 \u{2013} 20", "5 Trips"]
+    );
 }
 
 #[wasm_bindgen_test]

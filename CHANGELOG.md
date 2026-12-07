@@ -204,6 +204,22 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - With `sanitizehtml` on, an app that showed HTML without sanitizing it
   (`dapp.html`, `dapp.html_static`) still carried the whole sanitizer, up to
   about 550 KiB gzipped. Only an app that sanitizes carries it now. ([#19])
+- A chart's read-out keyed every value with a line, even for the dots of a
+  scatter chart or for bars. Its keys now match the legend's: a dot, a
+  block, or a line. ([#20])
+- A scatter chart whose largest value was a round number ended its axis on
+  that value, so the dot sat on the top edge, cut in half. The axis now
+  leaves a little room past the extremes, without crossing zero. ([#20])
+- A histogram's count axis could step by 2.5 (0, 2.5, 5…), with ticks
+  between two counts. Its steps are now whole numbers. ([#20])
+- A histogram with `.y_label("Orders")` still called its counts "rows" in
+  the read-out and the "Show data" table. They now take the y label's
+  name. ([#20])
+- `format_compact` kept two decimals below 10,000, so a metric could read
+  `15.2K`, then `5,168.6` once filtered. Figures from 1,000 are now whole
+  (`5,169`), from 100 they keep one decimal, and below that two. ([#20])
+- In Markdown, the full stop or comma after an inline equation could wrap
+  onto a line of its own. It now stays with the equation. ([#20])
 
 ### Removed
 
@@ -238,3 +254,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#17]: https://github.com/davidedelpapa/dappr/pull/17
 [#18]: https://github.com/davidedelpapa/dappr/pull/18
 [#19]: https://github.com/davidedelpapa/dappr/pull/19
+[#20]: https://github.com/davidedelpapa/dappr/pull/20

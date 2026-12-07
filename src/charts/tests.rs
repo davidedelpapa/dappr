@@ -176,6 +176,32 @@ fn numeric_x_is_a_number_line_for_lines_and_scatter() {
 }
 
 #[test]
+fn scatter_dots_at_round_extremes_stay_inside_the_plot() {
+    let mut table = DTable::with_columns(&["units", "revenue"]);
+    table.push_row((1, 0));
+    table.push_row((4, 900));
+    table.push_row((8, 2000));
+    let plot = render(
+        &ChartSpec::new(ChartKind::Scatter, "units", &["revenue"]),
+        &table,
+        600.0,
+    );
+    let layout = plot.layout.unwrap();
+    let ys: Vec<f64> = layout.series[0]
+        .points
+        .iter()
+        .flatten()
+        .map(|p| p.y)
+        .collect();
+    // 2,000 is round, but the axis goes on past it.
+    assert!(plot.svg.contains(">2,500</text>"), "{}", plot.svg);
+    assert!(ys.iter().all(|y| *y > layout.top + 20.0), "{ys:?}");
+    // Revenue is never negative, so the axis still starts at zero.
+    assert!(plot.svg.contains(">0</text>"));
+    assert!(!plot.svg.contains(">-"));
+}
+
+#[test]
 fn series_limits_are_applied_and_reported() {
     let names: Vec<String> = (0..10).map(|i| format!("s{i}")).collect();
     let mut headers = vec!["x"];
@@ -550,6 +576,20 @@ fn histogram_counts_use_whole_number_ticks() {
     );
     assert!(!plot.svg.contains(">0.5</text>"));
     assert!(plot.svg.contains(">1</text>"));
+
+    // A tallest bar of 12 rows: steps of 5, not 2.5.
+    let mut table = DTable::with_columns(&["v"]);
+    for _ in 0..12 {
+        table.push_row([1.0]);
+    }
+    table.push_row([9.0]);
+    let plot = render(
+        &ChartSpec::new(ChartKind::Histogram, "v", &[]),
+        &table,
+        600.0,
+    );
+    assert!(!plot.svg.contains(">2.5</text>"), "{}", plot.svg);
+    assert!(plot.svg.contains(">5</text>") && plot.svg.contains(">10</text>"));
 }
 
 #[test]

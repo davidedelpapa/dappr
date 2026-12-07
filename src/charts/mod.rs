@@ -28,6 +28,7 @@ mod tests;
 pub use dates::{parse_date, parse_date_with};
 pub use format::{escape, format_compact, format_value};
 pub use histogram::histogram_table;
+pub(crate) use histogram::histogram_table_named;
 pub use render::render;
 
 /// How many series a line or bar chart draws. The palette has eight colours
@@ -118,6 +119,16 @@ impl ChartSpec {
             _ => MAX_SERIES,
         };
         &self.y[..self.y.len().min(limit)]
+    }
+
+    /// Histograms: what the counts are called in the read-out and the table
+    /// view. The y label, so they agree with the axis; "rows" without one.
+    pub(crate) fn count_name(&self) -> &str {
+        match self.y_label.as_str() {
+            // The table view already has columns with these names.
+            "" | "from" | "to" => "rows",
+            label => label,
+        }
     }
 }
 

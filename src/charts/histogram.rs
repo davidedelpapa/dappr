@@ -57,6 +57,16 @@ pub(super) fn bins_of(values: &[f64], wanted: usize) -> Bins {
 /// `from`, `to` and `rows` (how many rows of `data` fall in the range).
 /// `None` if the column is missing or holds no numbers.
 pub fn histogram_table(data: &DTable, column: &str, bins: usize) -> Option<DTable> {
+    histogram_table_named(data, column, bins, "rows")
+}
+
+/// [`histogram_table`] with the count column named `count_name`.
+pub(crate) fn histogram_table_named(
+    data: &DTable,
+    column: &str,
+    bins: usize,
+    count_name: &str,
+) -> Option<DTable> {
     let values: Vec<f64> = data
         .column(column)?
         .numbers()
@@ -67,7 +77,7 @@ pub fn histogram_table(data: &DTable, column: &str, bins: usize) -> Option<DTabl
         return None;
     }
     let bins = bins_of(&values, bins);
-    let mut table = DTable::with_columns(&["from", "to", "rows"]);
+    let mut table = DTable::with_columns(&["from", "to", count_name]);
     for (index, count) in bins.counts.iter().enumerate() {
         let from = bins.first + bins.step * index as f64;
         table.push_row([from, from + bins.step, *count as f64]);
