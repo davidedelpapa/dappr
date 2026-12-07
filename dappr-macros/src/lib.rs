@@ -1,3 +1,12 @@
+//! Procedural macros for Dappr: [`style!`] and [`style_file!`], which turn
+//! a block of CSS into scoped class names and matching CSS at compile time.
+//!
+//! Use them through `dappr`, which re-exports them: an app depends on `dappr`
+//! alone. This crate also holds the CSS work the macros do (parsing,
+//! scoping and minifying, with lightningcss) and the stylesheets Dappr
+//! ships, Pico CSS among them. They live here because the macros need them
+//! while the app compiles, and a macro crate can export nothing but macros.
+mod css;
 mod styles;
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;

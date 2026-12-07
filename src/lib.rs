@@ -106,11 +106,11 @@ pub mod prelude {
     pub use std::rc::Rc;
 }
 // Default style: Pico CSS v2.0.6 (https://picocss.com), vendored in
-// dappr-styles/src/assets/vendor/ (see pico.license there).
+// dappr-macros/src/assets/vendor/ (see pico.license there).
 // Generates `PICO_STYLE::CSS` (the stylesheet, injected by `Dapp::new`) and
 // one constant per Pico class, e.g. `PICO_STYLE::container == "container"`.
 sys_style_file!("PICO_STYLE", "pico.css");
 // Dappr's own layout rules (columns, sidebar), from
-// dappr-styles/src/assets/dappr.css. Same shape: `DAPPR_STYLE::CSS` plus one
+// dappr-macros/src/assets/dappr.css. Same shape: `DAPPR_STYLE::CSS` plus one
 // constant per class, e.g. `DAPPR_STYLE::dappr_columns == "dappr-columns"`.
 sys_style_file!("DAPPR_STYLE", "dappr.css");

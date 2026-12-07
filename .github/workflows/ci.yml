@@ -36,7 +36,7 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
         run: |
-          cargo doc --no-deps -p dappr -p dappr-macros -p dappr-styles --features dappr/all
+          cargo doc --no-deps -p dappr -p dappr-macros --features dappr/all
           cargo doc --no-deps -p dappr --no-default-features
 
       - name: Native tests (signals, macros, CSS scoping, doc tests)

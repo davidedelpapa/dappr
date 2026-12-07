@@ -230,9 +230,9 @@ Available: `container`, `section`, `columns`, `columns_weighted`, `card`,
 
 ## Styling
 
-Apps are styled out of the box. [Pico CSS](https://picocss.com) is vendored in
-the `dappr-styles` crate and added to the page when the app starts, so your
-`index.html` needs no stylesheet link and your crate needs no `build.rs`.
+Apps are styled out of the box. [Pico CSS](https://picocss.com) comes with
+Dappr and is added to the page when the app starts, so your `index.html` needs
+no stylesheet link and your crate needs no `build.rs`.
 
 For your own CSS, `style!` scopes it and generates matching class names:
 

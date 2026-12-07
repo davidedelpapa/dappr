@@ -155,10 +155,14 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   derived signal lives while something holds a handle to it or is subscribed
   to it, and then stops updating; before, it lived for ever. `dom::on`
   returns a `Subscription` instead of leaking its closure. ([#10])
-- **Breaking (`dappr-styles` only):** `scan_dir`, `bundle`, `DiscoveredStyle`
-  and the `StyleError` variants `Io`, `RustParse` and `Conflicts` are removed
-  (see *Removed*). `dappr-macros`, the crate's only user, needs no change.
-  ([#14])
+- **Breaking (`dappr-styles` only):** the crate is folded into
+  `dappr-macros`, its only user, so Dappr is two crates: `dappr`, and
+  `dappr-macros`, which `dappr` re-exports. An app depends on `dappr` alone
+  and needs no change. The CSS functions (`scope_css`,
+  `extract_class_names`, `minify_css`, `pico_css`, `dappr_css`) are no
+  longer public, because a macro crate can export only macros ([#18]).
+  `scan_dir`, `bundle`, `DiscoveredStyle` and the `StyleError` variants
+  `Io`, `RustParse` and `Conflicts` were removed before that ([#14]).
 - The source is reorganised by topic: `app/mod.rs` into `text`, `inputs`,
   `data`, `layout` and `prose` ([#11]), and `charts/mod.rs` into `render`,
   `bars`, `scale`, `dates`, `histogram` and `format` ([#13]). No public path
@@ -203,8 +207,7 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   pushed version bumps straight to `main`, skipping pull requests and CI, and
   published nothing. Until a release recipe arrives with 0.1.0, a release
   means bumping the versions in a pull request, merging it once CI passes, and
-  publishing from `main` in the order `dappr-styles`, `dappr-macros`,
-  `dappr`. ([#14])
+  publishing from `main`: `dappr-macros` first, then `dappr`. ([#14], [#18])
 
 [Unreleased]: https://github.com/davidedelpapa/dappr/commits/main
 [rustream]: https://codeberg.org/davidedelpapa/rustream
@@ -223,3 +226,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#15]: https://github.com/davidedelpapa/dappr/pull/15
 [#16]: https://github.com/davidedelpapa/dappr/pull/16
 [#17]: https://github.com/davidedelpapa/dappr/pull/17
+[#18]: https://github.com/davidedelpapa/dappr/pull/18

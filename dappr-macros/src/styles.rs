@@ -6,10 +6,10 @@
 //! module `card` holding one `pub const` per class (`card::title ==
 //! "card-title"`) and `card::CSS`, the same CSS with every class selector
 //! renamed the same way (`.card-title{..}`). Both come from
-//! `dappr-styles`, so the names and the selectors cannot drift apart. The
+//! [`crate::css`], so the names and the selectors cannot drift apart. The
 //! app adds the CSS to the page at runtime with `dapp.style(card::CSS)`.
 
-use dappr_styles::{extract_class_names, scope_css};
+use crate::css::{dappr_css, extract_class_names, minify_css, pico_css, scope_css};
 use proc_macro2::TokenStream as TokenStream2;
 use proc_macro2::{Ident, Span};
 use quote::quote;
@@ -159,12 +159,12 @@ pub fn style_file_impl(input: TokenStream2, is_library_style: bool) -> TokenStre
 
     let css_content = if is_library_style {
         match file_path.as_str() {
-            // Pico is vendored exactly once, in `dappr-styles` (see its
-            // `pico_css()`), and embedded into `dappr` from there.
-            "pico.css" => dappr_styles::pico_css().to_string(),
+            // Pico is vendored exactly once, in this crate (see
+            // `css::pico_css()`), and embedded into `dappr` from there.
+            "pico.css" => pico_css().to_string(),
             // Dappr's own layout rules, minified here so the wasm binary
             // carries no comments or whitespace.
-            "dappr.css" => match dappr_styles::minify_css(dappr_styles::dappr_css()) {
+            "dappr.css" => match minify_css(dappr_css()) {
                 Ok(css) => css,
                 Err(e) => {
                     return syn::Error::new(path_lit.span(), e.to_string()).to_compile_error()
@@ -443,6 +443,6 @@ mod tests {
         // Library styles are not scoped: the constant is the bare class
         // name, and CSS is the stylesheet exactly as vendored.
         assert!(consts.contains(&("container".to_string(), "container".to_string())));
-        assert!(consts.contains(&("CSS".to_string(), dappr_styles::pico_css().to_string())));
+        assert!(consts.contains(&("CSS".to_string(), pico_css().to_string())));
     }
 }
