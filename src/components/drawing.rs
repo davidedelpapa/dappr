@@ -10,8 +10,9 @@
 // callback of `<CanvasElement>` became `Canvas::draw`; the fixed canvas id
 // rustream had a TODO about is now generated, one per canvas.
 use crate::communication::signals::Signal;
+use crate::communication::IntoSignal;
 use crate::framework::dom;
-use crate::framework::traits::{Component, TextSource};
+use crate::framework::traits::Component;
 use std::cell::Cell;
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, HtmlElement};
@@ -28,8 +29,8 @@ pub struct Svg {
 
 impl Svg {
     /// Shows `source`.
-    pub fn new(source: impl TextSource) -> Self {
-        let source = source.into_text_signal();
+    pub fn new(source: impl IntoSignal<String>) -> Self {
+        let source = source.into_signal();
         let el = dom::create_element("div");
         el.set_class_name("dappr-svg");
         el.set_inner_html(&source.get());

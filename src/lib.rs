@@ -78,6 +78,7 @@ pub mod prelude {
     pub use crate::communication::dispatcher::Dispatcher;
     pub use crate::communication::signals::{Signal, WeakSignal};
     pub use crate::communication::subscription::Subscription;
+    pub use crate::communication::IntoSignal;
     pub use crate::components::button::*;
     pub use crate::components::chart::Chart;
     pub use crate::components::drawing::{Canvas, Svg};
@@ -90,11 +91,11 @@ pub mod prelude {
     pub use crate::components::markdown::Markdown;
     pub use crate::components::metric::Metric;
     pub use crate::components::status::LoadStatus;
-    pub use crate::components::table::{Table, TableSource};
+    pub use crate::components::table::Table;
     pub use crate::components::text::*;
     #[cfg(feature = "csv")]
     pub use crate::data::csv::CsvOptions;
-    pub use crate::data::fetch::{fetch_table, fetch_text, UrlSource};
+    pub use crate::data::fetch::{fetch_table, fetch_text};
     pub use crate::data::load::{parse_table, Loadable};
     pub use crate::data::table::{Cell, DColumn, DTable, Row};
     pub use crate::data::DataError;

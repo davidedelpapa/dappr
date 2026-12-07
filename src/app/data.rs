@@ -1,6 +1,6 @@
 //! Showing data: tables, charts, headline figures, your own drawings.
 //!
-//! Load a [`DTable`](crate::prelude::DTable) with `DTable::from_csv` or
+//! Load a [`DTable`] with `DTable::from_csv` or
 //! `DTable::from_json` (or build one row by row), then show it with
 //! [`Dapp::table`].
 //!
@@ -12,14 +12,15 @@
 use crate::app::Dapp;
 use crate::charts::ChartKind;
 use crate::communication::signals::Signal;
+use crate::communication::IntoSignal;
 use crate::components::chart::Chart;
 use crate::components::drawing::{Canvas, Svg};
 use crate::components::metric::Metric;
 use crate::components::status::LoadStatus;
-use crate::components::table::{Table, TableSource};
+use crate::components::table::Table;
 use crate::data::load::Loadable;
+use crate::data::table::DTable;
 use crate::framework::traits::Component;
-use crate::framework::traits::TextSource;
 
 /// Data
 impl Dapp {
@@ -44,7 +45,7 @@ impl Dapp {
     /// ```
     ///
     /// Long tables show their first 1000 rows; chain `.max_rows(n)` to change that.
-    pub fn table(&self, source: impl TableSource) -> Table {
+    pub fn table(&self, source: impl IntoSignal<DTable>) -> Table {
         let table = Table::new(source);
         self.append(table.get_element());
         table
@@ -66,7 +67,13 @@ impl Dapp {
         status
     }
 
-    fn chart(&self, kind: ChartKind, source: impl TableSource, x: &str, y: &[&str]) -> Chart {
+    fn chart(
+        &self,
+        kind: ChartKind,
+        source: impl IntoSignal<DTable>,
+        x: &str,
+        y: &[&str],
+    ) -> Chart {
         let chart = Chart::new(kind, source, x, y);
         self.append(chart.get_element());
         chart
@@ -92,7 +99,7 @@ impl Dapp {
     /// line, and so are dates written like `2026-03-05`, `2026-03` or
     /// `2026-03-05 14:30`, which get a time axis. Other text is spaced
     /// evenly in row order.
-    pub fn line_chart(&self, source: impl TableSource, x: &str, y: &[&str]) -> Chart {
+    pub fn line_chart(&self, source: impl IntoSignal<DTable>, x: &str, y: &[&str]) -> Chart {
         self.chart(ChartKind::Line, source, x, y)
     }
 
@@ -107,7 +114,7 @@ impl Dapp {
     /// let visits = DTable::from_csv("day,visits\n2026-03-01,120\n2026-03-02,180").unwrap();
     /// dapp.area_chart(&visits, "day", &["visits"]).title("Visits per day");
     /// ```
-    pub fn area_chart(&self, source: impl TableSource, x: &str, y: &[&str]) -> Chart {
+    pub fn area_chart(&self, source: impl IntoSignal<DTable>, x: &str, y: &[&str]) -> Chart {
         self.chart(ChartKind::Area, source, x, y)
     }
 
@@ -121,7 +128,7 @@ impl Dapp {
     /// let trips = DTable::from_csv("minutes\n12\n25\n8\n31\n14").unwrap();
     /// dapp.histogram(&trips, "minutes").title("Trip length").x_label("Minutes");
     /// ```
-    pub fn histogram(&self, source: impl TableSource, column: &str) -> Chart {
+    pub fn histogram(&self, source: impl IntoSignal<DTable>, column: &str) -> Chart {
         self.chart(ChartKind::Histogram, source, column, &[])
     }
 
@@ -135,7 +142,7 @@ impl Dapp {
     /// let sales = DTable::from_csv("region,revenue\nNorth,4916\nSouth,3875").unwrap();
     /// dapp.bar_chart(&sales, "region", &["revenue"]).title("Revenue by region");
     /// ```
-    pub fn bar_chart(&self, source: impl TableSource, x: &str, y: &[&str]) -> Chart {
+    pub fn bar_chart(&self, source: impl IntoSignal<DTable>, x: &str, y: &[&str]) -> Chart {
         self.chart(ChartKind::Bar, source, x, y)
     }
 
@@ -149,27 +156,28 @@ impl Dapp {
     /// let trips = DTable::from_csv("minutes,km\n12,3.1\n25,7.4\n8,1.9").unwrap();
     /// dapp.scatter_chart(&trips, "minutes", &["km"]);
     /// ```
-    pub fn scatter_chart(&self, source: impl TableSource, x: &str, y: &[&str]) -> Chart {
+    pub fn scatter_chart(&self, source: impl IntoSignal<DTable>, x: &str, y: &[&str]) -> Chart {
         self.chart(ChartKind::Scatter, source, x, y)
     }
 
     /// A headline figure: a label and a large value. Use it when the point
     /// is one number -- a total, a count, a rate -- rather than a chart.
     ///
-    /// `value` is text, or a `Signal<String>` to follow; format it as it
-    /// should be read (`format_compact` shortens large numbers to `12.9K`).
-    /// Chain `.delta(change, suffix)` to show how much it moved.
+    /// `value` is text or a number, or a Signal of either to follow.
+    /// Numbers are written as `format!("{}")` would; to choose how they
+    /// read, format them (`format_compact` shortens large numbers to
+    /// `12.9K`). Chain `.delta(change, suffix)` to show how much it moved.
     ///
     /// ```no_run
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// # let orders = DTable::new();
     /// let [a, b] = dapp.columns();
-    /// a.metric("Orders", orders.n_rows().to_string());
+    /// a.metric("Orders", orders.n_rows());
     /// b.metric("Revenue", format_compact(48_250.0))
     ///     .delta(12.5, "% vs last month");
     /// ```
-    pub fn metric(&self, label: &str, value: impl TextSource) -> Metric {
+    pub fn metric(&self, label: &str, value: impl IntoSignal<String>) -> Metric {
         let metric = Metric::new(label, value);
         self.append(metric.get_element());
         metric
@@ -187,7 +195,7 @@ impl Dapp {
     /// # let dapp = Dapp::new();
     /// dapp.svg(r#"<svg viewBox="0 0 100 40" width="200"><circle cx="20" cy="20" r="15"/></svg>"#);
     /// ```
-    pub fn svg(&self, source: impl TextSource) -> Svg {
+    pub fn svg(&self, source: impl IntoSignal<String>) -> Svg {
         let svg = Svg::new(source);
         self.append(svg.get_element());
         svg

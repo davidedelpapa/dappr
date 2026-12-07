@@ -14,7 +14,8 @@
 use crate::charts::{format_value, histogram_table_named, render, ChartKind, ChartSpec, Layout};
 use crate::communication::signals::Signal;
 use crate::communication::subscription::Subscription;
-use crate::components::table::{Table, TableSource};
+use crate::communication::IntoSignal;
+use crate::components::table::Table;
 use crate::data::table::DTable;
 use crate::framework::dom;
 use crate::framework::traits::Component;
@@ -87,7 +88,7 @@ fn child(parent: &HtmlElement, tag: &str, class: &str) -> HtmlElement {
 impl Chart {
     /// A chart of `source`: column `x` along the x-axis, one series per
     /// column in `y`.
-    pub fn new(kind: ChartKind, source: impl TableSource, x: &str, y: &[&str]) -> Self {
+    pub fn new(kind: ChartKind, source: impl IntoSignal<DTable>, x: &str, y: &[&str]) -> Self {
         let data = source.into_signal();
         let spec = ChartSpec::new(kind, x, y);
 

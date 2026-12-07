@@ -26,8 +26,9 @@
 // the KaTeX script and stylesheet in index.html -- it produces MathML with
 // pulldown-latex instead.
 use crate::communication::signals::Signal;
+use crate::communication::IntoSignal;
 use crate::framework::dom;
-use crate::framework::traits::{Component, TextSource};
+use crate::framework::traits::Component;
 use web_sys::HtmlElement;
 
 // ---- LaTeX ------------------------------------------------------------------
@@ -286,9 +287,9 @@ pub struct Latex {
 #[cfg(feature = "latex")]
 impl Latex {
     /// Shows `source`: LaTeX text, or a `Signal<String>` of it.
-    pub fn new(source: impl TextSource) -> Self {
+    pub fn new(source: impl IntoSignal<String>) -> Self {
         dom::inject_style(LATEX_CSS);
-        let source = source.into_text_signal();
+        let source = source.into_signal();
         let el = dom::create_element("div");
         el.set_class_name("dappr-latex");
         // MathML from `latex_to_mathml`, which lets only plain MathML through.
@@ -485,10 +486,10 @@ pub struct Markdown {
 
 #[cfg(feature = "markdown")]
 impl Markdown {
-    fn build(source: impl TextSource, allow_html: bool) -> Self {
+    fn build(source: impl IntoSignal<String>, allow_html: bool) -> Self {
         #[cfg(feature = "latex")]
         dom::inject_style(LATEX_CSS);
-        let source = source.into_text_signal();
+        let source = source.into_signal();
         let el = dom::create_element("div");
         el.set_class_name("dappr-markdown");
         el.set_inner_html(&markdown_to_html(&source.get(), allow_html));
@@ -504,14 +505,14 @@ impl Markdown {
 
     /// Shows `source`: Markdown text, or a `Signal<String>` of it. Raw HTML
     /// in the text is shown as text, so this is safe for text from anywhere.
-    pub fn new(source: impl TextSource) -> Self {
+    pub fn new(source: impl IntoSignal<String>) -> Self {
         Self::build(source, false)
     }
 
     /// Like [`new`](Markdown::new), but HTML written inside the Markdown is
     /// inserted into the page as HTML. Only for text you wrote yourself:
     /// with text from a user or a file, this lets them run script in your app.
-    pub fn with_html(source: impl TextSource) -> Self {
+    pub fn with_html(source: impl IntoSignal<String>) -> Self {
         Self::build(source, true)
     }
 

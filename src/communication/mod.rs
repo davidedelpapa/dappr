@@ -8,3 +8,6 @@ pub mod dispatcher;
 pub mod signals;
 
 pub mod subscription;
+
+mod into_signal;
+pub use into_signal::IntoSignal;
