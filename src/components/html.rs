@@ -29,7 +29,7 @@ pub enum Sanitize {
     /// Untrusted removes all tags but text emphasizing and links
     #[cfg(any(feature = "sanitizehtml", doc))]
     Untrusted,
-    /// RemoveAll reoves all tags, leaving just the text (*de facto* it removes all html)
+    /// RemoveAll removes all tags, leaving just the text (*de facto* it removes all html)
     #[cfg(any(feature = "sanitizehtml", doc))]
     RemoveAll,
 }
@@ -76,19 +76,24 @@ pub struct RawHtml {
 impl RawHtml {
     /// ## Sanitized Html
     /// Using the feature `sanitizehtml` we have access to the RawHtml::sanitized constructor which takes
-    /// a raw Html *&str* and a *Sanitize* enum that specifies the level of sanification.
-    /// This is useful to parse the imput from the user or untrusted sources.
+    /// a raw Html *&str* and a *Sanitize* enum that specifies the level of sanitization.
+    /// This is useful to parse the input from the user or untrusted sources.
     ///
-    /// This component uses  the crate [sanitize_html](https://crates.io/crates/sanitize_html) under the hood.
+    /// This component uses the crate [sanitize_html](https://crates.io/crates/sanitize_html) under the hood.
+    ///
+    /// With the feature on, calling `sanitized` adds about 550 KiB gzipped to
+    /// the app's wasm, even with `Sanitize::None`: the sanitizer is a full HTML
+    /// parser. HTML that is part of your app needs no sanitizing; `new` shows
+    /// it as it is.
     ///
     /// ### Usage
     ///
     /// ```no_run
     /// # use dappr::prelude::*;
     /// RawHtml::sanitized(
-    ///     "<h1>This is an example of sanitized HTML with substituttion: {}</h1>",
+    ///     "<h1>This is an example of sanitized HTML with substitution: {}</h1>",
     ///     Signal::new(String::new()),
-    ///     Some("Intial render"),
+    ///     Some("Initial render"),
     ///     Sanitize::None, // Does not apply Sanitize
     /// );
     /// ```
@@ -164,11 +169,16 @@ pub struct RawHtmlStatic {
 
 impl RawHtmlStatic {
     /// ## Sanitized Html
-    /// Using the feature `sanitizehtml` we have access to the RawHtml::sanitized constructor which takes
-    /// a raw Html *&str* and a *Sanitize* enum that specifies the level of sanification.
-    /// This is useful to parse the imput from the user or untrusted sources.
+    /// Using the feature `sanitizehtml` we have access to the RawHtmlStatic::sanitized constructor which takes
+    /// a raw Html *&str* and a *Sanitize* enum that specifies the level of sanitization.
+    /// This is useful to parse the input from the user or untrusted sources.
     ///
-    /// This component uses  the crate [sanitize_html](https://crates.io/crates/sanitize_html) under the hood.
+    /// This component uses the crate [sanitize_html](https://crates.io/crates/sanitize_html) under the hood.
+    ///
+    /// With the feature on, calling `sanitized` adds about 550 KiB gzipped to
+    /// the app's wasm, even with `Sanitize::None`: the sanitizer is a full HTML
+    /// parser. HTML that is part of your app needs no sanitizing; `new` shows
+    /// it as it is.
     ///
     /// ### Usage
     ///

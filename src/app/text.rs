@@ -801,9 +801,13 @@ impl Dapp {
     /// > Data Display
     ///
     /// Internally it wraps a `<div>` tag that wraps around the injected HTML.
-    /// It takes a [`Sanitize`] struct to specify the sanification level.
+    /// It takes a [`Sanitize`] level, which says what to take out.
     ///
-    /// <div class="warning">This element requires the following feature to be activted: <b>sanitizehtml</b></div>
+    /// <div class="warning">This element requires the following feature to be activated: <b>sanitizehtml</b></div>
+    ///
+    /// The sanitizer is a full HTML parser: it adds about 550 KiB gzipped to
+    /// the wasm of an app that sanitizes, and nothing to one that only turns
+    /// the feature on.
     ///
     /// # Example
     /// ```no_run
@@ -835,9 +839,13 @@ impl Dapp {
     /// Optionally, it can take an initial value.
     /// If present, the text will be initialized to that initial value,
     /// otherwise the text will be rendered only when the Signal is first dispatched.
-    /// It takes a [`Sanitize`] struct to specify the sanification level.
+    /// It takes a [`Sanitize`] level, which says what to take out.
     ///
-    /// <div class="warning">This element requires the following feature to be activted: <b>sanitizehtml</b></div>
+    /// <div class="warning">This element requires the following feature to be activated: <b>sanitizehtml</b></div>
+    ///
+    /// The sanitizer is a full HTML parser: it adds about 550 KiB gzipped to
+    /// the wasm of an app that sanitizes, and nothing to one that only turns
+    /// the feature on.
     ///
     /// # Example
     /// ```no_run
