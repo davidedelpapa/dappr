@@ -114,6 +114,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   subscription last exactly as long as a signal, and `Signal::downgrade` gives
   a `WeakSignal` that does not keep it alive. `Signal::subscriber_count` is
   public, for tests.
+- A component built but never put on the page keeps its bindings, since it
+  may still be added; `unmount()` lets it go. In debug builds, the browser
+  console warns about one still off the page after 10 seconds. ([#21])
 
 #### Project
 
@@ -255,3 +258,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#18]: https://github.com/davidedelpapa/dappr/pull/18
 [#19]: https://github.com/davidedelpapa/dappr/pull/19
 [#20]: https://github.com/davidedelpapa/dappr/pull/20
+[#21]: https://github.com/davidedelpapa/dappr/pull/21

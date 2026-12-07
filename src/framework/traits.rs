@@ -81,6 +81,11 @@ pub trait Component {
     /// [`add_event_listener`](Component::add_event_listener), say -- is
     /// yours: it ends when you drop it.
     ///
+    /// It is also how to let go of a component that was built but never
+    /// put on the page. Its bindings last until then, since it could still
+    /// be added; in debug builds, the browser console warns about one still
+    /// off the page after 10 seconds.
+    ///
     /// See `examples/lifecycle` for components being created and removed
     /// while the app runs.
     fn unmount(&self) {
