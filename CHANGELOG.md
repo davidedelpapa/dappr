@@ -1,0 +1,209 @@
+# Changelog
+
+All notable changes to Dappr are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions will
+follow [Semantic Versioning](https://semver.org/) once the first one is
+published.
+
+Nothing has been published to crates.io yet. Everything below is
+**Unreleased** and will become 0.1.0. Until then, breaking changes are listed
+under *Changed* with what to write instead.
+
+## [Unreleased]
+
+The starting point was the first commit (12 Nov 2026): a `Dapp` page with
+titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
+`text!` macros, a text input and a button, `Signal` and `Dispatcher`, and the
+`style!` / `style_file!` macros over a vendored Pico CSS.
+
+### Added
+
+#### Styling
+
+- Pico CSS is added to the page by `Dapp::new()`, so an app needs no
+  stylesheet link and no `build.rs`. ([#1])
+- `style!` / `style_file!` really scope their CSS: the generated module holds
+  the scoped class names and a `CSS` constant with matching selectors, added
+  to the page with the new `Dapp::style()`. ([#1])
+
+#### Layout ([#2])
+
+- `container`, `section`, `card`, `card_titled`, `expander`, `expander_open`.
+- `columns` / `columns_weighted`, with the column count taken from the
+  binding pattern: `let [left, right] = dapp.columns();`.
+- `sidebar`: one per app, left of the page, above it on narrow screens.
+- `Dapp::with` runs a block with a container as the target of `text!` and
+  `dapp!`, the counterpart of Streamlit's `with` block. Containers nest to any
+  depth.
+
+#### Inputs and derived values ([#3])
+
+- Typed inputs returning a `Field<T>`, bound both ways to a `Signal<T>`:
+  `text_input` and `textarea` (`String`), `number` and `slider` (`f64`, with
+  `min`/`max`/`step`), `checkbox` and `switch` (`bool`), and `select` and
+  `radio` (the chosen option itself, for any `Display + Clone + PartialEq`
+  type).
+- `Signal::map` and `Signal::zip` derive values from inputs; `computed!`
+  derives one from any number of signals.
+
+#### Data ([#3], [#4])
+
+- `DTable`, a small column-oriented table of typed cells, with `filter`,
+  `sort_by`, `select`, `head`, `sum_by`, row access by column name and column
+  statistics. Carried over from [rustream], the first version of this
+  project.
+- Loading from CSV and TSV (`CsvOptions`: delimiter, headers, flexible rows,
+  trimming, type inference) and from JSON (a list of records, an object of
+  columns, or a list of rows), plus `DTable::from_ndarray`. Cargo features
+  `csv`, `json` (on by default) and `ndarray`.
+- `dapp.table` shows a `DTable` or follows a `Signal<DTable>`. Cell text is
+  always escaped, numbers are right-aligned without floating-point noise, and
+  long tables are capped with a note.
+- Data that arrives while the app runs: `Loadable<T>` (`Idle`, `Loading`,
+  `Ready`, `Failed`); `fetch_table` / `fetch_text`, which fetch again when a
+  URL signal changes and never let a slow old response overwrite a newer one;
+  `dapp.file_upload`, whose file stays in the browser; `parse_table`, which
+  picks JSON, TSV or CSV from the file name or type; and `dapp.load_status`,
+  a spinner while loading and the reason on failure.
+
+#### Charts ([#5], [#6], [#7])
+
+- `line_chart`, `area_chart`, `bar_chart`, `scatter_chart` and `histogram`,
+  drawn from a `DTable` or following a `Signal<DTable>`. They size themselves
+  to their place on the page and follow the light or dark theme.
+- Every chart has a legend, a read-out that follows the pointer or the arrow
+  keys, and a *Show data* table, so no value is reachable only by hovering or
+  by telling colours apart. Eight series colours in a fixed order, checked
+  for colour-blind separation.
+- Bar charts can be `stacked()` (negative values stack below zero) and turned
+  on their side with `horizontal()`. Histograms count into tidy ranges, with
+  `bins(n)` to ask for more or fewer.
+- Dates on the x-axis are placed by time, with ticks on round moments. ISO
+  dates, named months (`5 Mar 2026`), dotted day-first dates (`05.03.2026`)
+  and time-zone offsets are read without a date library; `Chart::date_format`
+  and `parse_date_with` read any other form.
+- `dapp.metric`: a headline figure with an optional `delta()`, marked by an
+  arrow and sign as well as colour, and `lower_is_better()` for costs.
+  `format_compact` shortens large numbers (`12.9K`, `4.2M`).
+- `dapp.svg` and `dapp.canvas` for your own drawings, both able to follow a
+  signal; the `chart_crates` example uses them with poloto and plotters.
+
+#### Markdown and LaTeX ([#6])
+
+- `dapp.markdown` (tables, task lists, footnotes, strikethrough, and `$…$` /
+  `$$…$$` math) and `dapp.latex`. Math is rendered as MathML, which browsers
+  display natively, so the page needs no script, stylesheet or font. Cargo
+  features `markdown` and `latex`, on by default.
+- Safe by default: raw HTML in Markdown is shown as text, unsafe link
+  addresses become `#`, and the MathML passes through an allowlist.
+  `dapp.markdown_with_html` opts in to HTML for trusted text.
+- `text!` gains `_md` and `_latex` specifiers, with or without a template and
+  signal.
+
+#### Lifetimes ([#10])
+
+- Subscriptions now last as long as what uses them. A derived signal (`map`,
+  `zip`, `computed!`, `fetch_*`) stops listening and is freed when nothing
+  uses it; a component's links to signals and its event listeners end when
+  its element leaves the page.
+- `unmount()` and the new `Container::clear()` end them at once; removal by
+  any other code is noticed too, and an element that is only moved keeps
+  them.
+- Building blocks for your own derived signals: `Signal::keep` makes a
+  subscription last exactly as long as a signal, and `Signal::downgrade` gives
+  a `WeakSignal` that does not keep it alive. `Signal::subscriber_count` is
+  public, for tests.
+
+#### Project
+
+- Browser tests (headless Chrome in CI) and a CI workflow that checks
+  formatting, runs the native and browser tests, and builds every example.
+  ([#1])
+- Examples: `layout`, `inputs`, `data`, `loading`, `charts`, `chart_crates`
+  and `prose`, each with a `just example-*` recipe.
+- Crate metadata for crates.io: licence (MIT), repository, descriptions,
+  keywords and categories. Each crate carries the licence text. ([#12])
+- This changelog.
+
+### Changed
+
+- **Breaking:** the `dappr-core` crate is merged into `dappr`. Its features
+  (`csv`, `json`, `latex`, `markdown`, `ndarray`, `sanitizehtml`) are now
+  `dappr`'s, with the same names and defaults. The prelude exports the same
+  names as before, so an app that imports only `dappr::prelude::*` needs no
+  change. Other paths move: ([#11])
+
+  | Before | After |
+  |---|---|
+  | `dappr_core::<module>::…` | `dappr::<module>::…` |
+  | `dappr::layout::Container` | `dappr::app::layout::Container` (still in the prelude) |
+  | `dappr::layout::SIDEBAR_ID` | `dappr::app::layout::SIDEBAR_ID` |
+  | `dappr::data` (`Dapp`'s data methods) | `dappr::app::data`; `dappr::data` is now `DTable`, CSV/JSON and fetch |
+  | `dappr::inputs`, `dappr::prose` | `dappr::app::inputs`, `dappr::app::prose` (impl blocks only) |
+  | module names re-exported by the prelude (`charts`, `components`, …) | `dappr::<module>` |
+
+- **Breaking:** the lifetime rules above change when a subscription ends. A
+  derived signal lives while something holds a handle to it or is subscribed
+  to it, and then stops updating; before, it lived for ever. `dom::on`
+  returns a `Subscription` instead of leaking its closure. ([#10])
+- **Breaking (`dappr-styles` only):** `scan_dir`, `bundle`, `DiscoveredStyle`
+  and the `StyleError` variants `Io`, `RustParse` and `Conflicts` are removed
+  (see *Removed*). `dappr-macros`, the crate's only user, needs no change.
+  ([#14])
+- The source is reorganised by topic: `app/mod.rs` into `text`, `inputs`,
+  `data`, `layout` and `prose` ([#11]), and `charts/mod.rs` into `render`,
+  `bars`, `scale`, `dates`, `histogram` and `format` ([#13]). No public path
+  changes.
+
+### Fixed
+
+- Buttons and inputs stopped responding right after creation, because
+  `Subscription::detach()` dropped the closure behind their DOM listeners.
+  ([#1])
+- A callback that subscribed, unsubscribed, or set a signal again panicked,
+  because `Signal::set` and `Dispatcher::dispatch` held a borrow while running
+  callbacks. ([#1])
+- `dapp!` and `text!` failed unless the caller imported the prelude at its
+  crate root; they now use `$crate` paths. ([#1])
+- A slider with a fractional start or range was moved to a whole number by
+  the browser while its value said otherwise. ([#5])
+- `dappr::data::fetch::get_text` could not be reached, because `dappr`'s own
+  `data` module hid `dappr-core`'s. ([#11])
+- `sanitize_html` was compiled even without the `sanitizehtml` feature.
+  ([#11])
+- Chart axis labels at the edge of the drawing were cut off; they are pulled
+  inside. ([#6])
+- Buttons outside forms now have the same spacing below them as inputs.
+  ([#4])
+- Examples no longer link a missing `static/styles.min.css`; `examples/html`
+  gains its missing `index.html` and feature. ([#1])
+
+### Removed
+
+- The root `Build.rs`, never run by Cargo, and the unused bundler code in
+  `dappr-macros`. ([#1])
+- `dappr-styles`' `build.rs` route (`scan_dir`, `bundle`), which nothing used
+  since CSS is added at runtime, and with it the crate's `syn` dependency.
+  ([#14])
+- The unused `gloo-events` dependency. ([#11])
+- The `push`, `push-macros` and `push-all` recipes from the justfile: they
+  pushed version bumps straight to `main`, skipping pull requests and CI, and
+  published nothing. Until a release recipe arrives with 0.1.0, a release
+  means bumping the versions in a pull request, merging it once CI passes, and
+  publishing from `main` in the order `dappr-styles`, `dappr-macros`,
+  `dappr`. ([#14])
+
+[Unreleased]: https://github.com/davidedelpapa/dappr/commits/main
+[rustream]: https://codeberg.org/davidedelpapa/rustream
+[#1]: https://github.com/davidedelpapa/dappr/pull/1
+[#2]: https://github.com/davidedelpapa/dappr/pull/2
+[#3]: https://github.com/davidedelpapa/dappr/pull/3
+[#4]: https://github.com/davidedelpapa/dappr/pull/4
+[#5]: https://github.com/davidedelpapa/dappr/pull/5
+[#6]: https://github.com/davidedelpapa/dappr/pull/6
+[#7]: https://github.com/davidedelpapa/dappr/pull/7
+[#10]: https://github.com/davidedelpapa/dappr/pull/10
+[#11]: https://github.com/davidedelpapa/dappr/pull/11
+[#12]: https://github.com/davidedelpapa/dappr/pull/12
+[#13]: https://github.com/davidedelpapa/dappr/pull/13
+[#14]: https://github.com/davidedelpapa/dappr/pull/14
