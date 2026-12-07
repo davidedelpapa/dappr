@@ -280,7 +280,8 @@ just test
 ```
 
 This runs the native tests and then the browser tests (headless Firefox, so
-`geckodriver` must be installed).
+`geckodriver` must be installed). CI runs the browser tests in both headless
+Chrome and headless Firefox.
 
 ## License
 
