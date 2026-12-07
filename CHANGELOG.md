@@ -215,6 +215,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - A histogram with `.y_label("Orders")` still called its counts "rows" in
   the read-out and the "Show data" table. They now take the y label's
   name. ([#20])
+- `format_compact` kept two decimals below 10,000, so a metric could read
+  `15.2K`, then `5,168.6` once filtered. Figures from 1,000 are now whole
+  (`5,169`), from 100 they keep one decimal, and below that two. ([#20])
 
 ### Removed
 
