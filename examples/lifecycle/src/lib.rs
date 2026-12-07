@@ -90,8 +90,12 @@ listener -- it isn't just hidden.",
                 let active = count_for_post.clone();
                 // A signal derived only for this label: it follows `count`
                 // while the notification is shown, and is freed with it.
+                // "#4 · 3 active", not "#4 of 3": once one is dismissed, the
+                // numbers no longer count the same thing.
                 let label = active.map(move |active| {
-                    format!("Notification #{number} of {active} \u{2014} click to dismiss")
+                    format!(
+                        "Notification #{number} \u{b7} {active} active \u{2014} click to dismiss"
+                    )
                 });
                 let button = chip.button(&label.get());
                 button.add_class(notification::chip);
