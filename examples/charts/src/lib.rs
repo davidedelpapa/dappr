@@ -108,7 +108,13 @@ pub fn run() {
         let [left, right] = dapp.columns();
 
         // Bars compare totals, so first add up the orders of each region.
-        let by_region = selected.map(|orders| orders.sum_by("region", &["revenue"]));
+        // Groups come in the order they first appear, which changes with
+        // the filter; sorting by name keeps each region's bar in its place.
+        let by_region = selected.map(|orders| {
+            orders
+                .sum_by("region", &["revenue"])
+                .sort_by("region", false)
+        });
         left.bar_chart(by_region, "region", &["revenue"])
             .title("Revenue by region")
             .height(280);
