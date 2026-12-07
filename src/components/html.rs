@@ -34,6 +34,31 @@ pub enum Sanitize {
     RemoveAll,
 }
 
+impl Sanitize {
+    /// `html` with what this level does not allow taken out.
+    fn apply(&self, html: String) -> String {
+        match self {
+            Sanitize::None => html,
+            #[cfg(feature = "sanitizehtml")]
+            Sanitize::RemoveAll => {
+                sanitize_str(&DEFAULT, &html).expect("Failed Sanitize::RemoveAll")
+            }
+            #[cfg(feature = "sanitizehtml")]
+            Sanitize::Basic => sanitize_str(&BASIC, &html).expect("Failed Sanitize::Basic"),
+            #[cfg(feature = "sanitizehtml")]
+            Sanitize::Relaxed => sanitize_str(&RELAXED, &html).expect("Failed Sanitize::Relaxed"),
+            #[cfg(feature = "sanitizehtml")]
+            Sanitize::Restricted => {
+                sanitize_str(&RESTRICTED, &html).expect("Failed Sanitize::Restricted")
+            }
+            #[cfg(feature = "sanitizehtml")]
+            Sanitize::Untrusted => {
+                sanitize_str(&UNTRUSTED, &html).expect("Failed Sanitize::Untrusted")
+            }
+        }
+    }
+}
+
 /// The RawHtml component
 /// ## Description
 /// The `RawHtml` component outputs raw HTML code inside the app
@@ -74,76 +99,45 @@ impl RawHtml {
         initial_render: Option<&str>,
         sanitize: Sanitize,
     ) -> RawHtml {
-        let div_element = dom::create_element("div");
-
-        if let Some(initial_content) = initial_render {
-            let sanitized_html: String =
-                match sanitize {
-                    Sanitize::None => initial_content.to_string(),
-                    #[cfg(feature = "sanitizehtml")]
-                    Sanitize::RemoveAll => {
-                        sanitize_str(&DEFAULT, initial_content).expect("Failed Sanitize::RemoveAll")
-                    }
-                    #[cfg(feature = "sanitizehtml")]
-                    Sanitize::Basic => {
-                        sanitize_str(&BASIC, initial_content).expect("Failed Sanitize::Basic")
-                    }
-                    #[cfg(feature = "sanitizehtml")]
-                    Sanitize::Relaxed => {
-                        sanitize_str(&RELAXED, initial_content).expect("Failed Sanitize::Relaxed")
-                    }
-                    #[cfg(feature = "sanitizehtml")]
-                    Sanitize::Restricted => sanitize_str(&RESTRICTED, initial_content)
-                        .expect("Failed Sanitize::Restricted"),
-                    #[cfg(feature = "sanitizehtml")]
-                    Sanitize::Untrusted => sanitize_str(&UNTRUSTED, initial_content)
-                        .expect("Failed Sanitize::Untrusted"),
-                };
-            let div_element_cloned = div_element.clone();
-            div_element_cloned.set_inner_html(&sanitized_html);
-        }
-
-        let template_owned = template.to_string();
-        let div_element_cloned = div_element.clone();
-        // The link to the signal lasts while the element is on the page.
-        crate::framework::dom::bind(
-            &div_element,
-            signal.subscribe(move |new_value| {
-                let content = template_owned.replace("{}", &new_value.to_string());
-                let sanitized_html: String = match sanitize {
-                    Sanitize::None => content,
-                    #[cfg(feature = "sanitizehtml")]
-                    Sanitize::RemoveAll => {
-                        sanitize_str(&DEFAULT, &content).expect("Failed Sanitize::RemoveAll")
-                    }
-                    #[cfg(feature = "sanitizehtml")]
-                    Sanitize::Basic => {
-                        sanitize_str(&BASIC, &content).expect("Failed Sanitize::Basic")
-                    }
-                    #[cfg(feature = "sanitizehtml")]
-                    Sanitize::Relaxed => {
-                        sanitize_str(&RELAXED, &content).expect("Failed Sanitize::Relaxed")
-                    }
-                    #[cfg(feature = "sanitizehtml")]
-                    Sanitize::Restricted => {
-                        sanitize_str(&RESTRICTED, &content).expect("Failed Sanitize::Restricted")
-                    }
-                    #[cfg(feature = "sanitizehtml")]
-                    Sanitize::Untrusted => {
-                        sanitize_str(&UNTRUSTED, &content).expect("Failed Sanitize::Untrusted")
-                    }
-                };
-                div_element_cloned.set_inner_html(&sanitized_html);
-            }),
-        );
-        RawHtml { el: div_element }
+        Self::showing(template, signal, initial_render, move |html| {
+            sanitize.apply(html)
+        })
     }
     pub fn new<T: Display + Clone + 'static>(
         template: &str,
         signal: Signal<T>,
         initial_render: Option<&str>,
     ) -> RawHtml {
-        Self::sanitized(template, signal, initial_render, Sanitize::None)
+        // Not through `sanitized`, even with `Sanitize::None`: that would link
+        // in the whole sanitizer, about 550 KiB gzipped, though nothing here
+        // sanitizes.
+        Self::showing(template, signal, initial_render, |html| html)
+    }
+
+    /// The HTML of `template`, with the signal's value in place of `{}`,
+    /// passed through `prepare` each time before it is shown.
+    fn showing<T: Display + Clone + 'static>(
+        template: &str,
+        signal: Signal<T>,
+        initial_render: Option<&str>,
+        prepare: impl Fn(String) -> String + 'static,
+    ) -> RawHtml {
+        let div_element = dom::create_element("div");
+        if let Some(initial_content) = initial_render {
+            div_element.set_inner_html(&prepare(initial_content.to_string()));
+        }
+
+        let template_owned = template.to_string();
+        let div_element_cloned = div_element.clone();
+        // The link to the signal lasts while the element is on the page.
+        dom::bind(
+            &div_element,
+            signal.subscribe(move |new_value| {
+                let content = template_owned.replace("{}", &new_value.to_string());
+                div_element_cloned.set_inner_html(&prepare(content));
+            }),
+        );
+        RawHtml { el: div_element }
     }
 }
 
@@ -187,33 +181,13 @@ impl RawHtmlStatic {
     /// ```
     /// Check [Sanitize] for more options.
     pub fn sanitized(raw_html: &str, sanitize: Sanitize) -> RawHtmlStatic {
-        let sanitized_html: String = match sanitize {
-            Sanitize::None => raw_html.to_string(),
-            #[cfg(feature = "sanitizehtml")]
-            Sanitize::RemoveAll => {
-                sanitize_str(&DEFAULT, raw_html).expect("Failed Sanitize::RemoveAll")
-            }
-            #[cfg(feature = "sanitizehtml")]
-            Sanitize::Basic => sanitize_str(&BASIC, raw_html).expect("Failed Sanitize::Basic"),
-            #[cfg(feature = "sanitizehtml")]
-            Sanitize::Relaxed => {
-                sanitize_str(&RELAXED, raw_html).expect("Failed Sanitize::Relaxed")
-            }
-            #[cfg(feature = "sanitizehtml")]
-            Sanitize::Restricted => {
-                sanitize_str(&RESTRICTED, raw_html).expect("Failed Sanitize::Restricted")
-            }
-            #[cfg(feature = "sanitizehtml")]
-            Sanitize::Untrusted => {
-                sanitize_str(&UNTRUSTED, raw_html).expect("Failed Sanitize::Untrusted")
-            }
-        };
-        let div_element = dom::create_element("div");
-        div_element.set_inner_html(&sanitized_html);
-        RawHtmlStatic { el: div_element }
+        Self::new(&sanitize.apply(raw_html.to_string()))
     }
     pub fn new(raw_html: &str) -> RawHtmlStatic {
-        Self::sanitized(raw_html, Sanitize::None)
+        // Not through `sanitized`: see `RawHtml::new`.
+        let div_element = dom::create_element("div");
+        div_element.set_inner_html(raw_html);
+        RawHtmlStatic { el: div_element }
     }
 }
 

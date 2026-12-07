@@ -201,6 +201,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - Display equations in Markdown showed a vertical scrollbar and could lose
   the top of a superscript, and those from `dapp.latex` lost a few pixels at
   the bottom. Both now leave room for their glyphs. ([#19])
+- With `sanitizehtml` on, an app that showed HTML without sanitizing it
+  (`dapp.html`, `dapp.html_static`) still carried the whole sanitizer, up to
+  about 550 KiB gzipped. Only an app that sanitizes carries it now. ([#19])
 
 ### Removed
 
