@@ -8,12 +8,19 @@
 //! Every chart comes with a legend (when it has several series), a read-out
 //! that follows the pointer or the arrow keys, and a "Show data" table.
 //!
+//! Dates on the x-axis give a time axis, however they are written, as long
+//! as they cannot be misread; the last section reads four different forms.
+//!
 //! The data is made up. `orders.csv` is the one from the `data` example.
 use dappr::prelude::*;
 use wasm_bindgen::prelude::*;
 
 const MONTHLY_CSV: &str = include_str!("../monthly.csv");
 const ORDERS_CSV: &str = include_str!("../../data/orders.csv");
+const BALANCE_CSV: &str = include_str!("../balance.csv");
+const WEATHER_CSV: &str = include_str!("../weather.csv");
+const SERVERS_CSV: &str = include_str!("../servers.csv");
+const DOWNLOADS_CSV: &str = include_str!("../downloads.csv");
 const ALL_PRODUCTS: &str = "All products";
 
 #[wasm_bindgen(start)]
@@ -21,14 +28,18 @@ pub fn run() {
     dapp!(dapp, {
         text!("Charts", _title);
 
-        let (monthly, mut orders) =
-            match (DTable::from_csv(MONTHLY_CSV), DTable::from_csv(ORDERS_CSV)) {
-                (Ok(monthly), Ok(orders)) => (monthly, orders),
-                _ => {
-                    dapp.p_static("Could not read the example data.");
-                    return;
-                }
-            };
+        let [Ok(monthly), Ok(mut orders), Ok(balance), Ok(weather), Ok(servers), Ok(downloads)] = [
+            MONTHLY_CSV,
+            ORDERS_CSV,
+            BALANCE_CSV,
+            WEATHER_CSV,
+            SERVERS_CSV,
+            DOWNLOADS_CSV,
+        ]
+        .map(DTable::from_csv) else {
+            dapp.p_static("Could not read the example data.");
+            return;
+        };
         let revenue: Vec<Option<f64>> = orders
             .rows()
             .map(|row| Some(row.number("units")? * row.number("unit_price")?))
@@ -126,5 +137,40 @@ pub fn run() {
             .x_label("Revenue of the order")
             .y_label("Orders")
             .height(260);
+
+        // ---- Dates as they come -------------------------------------------
+        text!("Dates as they come", _h2);
+        dapp.p_static(
+            "Dates are placed by time however they are written, as long as \
+             they cannot be misread. Each chart here reads a different form.",
+        );
+
+        let [left, right] = dapp.columns();
+        // A bank statement names the month: 5 Mar 2026.
+        left.line_chart(&balance, "date", &["balance"])
+            .title("Account balance")
+            .height(240);
+        // Much of Europe puts the day first, with dots: 05.03.2026.
+        right
+            .line_chart(&weather, "date", &["low", "high"])
+            .title("Daily low and high, °C")
+            .height(240);
+
+        let [left, right] = dapp.columns();
+        // Two servers, each logging in its own time zone (+01:00 and
+        // -05:00). The offsets are applied, so both land on one clock, UTC,
+        // and each is slowest in its own afternoon, six hours apart.
+        left.scatter_chart(&servers, "time", &["Rome", "New York"])
+            .title("Response times of two servers")
+            .x_label("Time (UTC)")
+            .y_label("ms")
+            .height(240);
+        // 03/09/2026 is the 9th of March in the US and the 3rd of September
+        // in much of the world, so it is only read when you say which.
+        right
+            .area_chart(&downloads, "week", &["downloads"])
+            .date_format("%m/%d/%Y")
+            .title("Downloads per week")
+            .height(240);
     });
 }

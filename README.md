@@ -112,9 +112,12 @@ the pointer or the arrow keys, and a "Show data" table. Colours are assigned in
 a fixed order chosen to stay distinguishable for colour-blind readers, which is
 why a line, area or bar chart draws at most 8 series and a scatter chart 3.
 
-Dates are recognised when they cannot be misread: `2026-03-05`, `05.03.2026`,
-`5 Mar 2026`, with or without a time. For anything else, such as
-`03/05/2026`, say how it is written: `.date_format("%m/%d/%Y")`.
+Dates are recognised when they cannot be misread: `2026-03-05` and
+`05.03.2026`, each with or without a time (`2026-03-05 14:30`), and
+`5 Mar 2026`. A time with an offset (`14:30+01:00`) is placed in UTC, so data
+logged in different time zones lines up. For anything else, such as
+`03/05/2026`, say how it is written: `.date_format("%m/%d/%Y")`. The last
+section of `just example-charts` reads each of these.
 
 For anything these do not cover, use a plotting crate: `dapp.svg(text)` shows
 SVG output (for example from `poloto`), and `dapp.canvas(w, h)` gives you a
@@ -296,6 +299,18 @@ wasm-pack test --headless --chrome --features all
 ```
 
 CI runs the browser tests in both headless Chrome and headless Firefox.
+
+## Size
+
+```bash
+just sizes
+```
+
+This builds every example the way an app ships (`trunk build --release`) and
+prints the size of its WebAssembly, as built and gzipped. For scale,
+`hello_dappr` is about 35 KiB gzipped. CI does the same on every pull request
+and puts the table, with the change from the base branch, in the run's
+summary.
 
 ## License
 

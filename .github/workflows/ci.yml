@@ -79,3 +79,57 @@ jobs:
 
       - name: Browser tests (headless Firefox)
         run: wasm-pack test --headless --firefox --features all
+
+  # How big each example's WebAssembly is when built the way an app ships.
+  # On a pull request the examples are first built from the base branch,
+  # in this same checkout (where the code sits changes the output a little),
+  # and the table shows the change. The table goes in the run's summary;
+  # no size makes the job fail.
+  sizes:
+    name: Wasm sizes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: trunk
+
+      # This branch's script, so the base branch is measured the same way.
+      - name: Sizes on the base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          cp scripts/wasm-sizes.sh "$RUNNER_TEMP/"
+          head=$(git rev-parse HEAD)
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git checkout --quiet --detach "$BASE_SHA"
+          if "$RUNNER_TEMP/wasm-sizes.sh" > /dev/null; then
+            cp target/wasm-sizes/wasm-sizes.tsv "$RUNNER_TEMP/base.tsv"
+          else
+            echo "::warning::The base branch did not build; sizes are shown without the change."
+          fi
+          git checkout --quiet --detach "$head"
+
+      - name: Sizes
+        run: |
+          if [ -f "$RUNNER_TEMP/base.tsv" ]; then
+            scripts/wasm-sizes.sh "$RUNNER_TEMP/base.tsv" > "$RUNNER_TEMP/sizes.md"
+            compared="The change is against the base branch."
+          else
+            scripts/wasm-sizes.sh > "$RUNNER_TEMP/sizes.md"
+            compared=""
+          fi
+          cat "$RUNNER_TEMP/sizes.md"
+          {
+            echo "## Wasm sizes"
+            echo
+            echo "Each example built with \`trunk build --release\`. Gzipped is"
+            echo "roughly what a browser downloads. $compared"
+            echo
+            cat "$RUNNER_TEMP/sizes.md"
+          } >> "$GITHUB_STEP_SUMMARY"

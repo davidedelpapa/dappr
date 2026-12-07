@@ -9,6 +9,11 @@ test:
     wasm-pack test --headless --firefox --features all
     #wasm-pack test --headless --chrome --features all
 
+# The size of each example's wasm, built as it ships. Give it the
+# target/wasm-sizes/wasm-sizes.tsv of an earlier run to see the change.
+sizes *baseline:
+    scripts/wasm-sizes.sh {{baseline}}
+
 clean:
     cargo clean
 

@@ -81,7 +81,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - Dates on the x-axis are placed by time, with ticks on round moments. ISO
   dates, named months (`5 Mar 2026`), dotted day-first dates (`05.03.2026`)
   and time-zone offsets are read without a date library; `Chart::date_format`
-  and `parse_date_with` read any other form.
+  and `parse_date_with` read any other form. The `charts` example shows each
+  ([#17]).
 - `dapp.metric`: a headline figure with an optional `delta()`, marked by an
   arrow and sign as well as colour, and `lower_is_better()` for costs.
   `format_compact` shortens large numbers (`12.9K`, `4.2M`).
@@ -125,6 +126,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   with no default features: lints, documentation, and the native tests.
   The test suite now compiles and passes with any set of features; tests
   that need one (CSV, JSON, Markdown, LaTeX) say so. ([#15])
+- A wasm size report: `just sizes` builds every example as it ships and
+  prints the size of its wasm, as built and gzipped. CI does the same and
+  puts the table in the run's summary, on a pull request with the change
+  from the base branch. ([#17])
 - Crate metadata for crates.io: licence (MIT), repository, descriptions,
   keywords and categories. Each crate carries the licence text. ([#12])
 - This changelog.
@@ -217,3 +222,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#14]: https://github.com/davidedelpapa/dappr/pull/14
 [#15]: https://github.com/davidedelpapa/dappr/pull/15
 [#16]: https://github.com/davidedelpapa/dappr/pull/16
+[#17]: https://github.com/davidedelpapa/dappr/pull/17
