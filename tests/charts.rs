@@ -436,6 +436,18 @@ async fn test_histogram_counts_and_follows_the_data() {
     // Asking for more bars redraws with more.
     let finer = dapp.histogram(&data, "minutes").bins(6);
     assert!(count(finer.get_element(), "details tbody tr") > 3);
+
+    // With a y label, the counts take its name, in the read-out and the
+    // table alike.
+    let labelled = dapp.histogram(&data, "minutes").bins(3).y_label("Trips");
+    sleep(60).await;
+    let el = labelled.get_element();
+    assert_eq!(texts(el, "details thead th"), vec!["from", "to", "Trips"]);
+    pointer_to(&labelled, 0.5, 0.5);
+    assert_eq!(
+        tooltip(&labelled).unwrap(),
+        vec!["10 \u{2013} 20", "5 Trips"]
+    );
 }
 
 #[wasm_bindgen_test]

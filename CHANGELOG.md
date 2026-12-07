@@ -212,6 +212,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   leaves a little room past the extremes, without crossing zero. ([#20])
 - A histogram's count axis could step by 2.5 (0, 2.5, 5…), with ticks
   between two counts. Its steps are now whole numbers. ([#20])
+- A histogram with `.y_label("Orders")` still called its counts "rows" in
+  the read-out and the "Show data" table. They now take the y label's
+  name. ([#20])
 
 ### Removed
 

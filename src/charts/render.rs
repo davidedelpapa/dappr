@@ -59,7 +59,7 @@ pub fn render(spec: &ChartSpec, data: &DTable, width: f64) -> Plot {
     };
 
     let drawn: Vec<String> = match &histogram {
-        Some(_) => vec!["rows".to_string()],
+        Some(_) => vec![spec.count_name().to_string()],
         None => spec.drawn_series().to_vec(),
     };
     if drawn.is_empty() {

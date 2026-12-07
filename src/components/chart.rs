@@ -11,7 +11,7 @@
 //!   chart has keyboard focus;
 //! - a **"Show data" table** with the plotted values, so nothing can only
 //!   be read by hovering or by telling colours apart.
-use crate::charts::{format_value, histogram_table, render, ChartKind, ChartSpec, Layout};
+use crate::charts::{format_value, histogram_table_named, render, ChartKind, ChartSpec, Layout};
 use crate::communication::signals::Signal;
 use crate::communication::subscription::Subscription;
 use crate::components::table::{Table, TableSource};
@@ -254,7 +254,8 @@ impl Chart {
         self.update(|state| state.spec.x_label = label.to_string())
     }
 
-    /// Text above the y-axis, typically the unit. Chainable.
+    /// Text above the y-axis, typically the unit. Chainable. On a histogram
+    /// it also names the counts, in the read-out and the table view.
     pub fn y_label(self, label: &str) -> Self {
         self.update(|state| state.spec.y_label = label.to_string())
     }
@@ -581,9 +582,13 @@ fn redraw(state: &Rc<RefCell<State>>, parts: &Parts) {
 
         // The table view: what was plotted, as numbers.
         let table = match state.spec.kind {
-            ChartKind::Histogram => {
-                histogram_table(&state.data, &state.spec.x, state.spec.bins).unwrap_or_default()
-            }
+            ChartKind::Histogram => histogram_table_named(
+                &state.data,
+                &state.spec.x,
+                state.spec.bins,
+                state.spec.count_name(),
+            )
+            .unwrap_or_default(),
             _ => {
                 let mut columns = vec![state.spec.x.as_str()];
                 columns.extend(state.spec.drawn_series().iter().map(String::as_str));
