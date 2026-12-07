@@ -194,6 +194,16 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   summary described the wrong module. ([#15])
 - Examples no longer link a missing `static/styles.min.css`; `examples/html`
   gains its missing `index.html` and feature. ([#1])
+- `fetch_table` read a web page as a one-column table. A wrong address often
+  gets one, because static hosts and development servers answer with the
+  site's own page; it now fails with "sent a web page, not data". Data that a
+  server labels as HTML by mistake still loads. ([#19])
+- Display equations in Markdown showed a vertical scrollbar and could lose
+  the top of a superscript, and those from `dapp.latex` lost a few pixels at
+  the bottom. Both now leave room for their glyphs. ([#19])
+- With `sanitizehtml` on, an app that showed HTML without sanitizing it
+  (`dapp.html`, `dapp.html_static`) still carried the whole sanitizer, up to
+  about 550 KiB gzipped. Only an app that sanitizes carries it now. ([#19])
 
 ### Removed
 
@@ -227,3 +237,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#16]: https://github.com/davidedelpapa/dappr/pull/16
 [#17]: https://github.com/davidedelpapa/dappr/pull/17
 [#18]: https://github.com/davidedelpapa/dappr/pull/18
+[#19]: https://github.com/davidedelpapa/dappr/pull/19

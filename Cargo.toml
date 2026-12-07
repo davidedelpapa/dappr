@@ -100,6 +100,11 @@ wasm-bindgen-test.workspace = true
 # Each data format is its own feature, so an app only carries the parsers it
 # uses. CSV, JSON, Markdown and LaTeX are on by default; turn them off with
 # `default-features = false`.
+#
+# `sanitizehtml` adds `dapp.sanitized_html` and the levels of `Sanitize`, for
+# HTML from users or other sites. The sanitizer is a full HTML parser: an app
+# that sanitizes grows by about 550 KiB gzipped, while one that only turns the
+# feature on (`all` does) pays nothing for it.
 default = ["csv", "json", "latex", "markdown"]
 all = ["csv", "json", "latex", "markdown", "ndarray", "sanitizehtml"]
 markdown = ["dep:pulldown-cmark"]

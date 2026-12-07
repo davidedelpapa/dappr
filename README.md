@@ -312,6 +312,12 @@ prints the size of its WebAssembly, as built and gzipped. For scale,
 and puts the table, with the change from the base branch, in the run's
 summary.
 
+The largest Cargo feature is `sanitizehtml`. Its sanitizer is a full HTML
+parser, so the `html` example grows from 24 to 575 KiB gzipped by
+sanitizing. Turning the feature on costs nothing until the app sanitizes, and
+HTML that is part of your app needs no sanitizing: `dapp.html` shows it as it
+is.
+
 ## License
 
 Copyright (c) 2024-2026 Davide Del Papa under the terms of the MIT License (see LICENSE file attached).
