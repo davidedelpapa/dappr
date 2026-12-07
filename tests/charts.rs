@@ -525,11 +525,19 @@ fn test_metric_shows_label_value_and_follows_a_signal() {
     total.set(12_900.0);
     assert_eq!(texts(el, ".dappr-metric-value"), vec!["12.9K"]);
 
-    // A plain number signal works as the value too.
+    // A number signal works as the value too, written as Rust writes it.
     let plain = dapp.metric("Raw", total.clone());
     assert_eq!(
         texts(plain.get_element(), ".dappr-metric-value"),
-        vec!["12,900"]
+        vec!["12900"]
+    );
+    let count: Signal<usize> = Signal::new(3);
+    let rows = dapp.metric("Rows", &count).delta(&count, " new");
+    count.set(4);
+    assert_eq!(texts(rows.get_element(), ".dappr-metric-value"), vec!["4"]);
+    assert_eq!(
+        texts(rows.get_element(), ".dappr-metric-delta"),
+        vec!["\u{25B2} +4 new"]
     );
 }
 

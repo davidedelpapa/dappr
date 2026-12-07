@@ -269,6 +269,21 @@ impl<T: Clone + 'static> Signal<T> {
         derived
     }
 
+    /// This Signal's value as text, written as `format!("{}")` would write
+    /// it, and kept up to date. This is how a Signal of your own type is
+    /// shown as text:
+    ///
+    /// ```ignore
+    /// let size = dapp.radio("Size", &[Size::Small, Size::Large]);
+    /// dapp.markdown(size.value().display());
+    /// ```
+    pub fn display(&self) -> Signal<String>
+    where
+        T: std::fmt::Display,
+    {
+        self.map(|value| value.to_string())
+    }
+
     /// The number of callbacks currently subscribed. Useful in tests, to
     /// check that something stopped listening.
     pub fn subscriber_count(&self) -> usize {

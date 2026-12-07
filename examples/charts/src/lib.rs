@@ -80,7 +80,7 @@ pub fn run() {
         let [orders_col, revenue_col, average_col] = dapp.columns();
         let revenue_total =
             selected.map(|orders| orders.column("revenue").map_or(0.0, DColumn::sum));
-        orders_col.metric("Orders", selected.map(|orders| orders.n_rows().to_string()));
+        orders_col.metric("Orders", selected.map(|orders| orders.n_rows()));
         revenue_col.metric("Revenue", revenue_total.map(|total| format_compact(*total)));
         // How this selection's average order compares with all orders.
         let average_all = all_orders_average;

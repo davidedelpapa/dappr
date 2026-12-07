@@ -207,6 +207,12 @@ Available: `text_input`, `textarea`, `number`, `slider`, `integer`,
 `Display + Clone + PartialEq`, including your own enums. `Signal::map` and
 `Signal::zip` derive new values from inputs. See `just example-inputs`.
 
+What a component shows can be a fixed value or a Signal to follow, and the
+same method takes either: `dapp.table(&orders)` or `dapp.table(&shown)`,
+`dapp.metric("Rows", 42)` or `dapp.metric("Rows", shown.map(|t| t.n_rows()))`.
+Numbers and booleans are shown as `format!("{}")` writes them; a Signal of
+your own type, with `.display()`.
+
 ## Layout
 
 Layout methods return a `Container`, which has every method the page has, so

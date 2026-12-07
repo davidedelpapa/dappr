@@ -46,6 +46,12 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   type).
 - `Signal::map` and `Signal::zip` derive values from inputs; `computed!`
   derives one from any number of signals.
+- One trait, `IntoSignal<T>`, for every argument that can follow a Signal:
+  each takes a fixed value or a Signal, by value or by reference. Numbers,
+  booleans and characters, and Signals of them, can be shown as text (a
+  metric's value, Markdown, SVG), and `Signal::display()` does the same for
+  your own types. `Metric::delta` also takes whole numbers and Signals of
+  them, such as an `integer` input's. ([#23])
 
 #### Data ([#3], [#4])
 
@@ -162,6 +168,20 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   derived signal lives while something holds a handle to it or is subscribed
   to it, and then stops updating; before, it lived for ever. `dom::on`
   returns a `Subscription` instead of leaking its closure. ([#10])
+- **Breaking:** `TextSource`, `NumberSource`, `TableSource` and `UrlSource`
+  are replaced by `IntoSignal<T>`. Calls need no change; code that names one
+  of the traits does: ([#23])
+
+  | Before | After |
+  |---|---|
+  | `impl TextSource`, `impl UrlSource` | `impl IntoSignal<String>` |
+  | `impl NumberSource` | `impl IntoSignal<f64>` |
+  | `impl TableSource` | `impl IntoSignal<DTable>` |
+  | `.into_text_signal()`, `.into_number_signal()` | `.into_signal()` |
+
+  A metric given a Signal of numbers now writes them as any text does
+  (`12900`); it used to add thousands separators (`12,900`). For those, pass
+  `total.map(|t| format_value(*t))`.
 - **Breaking (`dappr-styles` only):** the crate is folded into
   `dappr-macros`, its only user, so Dappr is two crates: `dappr`, and
   `dappr-macros`, which `dappr` re-exports. An app depends on `dappr` alone
@@ -264,3 +284,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#20]: https://github.com/davidedelpapa/dappr/pull/20
 [#21]: https://github.com/davidedelpapa/dappr/pull/21
 [#22]: https://github.com/davidedelpapa/dappr/pull/22
+[#23]: https://github.com/davidedelpapa/dappr/pull/23

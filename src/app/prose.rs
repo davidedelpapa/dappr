@@ -10,11 +10,12 @@
 //! Both also take a `Signal<String>`, and `text!` has `_md` and `_latex`
 //! specifiers for them.
 use crate::app::Dapp;
+use crate::communication::IntoSignal;
 #[cfg(feature = "latex")]
 use crate::components::markdown::Latex;
 #[cfg(feature = "markdown")]
 use crate::components::markdown::Markdown;
-use crate::framework::traits::{Component, TextSource};
+use crate::framework::traits::Component;
 
 /// Markdown and LaTeX
 impl Dapp {
@@ -40,7 +41,7 @@ impl Dapp {
     /// dapp.markdown(notes.value());
     /// ```
     #[cfg(feature = "markdown")]
-    pub fn markdown(&self, source: impl TextSource) -> Markdown {
+    pub fn markdown(&self, source: impl IntoSignal<String>) -> Markdown {
         let markdown = Markdown::new(source);
         self.append(markdown.get_element());
         markdown
@@ -52,7 +53,7 @@ impl Dapp {
     /// Only for text that is part of your app. Given text from a user or a
     /// file, this would let its author run script in your app.
     #[cfg(feature = "markdown")]
-    pub fn markdown_with_html(&self, source: impl TextSource) -> Markdown {
+    pub fn markdown_with_html(&self, source: impl IntoSignal<String>) -> Markdown {
         let markdown = Markdown::with_html(source);
         self.append(markdown.get_element());
         markdown
@@ -75,7 +76,7 @@ impl Dapp {
     /// dapp.latex(n.map(|n| format!(r"\int_0^1 x^{{{n}}} \, dx = \frac{{1}}{{{}}}", n + 1.0)));
     /// ```
     #[cfg(feature = "latex")]
-    pub fn latex(&self, source: impl TextSource) -> Latex {
+    pub fn latex(&self, source: impl IntoSignal<String>) -> Latex {
         let latex = Latex::new(source);
         self.append(latex.get_element());
         latex

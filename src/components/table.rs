@@ -8,7 +8,7 @@
 // new: it builds DOM nodes instead of an HTML string, so cell text is always
 // escaped, and it no longer cuts text cells to 7 characters.
 use crate::communication::signals::Signal;
-use crate::data::load::Loadable;
+use crate::communication::IntoSignal;
 use crate::data::table::{Cell, DTable};
 use crate::framework::dom;
 use crate::framework::traits::Component;
@@ -18,47 +18,6 @@ use web_sys::HtmlElement;
 
 /// How many rows a [`Table`] shows unless told otherwise.
 pub const DEFAULT_MAX_ROWS: usize = 1000;
-
-/// What a [`Table`] can show: a `DTable` (by value or reference) for a
-/// fixed table, a `Signal<DTable>` for a reactive one, or a
-/// `Signal<Loadable<DTable>>` for data being fetched or uploaded.
-pub trait TableSource {
-    /// The data as a Signal.
-    fn into_signal(self) -> Signal<DTable>;
-}
-impl TableSource for DTable {
-    fn into_signal(self) -> Signal<DTable> {
-        Signal::new(self)
-    }
-}
-impl TableSource for &DTable {
-    fn into_signal(self) -> Signal<DTable> {
-        Signal::new(self.clone())
-    }
-}
-impl TableSource for Signal<DTable> {
-    fn into_signal(self) -> Signal<DTable> {
-        self
-    }
-}
-impl TableSource for &Signal<DTable> {
-    fn into_signal(self) -> Signal<DTable> {
-        self.clone()
-    }
-}
-
-/// Data that is still loading (or failed to) is shown as an empty table;
-/// pair it with a load status to tell the user what is going on.
-impl TableSource for Signal<Loadable<DTable>> {
-    fn into_signal(self) -> Signal<DTable> {
-        self.map(Loadable::ready_or_default)
-    }
-}
-impl TableSource for &Signal<Loadable<DTable>> {
-    fn into_signal(self) -> Signal<DTable> {
-        self.map(Loadable::ready_or_default)
-    }
-}
 
 /// A table of data on the page.
 ///
@@ -88,8 +47,10 @@ pub struct Table {
 }
 
 impl Table {
-    /// A table showing `source`.
-    pub fn new(source: impl TableSource) -> Self {
+    /// A table showing `source`: a `DTable`, a `Signal<DTable>` to follow,
+    /// or a `Signal<Loadable<DTable>>` (empty until the data is ready). See
+    /// [`IntoSignal`].
+    pub fn new(source: impl IntoSignal<DTable>) -> Self {
         let data = source.into_signal();
         // The wrapper scrolls sideways when the table is wider than the
         // page, instead of stretching the page.

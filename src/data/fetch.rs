@@ -18,43 +18,12 @@
 use super::load::{parse_table, Loadable};
 use super::table::DTable;
 use crate::communication::signals::Signal;
+use crate::communication::IntoSignal;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::{spawn_local, JsFuture};
 use web_sys::Response;
-
-/// Where to fetch from: a fixed URL (`&str`, `String`), or a
-/// `Signal<String>` to fetch again whenever the URL changes.
-pub trait UrlSource {
-    /// The URL as a Signal.
-    fn into_signal(self) -> Signal<String>;
-}
-impl UrlSource for &str {
-    fn into_signal(self) -> Signal<String> {
-        Signal::new(self.to_string())
-    }
-}
-impl UrlSource for String {
-    fn into_signal(self) -> Signal<String> {
-        Signal::new(self)
-    }
-}
-impl UrlSource for &String {
-    fn into_signal(self) -> Signal<String> {
-        Signal::new(self.clone())
-    }
-}
-impl UrlSource for Signal<String> {
-    fn into_signal(self) -> Signal<String> {
-        self
-    }
-}
-impl UrlSource for &Signal<String> {
-    fn into_signal(self) -> Signal<String> {
-        self.clone()
-    }
-}
 
 /// The body of a successful response, with its `Content-Type`.
 struct Fetched {
@@ -107,7 +76,7 @@ pub async fn get_text(url: &str) -> Result<String, String> {
 /// URL changes and publishes each state. `finish` turns a response into the
 /// final value.
 fn fetch_with<T: Clone + 'static>(
-    url: impl UrlSource,
+    url: impl IntoSignal<String>,
     finish: impl Fn(&str, Fetched) -> Loadable<T> + 'static,
 ) -> Signal<Loadable<T>> {
     let url = url.into_signal();
@@ -161,7 +130,7 @@ fn fetch_with<T: Clone + 'static>(
 /// then [`Ready`](Loadable::Ready) with the text or
 /// [`Failed`](Loadable::Failed) with the reason. An empty URL is
 /// [`Idle`](Loadable::Idle).
-pub fn fetch_text(url: impl UrlSource) -> Signal<Loadable<String>> {
+pub fn fetch_text(url: impl IntoSignal<String>) -> Signal<Loadable<String>> {
     fetch_with(url, |_, fetched| Loadable::Ready(fetched.text))
 }
 
@@ -182,7 +151,7 @@ pub fn fetch_text(url: impl UrlSource) -> Signal<Loadable<String>> {
 /// dapp.load_status(&sales);
 /// dapp.table(&sales);
 /// ```
-pub fn fetch_table(url: impl UrlSource) -> Signal<Loadable<DTable>> {
+pub fn fetch_table(url: impl IntoSignal<String>) -> Signal<Loadable<DTable>> {
     fetch_with(url, |url, fetched| {
         if is_web_page(&fetched.content_type, &fetched.text) {
             return Loadable::Failed(format!("{url} sent a web page, not data"));

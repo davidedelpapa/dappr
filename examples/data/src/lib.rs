@@ -78,7 +78,7 @@ pub fn run() {
 
         // ---- Headline figures derived from the table being shown ---------
         let [orders_col, units_col, revenue_col] = dapp.columns();
-        orders_col.metric("Orders", shown.map(|table| table.n_rows().to_string()));
+        orders_col.metric("Orders", shown.map(|table| table.n_rows()));
         units_col.metric(
             "Units",
             shown.map(|table| format_compact(table.column("units").map_or(0.0, DColumn::sum))),

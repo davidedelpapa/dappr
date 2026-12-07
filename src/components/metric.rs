@@ -4,9 +4,9 @@
 //! point is a single figure -- a total, a count, a rate -- this says it
 //! better than a chart with one bar.
 use crate::charts::format_value;
-use crate::communication::signals::Signal;
+use crate::communication::IntoSignal;
 use crate::framework::dom;
-use crate::framework::traits::{Component, NumberSource, TextSource};
+use crate::framework::traits::Component;
 use std::cell::Cell;
 use std::rc::Rc;
 use web_sys::HtmlElement;
@@ -34,11 +34,12 @@ pub struct Metric {
 }
 
 impl Metric {
-    /// A metric called `label` showing `value`: text, or a `Signal<String>`
-    /// to follow. Format the value as you want it read; see
-    /// [`format_compact`](crate::charts::format_compact) for large numbers.
-    pub fn new(label: &str, value: impl TextSource) -> Self {
-        let value = value.into_text_signal();
+    /// A metric called `label` showing `value`: text or a number, or a
+    /// Signal of either to follow. Numbers are written as `format!("{}")`
+    /// would; to choose how the value reads, format it yourself, for
+    /// example with [`format_compact`](crate::charts::format_compact).
+    pub fn new(label: &str, value: impl IntoSignal<String>) -> Self {
+        let value = value.into_signal();
         let el = dom::create_element("div");
         el.set_class_name("dappr-metric");
         let part = |class: &str| {
@@ -65,7 +66,7 @@ impl Metric {
         }
     }
 
-    /// Shows how much the value changed: a number, or a `Signal<f64>` to
+    /// Shows how much the value changed: a number, or a Signal of one to
     /// follow. `suffix` is written right after it, to give the unit and what
     /// it is compared with: `"% vs last month"`, `" since Monday"`.
     ///
@@ -74,8 +75,8 @@ impl Metric {
     /// [`lower_is_better`](Metric::lower_is_better) to swap that). The arrow
     /// and the sign carry the direction, so it never depends on colour
     /// alone. Chainable.
-    pub fn delta(mut self, change: impl NumberSource, suffix: &str) -> Self {
-        let change = change.into_number_signal();
+    pub fn delta(mut self, change: impl IntoSignal<f64>, suffix: &str) -> Self {
+        let change = change.into_signal();
         let (delta_el, lower_is_better, suffix) = (
             self.delta_el.clone(),
             Rc::clone(&self.lower_is_better),
@@ -125,12 +126,5 @@ impl Metric {
 impl Component for Metric {
     fn get_element(&self) -> &HtmlElement {
         &self.el
-    }
-}
-
-/// So a `Signal` of numbers can be shown as a metric's value directly.
-impl TextSource for Signal<f64> {
-    fn into_text_signal(self) -> Signal<String> {
-        self.map(|value| format_value(*value))
     }
 }
