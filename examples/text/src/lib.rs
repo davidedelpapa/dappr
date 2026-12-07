@@ -9,7 +9,7 @@ pub fn run() {
         // dapp.title_static("Dappr text examples");
         text!("Dappr text examples", _title);
         text!(
-            "Here are many example for the <pre>text!</pre> macro.",
+            "Here are many examples for the <code>text!</code> macro.",
             _html
         ); // _html component: inserts raw HTML inside the app without any check; potentially dangerous.
         text!("H1 example", _h1);
