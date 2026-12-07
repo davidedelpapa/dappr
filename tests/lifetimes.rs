@@ -44,6 +44,29 @@ fn test_unmount_ends_the_link_to_a_signal() {
     assert_eq!(text.get_element().text_content().unwrap(), "Hello, Alan!");
 }
 
+/// A component built but never put on the page keeps its bindings, since
+/// it may still be added; `unmount` ends them.
+#[wasm_bindgen_test]
+async fn test_unmount_frees_a_component_that_was_never_shown() {
+    let before = bound_count();
+    let name = Signal::new("Ada".to_string());
+    // Built, but not added to the page.
+    let never_shown = RawHtml::new("<b>{}</b>", name.clone(), None);
+    assert_eq!(bound_count(), before + 1);
+    assert_eq!(name.subscriber_count(), 1);
+
+    // The page changing around it does not end its bindings...
+    let dapp = Dapp::new();
+    dapp.p_static("Something else on the page");
+    settle().await;
+    assert_eq!(name.subscriber_count(), 1);
+
+    // ...unmount does.
+    never_shown.unmount();
+    assert_eq!(bound_count(), before);
+    assert_eq!(name.subscriber_count(), 0);
+}
+
 /// A signal derived only for a component goes with it.
 #[wasm_bindgen_test]
 fn test_unmount_frees_signals_derived_for_the_component() {
