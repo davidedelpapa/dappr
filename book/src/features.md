@@ -1,0 +1,33 @@
+# Cargo features
+
+Each heavy part of Dappr is a Cargo feature, so an app only carries the code it
+uses.
+
+| Feature | Default | Gives |
+|---|---|---|
+| `csv` | yes | `DTable::from_csv`, `from_tsv`, `CsvOptions` |
+| `json` | yes | `DTable::from_json` |
+| `markdown` | yes | `dapp.markdown`, `text!(.., _md)` |
+| `latex` | yes | `dapp.latex`, `text!(.., _latex)`, math in Markdown |
+| `ndarray` | no | `DTable::from_ndarray` |
+| `sanitizehtml` | no | `sanitized_html`, `Sanitize` |
+| `all` | no | all of the above |
+
+To pick features yourself:
+
+```toml
+[dependencies]
+dappr = { git = "https://github.com/davidedelpapa/dappr", default-features = false, features = ["csv"] }
+```
+
+## What it costs
+
+An app pays (in WebAssembly size) only for what it calls, whatever features are
+on. Turning features off mostly saves compile time. As a guide, the release
+builds of the examples:
+
+| App | Size of the `.wasm` |
+|---|---|
+| hello | about 170 KB |
+| charts | about 280 KB |
+| Markdown and LaTeX | about 600 KB |

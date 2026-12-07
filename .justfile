@@ -17,6 +17,11 @@ sizes *baseline:
 clean:
     cargo clean
 
+# The book, opened in the browser and rebuilt as you edit it. Needs mdBook
+# (`cargo install mdbook`).
+book:
+    mdbook serve book --open
+
 [working-directory: 'examples/hello_dappr']
 @example-hello:
     trunk serve --release

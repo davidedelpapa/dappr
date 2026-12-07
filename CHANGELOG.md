@@ -154,6 +154,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - Crate metadata for crates.io: licence (MIT), repository, descriptions,
   keywords and categories. Each crate carries the licence text. ([#12])
 - This changelog.
+- The Dappr book, in `book/`: a guide with an example for every component,
+  read with `just book`. A `dappr-book` workspace crate compiles every code
+  example in it as a doc test (and runs those that can run), and checks that
+  every link leads to a chapter, a heading or an image; CI also builds it with
+  mdBook. ([#26])
 
 ### Changed
 
@@ -298,3 +303,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#22]: https://github.com/davidedelpapa/dappr/pull/22
 [#23]: https://github.com/davidedelpapa/dappr/pull/23
 [#25]: https://github.com/davidedelpapa/dappr/pull/25
+[#26]: https://github.com/davidedelpapa/dappr/pull/26

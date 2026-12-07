@@ -1,0 +1,20 @@
+[package]
+name = "dappr-book"
+version = "0.0.0"
+description = "Checks the Dappr book: its code examples compile and run, and its links lead somewhere"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+publish = false
+
+# The chapters are in src/ for mdBook; the checks are in check/.
+[lib]
+path = "check/lib.rs"
+
+# What the chapters' code uses, beyond Dappr itself.
+[dev-dependencies]
+dappr = { path = "..", features = ["all"] }
+wasm-bindgen.workspace = true
+poloto = "19"
+plotters = { version = "0.3", default-features = false, features = ["line_series"] }
+plotters-canvas = "0.3"
