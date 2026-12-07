@@ -39,7 +39,9 @@ jobs:
           cargo doc --no-deps -p dappr -p dappr-macros --features dappr/all
           cargo doc --no-deps -p dappr --no-default-features
 
-      - name: Native tests (signals, macros, CSS scoping, doc tests)
+      # Includes the `dappr-book` crate: every code example in the book
+      # compiled (and run where it can be), and every link checked.
+      - name: Native tests (signals, macros, CSS scoping, doc tests, the book)
         run: cargo test --workspace --features all
 
       # The doc examples are written for the default features (as docs.rs
@@ -79,6 +81,19 @@ jobs:
 
       - name: Browser tests (headless Firefox)
         run: wasm-pack test --headless --firefox --features all
+
+  # The book builds with mdBook. (Its code and links are checked by the
+  # native tests above.)
+  book:
+    name: Book
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: mdbook@0.5
+      - name: Build the book
+        run: mdbook build book
 
   # How big each example's WebAssembly is when built the way an app ships.
   # On a pull request the examples are first built from the base branch,

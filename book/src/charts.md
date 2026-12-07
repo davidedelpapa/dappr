@@ -1,0 +1,201 @@
+# Charts
+
+Each chart takes a table, the column for the x-axis, and the columns to plot:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let sales = DTable::from_csv(
+    "month,north,south\nJan,120,80\nFeb,150,95\nMar,90,140\nApr,200,130",
+).unwrap();
+
+dapp.line_chart(&sales, "month", &["north", "south"])
+    .title("Units sold")
+    .y_label("Units");
+# }
+```
+
+![Line, stacked bar, area, bar, scatter and histogram charts](images/charts.png)
+
+## Which chart
+
+| Method | For |
+|---|---|
+| `line_chart` | change along an ordered x: time, steps, sizes |
+| `area_chart` | the same, for an amount; best with one or two columns |
+| `bar_chart` | comparing categories |
+| `scatter_chart` | how two numeric columns relate |
+| `histogram` | how one column's values are spread |
+
+When the point is a single number, a chart is the wrong tool: use a
+[headline figure](metric.md).
+
+## Line and area
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, sales: DTable) {
+dapp.line_chart(&sales, "month", &["north", "south"]);
+dapp.area_chart(&sales, "month", &["north"]);    // lightly filled down to zero
+# }
+```
+
+- A line chart's y-axis fits the data; an area chart's always includes zero.
+- A missing value breaks the line, rather than drawing a guess across the gap.
+- With two to four lines, each is named at its right end when there is room.
+- Lines join the rows in table order: sort first if needed.
+
+## Bar
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, sales: DTable) {
+dapp.bar_chart(&sales, "month", &["north", "south"]);             // side by side
+dapp.bar_chart(&sales, "month", &["north", "south"]).stacked();   // parts of a whole
+# }
+```
+
+Bars always start at zero. Negative values go below it (also when stacked).
+
+### Sideways: `.horizontal()`
+
+For long category names, or many categories, turn the chart on its side. It
+grows taller to give every category a row:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, orders: DTable) {
+let per_product = orders
+    .sum_by("product", &["revenue"])
+    .sort_by("revenue", true);
+dapp.bar_chart(&per_product, "product", &["revenue"]).horizontal();
+# }
+```
+
+### Bars of totals
+
+A bar chart draws one bar per row. To compare totals, add the rows up first
+with `sum_by`:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, orders: DTable) {
+let per_region = orders.sum_by("region", &["revenue"]);
+dapp.bar_chart(&per_region, "region", &["revenue"]).title("Revenue by region");
+# }
+```
+
+## Scatter
+
+One dot per row. Both the x column and the y columns must be numbers (or x
+dates):
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, orders: DTable) {
+dapp.scatter_chart(&orders, "units", &["revenue"])
+    .x_label("Units in the order")
+    .y_label("Revenue");
+# }
+```
+
+## Histogram
+
+How one column's values are spread: the values are grouped into ranges, and
+each bar counts the rows in its range.
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, orders: DTable) {
+dapp.histogram(&orders, "revenue")
+    .bins(10)                      // roughly ten bars
+    .x_label("Revenue of the order");
+# }
+```
+
+Ranges are rounded to tidy numbers (0–250, 250–500, …), so the exact number of
+bars can differ from what you ask.
+
+## Options
+
+Every chart takes these, chained:
+
+| Option | Does |
+|---|---|
+| `.title("…")` | a title above the chart |
+| `.x_label("…")`, `.y_label("…")` | axis labels; the y label usually names the unit |
+| `.height(px)` | the height (default 320); the width always fits the page |
+| `.stacked()` | bar charts: stack the series |
+| `.horizontal()` | bar charts: sideways |
+| `.bins(n)` | histograms: roughly how many bars |
+| `.date_format("…")` | how dates on the x-axis are written (below) |
+
+## Dates on the x-axis
+
+When the x column holds dates, line, area and scatter charts place them on a
+real time axis — a gap of nine days looks nine times as wide as a gap of one —
+with ticks on round dates.
+
+These forms are recognised on their own:
+
+| Form | Example |
+|---|---|
+| year first | `2026-03-05`, `2026/03/05`, `2026-03` |
+| dotted, day first | `05.03.2026` |
+| month named | `5 Mar 2026`, `Mar 5, 2026`, `March 2026` |
+
+The first two can carry a time after a space or a `T`: `2026-03-05 14:30`,
+`05.03.2026 14:30:15`. A time ending in `Z` or an offset (`+01:00`, `-0500`)
+is placed in UTC, so data logged in different time zones lines up; the
+read-out still shows each date as it was written.
+
+Slashed dates with the year last are *not* recognised, because `03/05/2026` is
+the 5th of March in some countries and the 3rd of May in others. Say which:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, visits: DTable) {
+dapp.line_chart(&visits, "date", &["visits"]).date_format("%m/%d/%Y");
+# }
+```
+
+The format uses `%d` (day), `%m` (month number), `%b` (month name), `%Y`
+(year), `%y` (two-digit year), `%H`, `%M`, `%S` (time). Bar charts always treat
+dates as categories.
+
+## Charts that follow the inputs
+
+Like tables, charts accept a `Signal<DTable>` and redraw when it changes:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, orders: DTable) {
+let products = ["All", "Kettle", "Espresso machine"];
+let product = dapp.select("Product", &products).value();
+
+let selected = product.map(move |product| {
+    orders.filter(|row| *product == "All" || row.text("product") == Some(*product))
+});
+let per_region = selected.map(|orders| orders.sum_by("region", &["revenue"]));
+
+dapp.bar_chart(&per_region, "region", &["revenue"]);
+dapp.histogram(&selected, "revenue");
+# }
+```
+
+## What every chart comes with
+
+- **A legend**, when there is more than one series.
+- **A read-out**: point anywhere on the chart to see the values at that
+  position. The chart can also be focused with Tab and read with the arrow
+  keys, `Home` and `End`.
+- **"Show data"**: a table of exactly what is plotted, under every chart.
+- **Light and dark**: it follows the page's theme.
+- **Colour-blind-safe colours**, in a fixed order: a series keeps its colour
+  whatever the data is filtered to.
+
+The colour order is also why there is a limit: a line, area or bar chart draws
+at most 8 series, and a scatter chart 3. Beyond that, colours can no longer be
+told apart reliably, and the chart says which columns it left out.
+
+For anything these charts cannot do, see [Bring your own drawing](drawing.md).

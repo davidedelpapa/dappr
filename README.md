@@ -46,6 +46,20 @@ Each comes with screenshots and a walk-through of the code that matters.
 
 **[Browse all the examples →](examples/README.md)**
 
+## The Dappr book
+
+A guide with an example for every component, from the first app to a complete
+one, step by step. It lives in [`book/`](book/src/introduction.md); to read it
+in the browser, with search and a dark theme, install
+[mdBook](https://rust-lang.github.io/mdBook/) and run:
+
+```bash
+just book
+```
+
+Every code example in it is compiled, and run where it can be, by
+`cargo test`, and its links are checked, so the book keeps up with the crate.
+
 ## Data
 
 `DTable` is a small table of typed cells. Load one from CSV or JSON (or build
@@ -304,6 +318,7 @@ Dappr's workflow employs the following tools:
 - [wasm-pack](https://rustwasm.github.io/wasm-pack/) ([repo](https://github.com/rustwasm/wasm-pack)) to build the library and run the browser tests
 - [trunk](https://trunkrs.dev/) ([repo](https://github.com/trunk-rs/trunk)) to run examples and dapps locally
 - [just](https://just.systems/) ([repo](https://github.com/casey/just) to automate builds
+- [mdBook](https://rust-lang.github.io/mdBook/) (`cargo install mdbook`) to read the book
 
 ## Build
 
@@ -335,7 +350,8 @@ just example-hello
 just test
 ```
 
-This runs the native tests and then the browser tests in headless Firefox.
+This runs the native tests (the book's code examples and links among them)
+and then the browser tests in headless Firefox.
 The browser tests need Firefox, and `geckodriver` to drive it: `wasm-pack`
 uses the `geckodriver` on your `PATH`, or downloads one on the first run.
 Firefox runs headless on its own, so no virtual display is needed.

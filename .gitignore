@@ -7,3 +7,5 @@ archive.sh
 /DEST
 /pkg
 /reviews
+/book/book
+/book/dist

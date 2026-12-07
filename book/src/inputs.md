@@ -1,0 +1,219 @@
+# Inputs
+
+Every input adds a labelled control to the page and returns a **`Field<T>`**.
+Its `.value()` is a `Signal<T>` of the right type: no parsing strings.
+
+| Method | Control | Value type |
+|---|---|---|
+| `text_input` | single-line text | `String` |
+| `textarea` | multi-line text | `String` |
+| `number` | number box | `f64` |
+| `slider` | slider | `f64` |
+| `checkbox` | checkbox | `bool` |
+| `switch` | on/off toggle | `bool` |
+| `select` | dropdown | the option you picked |
+| `radio` | radio buttons | the option you picked |
+| `file_upload` | file picker | `Option<UploadedFile>` |
+
+![Every kind of input in one form](images/inputs.png)
+
+## Text
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let name = dapp.text_input("Name").placeholder("Ada Lovelace");
+let bio = dapp.textarea("About you").rows(4).placeholder("A few words");
+
+dapp.p("Hello, {}!", name.value(), Some("Hello!"));
+# let _ = bio;
+# }
+```
+
+`placeholder` is the grey hint shown while the box is empty; `rows` sets a
+textarea's height.
+
+## Numbers: `number` and `slider`
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+// number(label, starting value), then optional limits
+let price = dapp.number("Price", 9.5).min(0.0).max(1000.0).step(0.5);
+
+// slider(label, min, max, starting value)
+let quantity = dapp.slider("Quantity", 1.0, 20.0, 3.0);
+let opacity = dapp.slider("Opacity", 0.0, 1.0, 0.8).step(0.05);
+# let _ = (price, quantity, opacity);
+# }
+```
+
+- Both give an `f64`. Convert where you need another type:
+  `quantity.value().map(|q| *q as usize)`.
+- A number box accepts decimals unless you set a `step`.
+- While the box is empty or half-typed (`-`, `1e`), the value stays what it last
+  was, rather than becoming `NaN` or zero.
+- A slider shows its current value at the right of its label. Between whole
+  numbers it moves in steps of 1, otherwise freely, unless you set `step`.
+
+## Yes or no: `checkbox` and `switch`
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let agree = dapp.checkbox("I agree to the terms", false);
+let dark = dapp.switch("Dark mode", true);
+
+let ready = agree.value().map(|ok| if *ok { "Ready" } else { "Please agree first" });
+dapp.p("{}", ready, Some("Please agree first"));
+# let _ = dark;
+# }
+```
+
+## Choices: `select` and `radio`
+
+Both take a slice of options and start on the first. The value is **the option
+itself**, not its text, so options can be strings, numbers or your own types:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let unit = dapp.select("Unit", &["km", "miles"]);          // Field<&str>
+let year = dapp.select("Year", &[2024, 2025, 2026]);       // Field<i32>
+let size = dapp.radio("Size", &["S", "M", "L"]);
+# let _ = (unit, year, size);
+# }
+```
+
+`radio` suits a handful of options; `select` scales to many.
+
+### Your own types as options
+
+Anything that is `Display + Clone + PartialEq` works. `Display` is what the user
+reads; the value you get back is the real thing:
+
+```rust
+# use dappr::prelude::*;
+use std::fmt;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Plan { Free, Pro, Team }
+
+impl Plan {
+    fn monthly_price(self) -> f64 {
+        match self { Plan::Free => 0.0, Plan::Pro => 12.0, Plan::Team => 40.0 }
+    }
+}
+
+impl fmt::Display for Plan {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self { Plan::Free => "Free", Plan::Pro => "Pro", Plan::Team => "Team" })
+    }
+}
+
+# fn demo(dapp: &Dapp) {
+let plan = dapp.radio("Plan", &[Plan::Free, Plan::Pro, Plan::Team]);
+let price = plan.value().map(|plan| format!("{:.2} a month", plan.monthly_price()));
+dapp.p("{}", price, Some("0.00 a month"));
+# }
+```
+
+### Options from the data
+
+A common pattern: offer the values found in a column of a table.
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let orders = DTable::from_csv("region,units\nNorth,3\nSouth,5\nNorth,2").unwrap();
+
+let mut regions = vec!["All regions".to_string()];
+if let Some(column) = orders.column("region") {
+    regions.extend(column.unique().iter().map(|cell| cell.to_string()));
+}
+let region = dapp.select("Region", &regions);       // Field<String>
+# let _ = region;
+# }
+```
+
+## Files: `file_upload`
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let upload = dapp.file_upload("Your data").accept(".csv,.tsv,.json");
+let data = upload.table();     // Signal<Loadable<DTable>>
+dapp.load_status(&data);       // says why, if the file can't be read
+dapp.table(&data);
+# }
+```
+
+The file is read inside the browser and never sent anywhere. The value is
+`None` until a file is picked, then an `UploadedFile` with `name()`, `size()`,
+`text()`, `bytes()` and `table()`. More in [Loading data while the app
+runs](loading.md).
+
+## The old `input`
+
+Before typed inputs, there was `dapp.input(placeholder)`: a box without a
+label, whose `.text()` is a `Signal<String>`. It still works; prefer
+`text_input`.
+
+## What every field can do
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let name = dapp
+    .text_input("Name")
+    .with_value("Ada".to_string());   // a starting value
+
+let current: String = name.get();     // the value right now
+name.set("Grace".to_string());        // change it: the box follows
+name.set_disabled(true);              // grey it out (or `.disabled(true)` when building)
+
+let value: Signal<String> = name.value();   // to pass on to other things
+# let _ = (current, value);
+# }
+```
+
+`disabled` and `set_disabled` also take a `Signal<bool>` to follow, as in
+`.disabled(custom.value().map(|on| !on))`, and any field can be hidden with
+`visible` (see [Layout](layout.md#showing-and-hiding)).
+
+Setting a field's value from code updates the control on the page; that is how
+a "Reset" button works:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let quantity = dapp.slider("Quantity", 1.0, 20.0, 3.0);
+let express = dapp.switch("Express delivery", false);
+
+dapp.button("Reset").pressed(move || {
+    quantity.set(3.0);
+    express.set(false);
+});
+# }
+```
+
+Note that the closure *takes* the fields. If you need a field in two places,
+keep its `.value()` Signal instead, which can be cloned:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let quantity = dapp.slider("Quantity", 1.0, 20.0, 3.0).value();   // keep the Signal
+
+let quantity_for_reset = quantity.clone();
+dapp.button("Reset").pressed(move || quantity_for_reset.set(3.0));
+
+let quantity_for_double = quantity.clone();
+dapp.button("Double").pressed(move || {
+    quantity_for_double.set((quantity_for_double.get() * 2.0).min(20.0))
+});
+# }
+```
+
+`field.control()` gives the underlying `<input>` (or `<select>`, …) element,
+and `get_element()` the whole field including its label, for styling.

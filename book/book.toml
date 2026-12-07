@@ -1,0 +1,20 @@
+[book]
+title = "The Dappr Book"
+description = "Data apps in Rust, made easy: a guide with an example for every component."
+authors = ["Davide Del Papa"]
+language = "en"
+src = "src"
+
+[build]
+# A chapter listed in SUMMARY.md but missing is an error, not a new empty page.
+create-missing = false
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+git-repository-url = "https://github.com/davidedelpapa/dappr"
+
+[output.html.playground]
+# Dappr apps run in the browser as WebAssembly: they cannot be run on the
+# Rust playground, so hide its buttons.
+runnable = false

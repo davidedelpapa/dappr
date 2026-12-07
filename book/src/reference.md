@@ -1,0 +1,76 @@
+# Quick reference
+
+Every method below is available on the page (`dapp`) and on every container.
+
+## Text
+
+| Method | Adds |
+|---|---|
+| `title_static`, `subtitle_static`, `h1_static` … `h5_static`, `p_static`, `div_static`, `date_static` | fixed text |
+| `title`, `subtitle`, `h1` … `h5`, `p`, `div`, `text`, `date` | text following a Signal: `(template, signal, initial)` |
+| `markdown`, `markdown_with_html` | Markdown, fixed or following a `Signal<String>` |
+| `latex` | an equation |
+| `html_static`, `html`, `sanitized_html_static`, `sanitized_html` | raw HTML |
+
+## Inputs (each returns a `Field<T>`)
+
+| Method | Value |
+|---|---|
+| `text_input(label)`, `textarea(label)` | `String` |
+| `number(label, start)` | `f64` |
+| `slider(label, min, max, start)` | `f64` |
+| `checkbox(label, start)`, `switch(label, start)` | `bool` |
+| `select(label, &options)`, `radio(label, &options)` | the option |
+| `file_upload(label)` | `Option<UploadedFile>` |
+| `button(label)` | a `Button`: `.pressed(..)`, `.get_signal()`, `.disabled(..)` |
+
+`Field` methods: `value()`, `get()`, `set(v)`, `with_value(v)`,
+`disabled(..)`, `set_disabled(..)` (a `bool` or a `Signal<bool>`), `control()`; plus `placeholder`, `rows`,
+`min`, `max`, `step`, `accept`, `table()` where they apply.
+
+## Layout (each returns a `Container`)
+
+`container()`, `section()`, `columns::<N>()`, `columns_weighted([..])`,
+`card()`, `card_titled(title)`, `expander(label)`, `expander_open(label)`,
+`sidebar()`. On a container: `with(|c| ..)`, `clear()`, `unmount()`.
+On any component, containers included: `visible(..)`, a `bool` or a
+`Signal<bool>`.
+
+## Data
+
+| Method | Shows |
+|---|---|
+| `table(source)` | a table; `.max_rows(n)` |
+| `line_chart`, `area_chart`, `bar_chart`, `scatter_chart` `(source, x, &[y..])` | charts |
+| `histogram(source, column)` | a histogram; `.bins(n)` |
+| `metric(label, value)` | a headline figure; `.delta(change, suffix)`, `.lower_is_better()` |
+| `load_status(&signal)` | loading / failure messages |
+| `svg(text)`, `canvas(w, h)` | your own drawing |
+
+Chart options: `title`, `x_label`, `y_label`, `height`, `stacked`,
+`horizontal`, `bins`, `date_format`.
+
+`source` is a `DTable`, a `Signal<DTable>`, or a `Signal<Loadable<DTable>>`
+(each also by reference).
+
+## `DTable`
+
+Build: `with_columns`, `push_row`, `push_column`, `from_csv`, `from_tsv`,
+`from_json`, `from_ndarray`, `CsvOptions`.
+Read: `n_rows`, `n_cols`, `headers`, `get`, `row`, `rows`, `column`.
+Reshape (each a new table): `filter`, `sort_by`, `select`, `head`, `sum_by`,
+`titled`.
+Columns: `sum`, `mean`, `min`, `max`, `unique`, `numbers`.
+Rows: `number`, `text`, `bool`, `get`, `cells`.
+
+## Signals
+
+`Signal::new`, `get`, `set`, `map`, `zip`, `subscribe` (→ `Subscription`:
+keep it or `.detach()`), `update_after_delay`, `subscriber_count`,
+`computed!(a, b => expr)`.
+Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`.
+
+## Other
+
+`dapp.style(css)`, `style!`, `style_file!`; `format_value`, `format_compact`;
+`parse_date`, `parse_date_with`.
