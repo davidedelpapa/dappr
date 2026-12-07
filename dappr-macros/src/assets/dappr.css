@@ -355,9 +355,15 @@ article .dappr-chart {
   list-style: none;
   margin-inline-start: -1.25rem;
 }
+/* A wide equation scrolls sideways. With only overflow-x set, overflow-y
+   would become auto too, and glyphs reach a few pixels past the box, so
+   every equation showed a vertical scrollbar. The padding leaves room for
+   them, so hiding the vertical overflow clips nothing. */
 .dappr-markdown math[display="block"] {
   margin: var(--pico-spacing) 0;
+  padding-block: 0.375em;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 /* ---- Metric ---------------------------------------------------------------

@@ -198,6 +198,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   gets one, because static hosts and development servers answer with the
   site's own page; it now fails with "sent a web page, not data". Data that a
   server labels as HTML by mistake still loads. ([#19])
+- Display equations in Markdown showed a vertical scrollbar and could lose
+  the top of a superscript, and those from `dapp.latex` lost a few pixels at
+  the bottom. Both now leave room for their glyphs. ([#19])
 
 ### Removed
 

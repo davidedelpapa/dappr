@@ -14,8 +14,11 @@ math {
     font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", "Noto Sans Math", math;
 }
 
+/* Glyphs reach a few pixels past the equation's box; the padding keeps the
+   hidden vertical overflow from clipping them. */
 .dappr-latex {
     margin-bottom: var(--pico-spacing);
+    padding-block: 0.375em;
     overflow-x: auto;
     overflow-y: hidden;
 }
