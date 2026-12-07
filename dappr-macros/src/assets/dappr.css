@@ -365,6 +365,11 @@ article .dappr-chart {
   overflow-x: auto;
   overflow-y: hidden;
 }
+/* An inline equation and the punctuation right after it: no line break
+   between them, which a browser would otherwise allow. */
+.dappr-markdown .dappr-nowrap {
+  white-space: nowrap;
+}
 
 /* ---- Metric ---------------------------------------------------------------
    A label, a large figure, and its change. The figure uses the page's own

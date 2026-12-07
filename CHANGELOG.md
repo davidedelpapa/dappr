@@ -218,6 +218,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `format_compact` kept two decimals below 10,000, so a metric could read
   `15.2K`, then `5,168.6` once filtered. Figures from 1,000 are now whole
   (`5,169`), from 100 they keep one decimal, and below that two. ([#20])
+- In Markdown, the full stop or comma after an inline equation could wrap
+  onto a line of its own. It now stays with the equation. ([#20])
 
 ### Removed
 

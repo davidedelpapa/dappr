@@ -394,19 +394,82 @@ pub fn markdown_to_html(markdown: &str, allow_html: bool) -> String {
             id,
         }),
         #[cfg(feature = "latex")]
-        Event::InlineMath(latex) => {
-            Event::InlineHtml(latex_to_mathml(&latex, MathDisplay::Inline).into())
-        }
-        #[cfg(feature = "latex")]
         Event::DisplayMath(latex) => {
             Event::InlineHtml(latex_to_mathml(&latex, MathDisplay::Block).into())
         }
         other => other,
     });
+    #[cfg(feature = "latex")]
+    let events = inline_math(events);
 
     let mut out = String::new();
     html::push_html(&mut out, events);
     out
+}
+
+/// Characters that close a phrase, and must not start a line.
+#[cfg(all(feature = "markdown", feature = "latex"))]
+fn is_closing(c: char) -> bool {
+    matches!(
+        c,
+        '.' | ','
+            | ';'
+            | ':'
+            | '!'
+            | '?'
+            | ')'
+            | ']'
+            | '}'
+            | '\u{bb}'
+            | '\u{201d}'
+            | '\u{2019}'
+            | '\u{2026}'
+            | '%'
+    )
+}
+
+/// Inline equations as MathML. A browser may break the line right after an
+/// equation, even before a full stop, which would then start the next line
+/// on its own; an equation and the punctuation right after it are kept
+/// together.
+#[cfg(all(feature = "markdown", feature = "latex"))]
+fn inline_math<'a>(
+    events: impl Iterator<Item = pulldown_cmark::Event<'a>>,
+) -> impl Iterator<Item = pulldown_cmark::Event<'a>> {
+    use pulldown_cmark::Event;
+
+    let mut events = events.peekable();
+    let mut out = Vec::new();
+    while let Some(event) = events.next() {
+        let Event::InlineMath(latex) = event else {
+            out.push(event);
+            continue;
+        };
+        let math = latex_to_mathml(&latex, MathDisplay::Inline);
+        let closing = match events.peek() {
+            Some(Event::Text(text)) => text
+                .char_indices()
+                .find(|(_, c)| !is_closing(*c))
+                .map_or(text.len(), |(at, _)| at),
+            _ => 0,
+        };
+        if closing == 0 {
+            out.push(Event::InlineHtml(math.into()));
+            continue;
+        }
+        let Some(Event::Text(text)) = events.next() else {
+            unreachable!("peeked at a text event");
+        };
+        let (punctuation, rest) = text.split_at(closing);
+        // `is_closing` holds no character that HTML gives a meaning to.
+        out.push(Event::InlineHtml(
+            format!("<span class=\"dappr-nowrap\">{math}{punctuation}</span>").into(),
+        ));
+        if !rest.is_empty() {
+            out.push(Event::Text(rest.to_string().into()));
+        }
+    }
+    out.into_iter()
 }
 
 /// Markdown text on the page.
@@ -542,6 +605,24 @@ mod tests {
         // A lone dollar amount is not math.
         let money = markdown_to_html("It costs $5 today.", false);
         assert!(!money.contains("<math") && money.contains("$5"));
+    }
+
+    #[cfg(feature = "latex")]
+    #[test]
+    fn punctuation_stays_with_the_equation_before_it() {
+        let html = markdown_to_html("Euler: $e^{i\\pi} + 1 = 0$. Then $x$), $y$ and more", false);
+        // The full stop, and the bracket and comma, go with their equation.
+        assert_eq!(
+            html.matches("<span class=\"dappr-nowrap\"><math").count(),
+            2
+        );
+        assert!(html.contains("</math>.</span> Then"), "{html}");
+        assert!(html.contains("</math>),</span>"), "{html}");
+        // Nothing follows the third closely, so it is left alone.
+        assert!(html.contains("</math> and more"), "{html}");
+        // Text that is not punctuation is not pulled in.
+        let plain = markdown_to_html("$a$b", false);
+        assert!(!plain.contains("dappr-nowrap"), "{plain}");
     }
 
     #[cfg(feature = "latex")]
