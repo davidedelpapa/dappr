@@ -169,6 +169,11 @@ pub fn fetch_text(url: impl UrlSource) -> Signal<Loadable<String>> {
 /// in `.json`, tab-separated for `.tsv`, otherwise CSV (see
 /// [`parse_table`]).
 ///
+/// A web page instead of data fails with "sent a web page, not data". That
+/// is what a wrong address usually gets from a static host or a development
+/// server: the site's own page, which would otherwise read as a one-column
+/// table.
+///
 /// ```ignore
 /// // Refetched each time the user picks another year.
 /// let year = dapp.select("Year", &[2024, 2025, 2026]).value();
@@ -179,6 +184,65 @@ pub fn fetch_text(url: impl UrlSource) -> Signal<Loadable<String>> {
 /// ```
 pub fn fetch_table(url: impl UrlSource) -> Signal<Loadable<DTable>> {
     fetch_with(url, |url, fetched| {
+        if is_web_page(&fetched.content_type, &fetched.text) {
+            return Loadable::Failed(format!("{url} sent a web page, not data"));
+        }
         parse_table(url, &fetched.content_type, &fetched.text).into()
     })
+}
+
+/// Whether a response is a web page rather than data. It is if the body
+/// starts like one (`<!doctype html` or an `<html>` tag, in any case, after
+/// a byte-order mark and white space), or if the server calls it HTML and
+/// the body starts with a tag. The tag check spares data that a server
+/// labels as HTML by mistake, as PHP does unless told otherwise.
+fn is_web_page(content_type: &str, body: &str) -> bool {
+    let start = body.trim_start_matches('\u{feff}').trim_start();
+    let after_html = start.as_bytes().get("<html".len()).copied();
+    if starts_with_ignoring_case(start, "<!doctype html")
+        || (starts_with_ignoring_case(start, "<html")
+            && after_html.is_none_or(|next| next == b'>' || next.is_ascii_whitespace()))
+    {
+        return true;
+    }
+    let media_type = content_type.split(';').next().unwrap_or_default().trim();
+    let labelled_html = media_type.eq_ignore_ascii_case("text/html")
+        || media_type.eq_ignore_ascii_case("application/xhtml+xml");
+    labelled_html && start.starts_with('<')
+}
+
+fn starts_with_ignoring_case(text: &str, prefix: &str) -> bool {
+    text.as_bytes()
+        .get(..prefix.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(prefix.as_bytes()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_web_page;
+
+    #[test]
+    fn web_pages_are_told_from_data() {
+        // The server says so, and the body is markup.
+        assert!(is_web_page("text/html; charset=utf-8", "<p>Not found</p>"));
+        assert!(is_web_page("TEXT/HTML", "\n  <div>App</div>"));
+        assert!(is_web_page(
+            "application/xhtml+xml",
+            r#"<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"></html>"#
+        ));
+        // No useful Content-Type: the start of the body gives it away.
+        assert!(is_web_page("", "<!DOCTYPE html><title>App</title>"));
+        assert!(is_web_page("text/plain", "\u{feff} \r\n<!doctype HTML>"));
+        assert!(is_web_page("text/csv", "<HTML lang=\"en\"><body></body>"));
+        assert!(is_web_page("", "<html>"));
+        assert!(is_web_page("", "<html"));
+
+        // Data stays data, even when a server labels it HTML.
+        assert!(!is_web_page("text/html", "city,pop\nRome,2.75"));
+        assert!(!is_web_page("text/html", r#"[{"a": 1}]"#));
+        assert!(!is_web_page("text/csv", "city,pop\nRome,2.75"));
+        assert!(!is_web_page("", ""));
+        // A column whose name merely starts with "<html".
+        assert!(!is_web_page("text/csv", "<html_id>,name\n1,a"));
+    }
 }

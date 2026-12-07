@@ -51,11 +51,15 @@ async fn until_file(field: &Field<Option<UploadedFile>>, name: &str) {
     panic!("the file {name} never arrived");
 }
 
-fn csv_url(csv: &str) -> String {
+fn data_url(content_type: &str, body: &str) -> String {
     format!(
-        "data:text/csv,{}",
-        String::from(js_sys::encode_uri_component(csv))
+        "data:{content_type},{}",
+        String::from(js_sys::encode_uri_component(body))
     )
+}
+
+fn csv_url(csv: &str) -> String {
+    data_url("text/csv", csv)
 }
 
 // ---- File upload ------------------------------------------------------------
@@ -172,6 +176,38 @@ async fn test_fetch_reports_missing_files_and_bad_content() {
         .error()
         .expect("bad JSON should fail")
         .contains("invalid JSON"));
+}
+
+#[cfg(feature = "csv")]
+#[wasm_bindgen_test]
+async fn test_fetch_table_refuses_a_web_page() {
+    // What a wrong address usually gets back: the site's own page.
+    let page = fetch_table(data_url("text/html", "<!DOCTYPE html><title>App</title>"));
+    let state = settled(&page).await;
+    let message = state.error().expect("a web page should fail");
+    assert!(
+        message.ends_with("sent a web page, not data"),
+        "unexpected message: {message}"
+    );
+
+    // Labelled as plain text, but the body starts like a page.
+    let sniffed = fetch_table(data_url("text/plain", "\n  <html><body>hi</body></html>"));
+    assert!(settled(&sniffed)
+        .await
+        .error()
+        .is_some_and(|message| message.ends_with("sent a web page, not data")));
+
+    // Data that a server labels as HTML by mistake still loads.
+    let mislabelled = fetch_table(data_url("text/html", "city,pop\nRome,2.75"));
+    let table = settled(&mislabelled).await;
+    assert_eq!(table.ready().expect("csv should load").n_rows(), 1);
+
+    // fetch_text takes any text, pages included.
+    let text = fetch_text(data_url("text/html", "<p>hi</p>"));
+    assert_eq!(
+        settled(&text).await,
+        Loadable::Ready("<p>hi</p>".to_string())
+    );
 }
 
 #[cfg(feature = "csv")]
