@@ -117,11 +117,21 @@ struct Bound {
     /// Whether the element has been seen on the page. Until it has, not
     /// being on the page only means "not added yet".
     seen_on_page: bool,
+    /// Debug builds: when the element got its first binding, in
+    /// milliseconds since the epoch.
+    #[cfg(debug_assertions)]
+    bound_at: f64,
+    /// Debug builds: whether the console has been told it was never shown.
+    #[cfg(debug_assertions)]
+    warned: bool,
 }
 
 thread_local! {
     static BOUND: RefCell<Vec<Bound>> = const { RefCell::new(Vec::new()) };
     static WATCHING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Debug builds: whether a check for elements never shown is pending.
+    #[cfg(debug_assertions)]
+    static CHECK_PENDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Makes `subscription` last for as long as `element` is on the page.
@@ -147,9 +157,17 @@ pub fn bind(element: &HtmlElement, subscription: Subscription) {
                 element: element.clone(),
                 subscriptions: vec![subscription],
                 seen_on_page: element.is_connected(),
+                #[cfg(debug_assertions)]
+                bound_at: js_sys::Date::now(),
+                #[cfg(debug_assertions)]
+                warned: false,
             }),
         }
     });
+    #[cfg(debug_assertions)]
+    if !element.is_connected() {
+        check_unseen_later();
+    }
 }
 
 /// Ends everything bound to `element` and to the elements inside it, now.
@@ -195,6 +213,73 @@ fn sweep() {
         }
     });
     drop(released);
+}
+
+/// Debug builds: how long an element may hold bindings without having been
+/// on the page before the console says so. Components are normally added
+/// in the same turn they are built.
+#[cfg(debug_assertions)]
+const UNSEEN_WARNING_MS: f64 = 10_000.0;
+
+/// Debug builds: warns, once each, about elements that have held bindings
+/// for `older_than_ms` without ever being on the page. Their bindings last
+/// until they are shown or unmounted, so a component built and then
+/// forgotten keeps its links to signals for the life of the page.
+///
+/// Returns how many were reported now, and whether others not yet on the
+/// page are too recent to report.
+#[cfg(debug_assertions)]
+#[doc(hidden)]
+pub fn warn_unseen(older_than_ms: f64) -> (usize, bool) {
+    let now = js_sys::Date::now();
+    let mut recent = false;
+    let mut unseen = Vec::new();
+    BOUND.with(|bound| {
+        for entry in bound.borrow_mut().iter_mut() {
+            if entry.seen_on_page || entry.warned {
+                continue;
+            }
+            if entry.element.is_connected() {
+                entry.seen_on_page = true;
+            } else if now - entry.bound_at >= older_than_ms {
+                entry.warned = true;
+                unseen.push((entry.element.clone(), now - entry.bound_at));
+            } else {
+                recent = true;
+            }
+        }
+    });
+    for (element, age) in &unseen {
+        let message = format!(
+            "dappr: a component built {:.0} s ago has never been on the page, \
+             but still follows signals or events, and keeps what they hold. \
+             If it will not be shown, call unmount() on it to let it go.",
+            age / 1000.0
+        );
+        web_sys::console::warn_2(&message.into(), element);
+    }
+    (unseen.len(), recent)
+}
+
+/// Debug builds: runs [`warn_unseen`] once the newest element not yet on
+/// the page could be reported, with at most one check pending.
+#[cfg(debug_assertions)]
+fn check_unseen_later() {
+    if CHECK_PENDING.with(|pending| pending.replace(true)) {
+        return;
+    }
+    let check = Closure::once_into_js(|| {
+        CHECK_PENDING.with(|pending| pending.set(false));
+        let (_, recent) = warn_unseen(UNSEEN_WARNING_MS);
+        if recent {
+            check_unseen_later();
+        }
+    });
+    // A little after the limit, so an element bound just now is old enough.
+    let _ = window().set_timeout_with_callback_and_timeout_and_arguments_0(
+        check.unchecked_ref(),
+        UNSEEN_WARNING_MS as i32 + 250,
+    );
 }
 
 /// Starts (once) watching the document for elements being added or

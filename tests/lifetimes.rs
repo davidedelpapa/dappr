@@ -67,6 +67,29 @@ async fn test_unmount_frees_a_component_that_was_never_shown() {
     assert_eq!(name.subscriber_count(), 0);
 }
 
+/// In debug builds, a component kept off the page is reported, once; one
+/// on the page is not.
+#[cfg(debug_assertions)]
+#[wasm_bindgen_test]
+fn test_debug_builds_report_components_never_shown() {
+    use dappr::framework::dom::warn_unseen;
+    // Whatever earlier tests left behind is reported now, not below.
+    warn_unseen(0.0);
+
+    let dapp = Dapp::new();
+    let name = Signal::new("Ada".to_string());
+    let shown = dapp.p("Hello, {}!", name.clone(), None);
+    let never_shown = RawHtml::new("<b>{}</b>", name.clone(), None);
+    // Too recent to report: it may still be added.
+    assert_eq!(warn_unseen(60_000.0), (0, true));
+    // Old enough: reported, and only once.
+    assert_eq!(warn_unseen(0.0), (1, false));
+    assert_eq!(warn_unseen(0.0), (0, false));
+
+    never_shown.unmount();
+    shown.unmount();
+}
+
 /// A signal derived only for a component goes with it.
 #[wasm_bindgen_test]
 fn test_unmount_frees_signals_derived_for_the_component() {
