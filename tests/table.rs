@@ -153,6 +153,7 @@ fn test_reactive_table_follows_inputs() {
 }
 
 /// CSV and JSON loading work in the browser too, and feed a table.
+#[cfg(all(feature = "csv", feature = "json"))]
 #[wasm_bindgen_test]
 fn test_loaded_data_can_be_shown_in_a_container() {
     let dapp = Dapp::new();

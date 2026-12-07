@@ -1,3 +1,5 @@
+// The test data is written as CSV text, so these tests need the `csv` feature.
+#![cfg(feature = "csv")]
 #![allow(dead_code)]
 use dappr::prelude::*;
 use wasm_bindgen::JsCast;
