@@ -116,9 +116,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 
 #### Project
 
-- Browser tests (headless Chrome in CI) and a CI workflow that checks
-  formatting, runs the native and browser tests, and builds every example.
-  ([#1])
+- A CI workflow that checks formatting, runs the native and browser tests,
+  and builds every example ([#1]). The browser tests run in headless Chrome
+  and headless Firefox ([#16]).
 - Examples: `layout`, `inputs`, `data`, `loading`, `charts`, `chart_crates`
   and `prose`, each with a `just example-*` recipe.
 - CI treats clippy and rustdoc warnings as errors, and also checks `dappr`
@@ -216,3 +216,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#13]: https://github.com/davidedelpapa/dappr/pull/13
 [#14]: https://github.com/davidedelpapa/dappr/pull/14
 [#15]: https://github.com/davidedelpapa/dappr/pull/15
+[#16]: https://github.com/davidedelpapa/dappr/pull/16

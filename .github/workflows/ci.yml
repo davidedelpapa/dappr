@@ -54,3 +54,28 @@ jobs:
 
       - name: Browser tests (headless Chrome)
         run: wasm-pack test --headless --chrome --features all
+
+  # The same browser tests in Firefox, the browser `just test` uses
+  # locally. A job of its own, so it runs alongside the one above and a
+  # failure names the browser. The runner image has Firefox and
+  # geckodriver installed.
+  firefox:
+    name: Browser tests (headless Firefox)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
+      - name: Browser and driver versions
+        run: |
+          firefox --version
+          geckodriver --version | head -1
+
+      - name: Browser tests (headless Firefox)
+        run: wasm-pack test --headless --firefox --features all
