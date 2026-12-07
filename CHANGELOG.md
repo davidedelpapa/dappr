@@ -207,6 +207,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - A chart's read-out keyed every value with a line, even for the dots of a
   scatter chart or for bars. Its keys now match the legend's: a dot, a
   block, or a line. ([#20])
+- A scatter chart whose largest value was a round number ended its axis on
+  that value, so the dot sat on the top edge, cut in half. The axis now
+  leaves a little room past the extremes, without crossing zero. ([#20])
 
 ### Removed
 

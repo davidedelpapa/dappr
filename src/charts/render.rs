@@ -3,7 +3,7 @@ use super::bars::{bar_path, render_horizontal_bars, stack};
 use super::dates::{parse_date, parse_date_with, time_ticks};
 use super::format::{escape, format_tick, format_value, shorten, text_width};
 use super::histogram::bins_of;
-use super::scale::{nice_ticks, Scale};
+use super::scale::{nice_ticks, padded, Scale};
 use super::{ChartKind, ChartSpec, Layout, Plot, PointLayout, RowLayout, SeriesLayout, FONT_SIZE};
 use crate::data::table::{Cell, DTable};
 use std::fmt::Write;
@@ -170,6 +170,12 @@ pub fn render(spec: &ChartSpec, data: &DTable, width: f64) -> Plot {
         // must be on the axis.
         y_min = y_min.min(0.0);
         y_max = y_max.max(0.0);
+    }
+    if kind == ChartKind::Scatter {
+        // The axis ends on a round tick, and a round extreme would be that
+        // tick: its dot would sit on the edge, cut in half. A little room past
+        // the extremes moves the axis on to the next tick.
+        (y_min, y_max) = padded(y_min, y_max, 0.03);
     }
     let (mut y_first, mut y_step, mut y_count) = nice_ticks(y_min, y_max, 5);
     if histogram.is_some() && y_step < 1.0 {
