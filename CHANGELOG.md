@@ -204,6 +204,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - With `sanitizehtml` on, an app that showed HTML without sanitizing it
   (`dapp.html`, `dapp.html_static`) still carried the whole sanitizer, up to
   about 550 KiB gzipped. Only an app that sanitizes carries it now. ([#19])
+- A chart's read-out keyed every value with a line, even for the dots of a
+  scatter chart or for bars. Its keys now match the legend's: a dot, a
+  block, or a line. ([#20])
 
 ### Removed
 
@@ -238,3 +241,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#17]: https://github.com/davidedelpapa/dappr/pull/17
 [#18]: https://github.com/davidedelpapa/dappr/pull/18
 [#19]: https://github.com/davidedelpapa/dappr/pull/19
+[#20]: https://github.com/davidedelpapa/dappr/pull/20

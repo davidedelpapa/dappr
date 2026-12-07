@@ -394,13 +394,30 @@ fn set(el: &Element, name: &str, value: &str) {
     let _ = el.set_attribute(name, value);
 }
 
+/// The class of a series' key, in the legend and the read-out: it mirrors
+/// the mark, a stroke for lines, a dot for scatter charts, a block for the
+/// rest.
+fn swatch(kind: ChartKind) -> &'static str {
+    match kind {
+        ChartKind::Line => "dappr-chart-swatch-line",
+        ChartKind::Scatter => "dappr-chart-swatch-dot",
+        _ => "dappr-chart-swatch-bar",
+    }
+}
+
 /// One line of the read-out: a colour key, the value, and what it is.
-fn tooltip_row(tooltip: &HtmlElement, series_index: usize, value: &str, name: &str) {
+fn tooltip_row(
+    tooltip: &HtmlElement,
+    kind: ChartKind,
+    series_index: usize,
+    value: &str,
+    name: &str,
+) {
     let row = child(tooltip, "div", "dappr-chart-tooltip-row");
     child(
         &row,
         "span",
-        &format!("dappr-chart-key dappr-s{series_index}"),
+        &format!("{} dappr-s{series_index}", swatch(kind)),
     );
     child(&row, "strong", "").set_text_content(Some(value));
     child(&row, "span", "dappr-chart-tooltip-name").set_text_content(Some(name));
@@ -472,6 +489,7 @@ fn select(state: &Rc<RefCell<State>>, parts: &Parts, target: Option<usize>) {
             ));
             tooltip_row(
                 &parts.tooltip,
+                layout.kind,
                 series_index,
                 &format_value(point.value),
                 &layout.series[series_index].name,
@@ -514,7 +532,7 @@ fn select(state: &Rc<RefCell<State>>, parts: &Parts, target: Option<usize>) {
                     }
                 }
                 let value = point.map_or("\u{2013}".to_string(), |p| format_value(p.value));
-                tooltip_row(&parts.tooltip, series_index, &value, &series.name);
+                tooltip_row(&parts.tooltip, kind, series_index, &value, &series.name);
             }
             if layout.horizontal {
                 // Beside the end of the row's longest bar, level with the row.
@@ -580,11 +598,7 @@ fn redraw(state: &Rc<RefCell<State>>, parts: &Parts) {
         let series = state.spec.drawn_series();
         parts.legend.set_hidden(series.len() < 2);
         if series.len() >= 2 {
-            let swatch = match state.spec.kind {
-                ChartKind::Line => "dappr-chart-swatch-line",
-                ChartKind::Scatter => "dappr-chart-swatch-dot",
-                _ => "dappr-chart-swatch-bar",
-            };
+            let swatch = swatch(state.spec.kind);
             for (index, name) in series.iter().enumerate() {
                 let item = child(&parts.legend, "span", "dappr-chart-legend-item");
                 child(&item, "span", &format!("{swatch} dappr-s{index}"));

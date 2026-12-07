@@ -80,6 +80,12 @@ fn tooltip(chart: &Chart) -> Option<Vec<String>> {
     })
 }
 
+/// The class of the colour key on the read-out's first row.
+fn readout_key(chart: &Chart) -> String {
+    let tip = one(chart.get_element(), ".dappr-chart-tooltip");
+    one(&one(&tip, ".dappr-chart-tooltip-row"), "span").class_name()
+}
+
 #[wasm_bindgen_test]
 async fn test_line_chart_has_title_legend_marks_and_fits_its_place() {
     let dapp = Dapp::new();
@@ -186,6 +192,7 @@ async fn test_readout_works_from_the_keyboard() {
 
     plot.focus().unwrap();
     assert_eq!(tooltip(&chart).unwrap(), vec!["Jan", "120 north"]);
+    assert!(readout_key(&chart).contains("dappr-chart-swatch-bar"));
     press(&chart, "ArrowRight");
     assert_eq!(tooltip(&chart).unwrap(), vec!["Feb", "150 north"]);
     press(&chart, "End");
@@ -220,6 +227,8 @@ async fn test_scatter_readout_needs_the_pointer_near_a_dot() {
     let fy = (dot.top() + dot.height() / 2.0 - drawing.top() + 5.0) / drawing.height();
     pointer_to(&chart, fx, fy);
     assert_eq!(tooltip(&chart).unwrap(), vec!["minutes: 20", "5 km"]);
+    // Its key is a dot, like the mark it describes.
+    assert!(readout_key(&chart).contains("dappr-chart-swatch-dot"));
 
     // In empty space, away from every dot: nothing.
     pointer_to(&chart, 0.5, 0.05);

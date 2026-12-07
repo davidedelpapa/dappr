@@ -185,9 +185,9 @@ article .dappr-chart {
   align-items: center;
   gap: 0.4rem;
 }
-/* Legend keys mirror the mark: a stroke for lines, a block for bars, a dot. */
-.dappr-chart-swatch-line,
-.dappr-chart-key {
+/* Keys in the legend and the read-out mirror the mark: a stroke for lines,
+   a block for bars and areas, a dot for scatter charts. */
+.dappr-chart-swatch-line {
   width: 14px;
   height: 2px;
   border-radius: 1px;
