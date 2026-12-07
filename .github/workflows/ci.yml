@@ -16,7 +16,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-          components: rustfmt
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:
@@ -25,8 +25,27 @@ jobs:
       - name: Formatting
         run: cargo fmt --all -- --check
 
+      # Warnings are errors from here on. With no default features too, so
+      # code behind a feature flag stays correct when the flag is off.
+      - name: Lints (clippy)
+        run: |
+          cargo clippy --workspace --all-targets --features all -- -D warnings
+          cargo clippy -p dappr --all-targets --no-default-features -- -D warnings
+
+      - name: Documentation (rustdoc)
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: |
+          cargo doc --no-deps -p dappr -p dappr-macros -p dappr-styles --features dappr/all
+          cargo doc --no-deps -p dappr --no-default-features
+
       - name: Native tests (signals, macros, CSS scoping, doc tests)
         run: cargo test --workspace --features all
+
+      # The doc examples are written for the default features (as docs.rs
+      # builds them), so they are left out here.
+      - name: Native tests without default features
+        run: cargo test -p dappr --no-default-features --lib --tests
 
       - name: Examples build for the browser
         run: >

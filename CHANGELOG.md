@@ -121,6 +121,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   ([#1])
 - Examples: `layout`, `inputs`, `data`, `loading`, `charts`, `chart_crates`
   and `prose`, each with a `just example-*` recipe.
+- CI treats clippy and rustdoc warnings as errors, and also checks `dappr`
+  with no default features: lints, documentation, and the native tests.
+  The test suite now compiles and passes with any set of features; tests
+  that need one (CSV, JSON, Markdown, LaTeX) say so. ([#15])
 - Crate metadata for crates.io: licence (MIT), repository, descriptions,
   keywords and categories. Each crate carries the licence text. ([#12])
 - This changelog.
@@ -175,6 +179,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   inside. ([#6])
 - Buttons outside forms now have the same spacing below them as inputs.
   ([#4])
+- The API documentation had 19 broken links. A module documented both on its
+  `mod` line and in its own file had its links resolved from the parent
+  module; each module is now documented in one place. The `dom` module's
+  summary described the wrong module. ([#15])
 - Examples no longer link a missing `static/styles.min.css`; `examples/html`
   gains its missing `index.html` and feature. ([#1])
 
@@ -207,3 +215,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#12]: https://github.com/davidedelpapa/dappr/pull/12
 [#13]: https://github.com/davidedelpapa/dappr/pull/13
 [#14]: https://github.com/davidedelpapa/dappr/pull/14
+[#15]: https://github.com/davidedelpapa/dappr/pull/15
