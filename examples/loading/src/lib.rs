@@ -9,7 +9,8 @@
 //!
 //! A `Loadable` is `Idle`, `Loading`, `Ready(table)` or `Failed(reason)`.
 //! `dapp.load_status` tells the user which, and `dapp.table` shows the table
-//! once it is there.
+//! once it is there. The sidebar shows only the controls for the source
+//! selected, with `.visible(..)`.
 //!
 //! `sample.json` (made-up bike-share numbers) is copied next to the app by
 //! Trunk; see `index.html`.
@@ -29,20 +30,26 @@ pub fn run() {
         sidebar.h4_static("Data source");
         let source = sidebar.radio("Where from", &[FROM_URL, FROM_FILE]).value();
 
+        // Each source has its own group of controls, shown only while it
+        // is the one selected.
+        let shown_for = |choice: &'static str| source.map(move |s| *s == choice);
+
         // ---- From a URL --------------------------------------------------
         // The URL to fetch is its own Signal, set when the button is
         // pressed -- not on every keystroke in the box.
-        let url_box = sidebar
+        let url_group = sidebar.container().visible(shown_for(FROM_URL));
+        let url_box = url_group
             .text_input("URL (CSV, TSV or JSON)")
             .with_value("sample.json".to_string());
         let url = Signal::new(url_box.get());
-        let fetch_button = sidebar.button("Fetch");
+        let fetch_button = url_group.button("Fetch");
         let url_for_click = url.clone();
         fetch_button.pressed(move || url_for_click.set(url_box.get()));
         let fetched = fetch_table(&url);
 
         // ---- From a file -------------------------------------------------
-        let upload = sidebar
+        let file_group = sidebar.container().visible(shown_for(FROM_FILE));
+        let upload = file_group
             .file_upload("File (CSV, TSV or JSON)")
             .accept(".csv,.tsv,.tab,.json,.txt");
         let uploaded = upload.table();

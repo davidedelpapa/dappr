@@ -75,7 +75,7 @@ An orders explorer: filter a table from the sidebar, with headline figures.<br>
 <code>just example-data</code>
 </td>
 <td width="50%" valign="top">
-<a href="loading/"><picture><source media="(prefers-color-scheme: dark)" srcset="loading/screenshot-dark.png"><img alt="Loading data: a sidebar to fetch from a URL or upload a file, and the fetched table of bike-share numbers" src="loading/screenshot-light.png" width="400"></picture></a>
+<a href="loading/"><picture><source media="(prefers-color-scheme: dark)" srcset="loading/screenshot-dark.png"><img alt="Loading data: a sidebar to choose a URL or a file, showing the URL box and a Fetch button, and the fetched table of bike-share numbers" src="loading/screenshot-light.png" width="400"></picture></a>
 
 <b><a href="loading/">Loading data</a></b><br>
 Fetch a table from a URL, or read a file the user picks.<br>
