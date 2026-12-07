@@ -12,21 +12,6 @@ test:
 clean:
     cargo clean
 
-push:
-    cargo bump minor
-    git add .
-    git commit -m "Bump minor version"
-    git push origin main
-
-[working-directory: 'dappr-macros']
-push-macros:
-    cargo bump minor
-    git add .
-    git commit -m "Bump minor version"
-    git push origin main
-
-push-all: push push-macros
-
 [working-directory: 'examples/hello_dappr']
 @example-hello:
     trunk serve --release
