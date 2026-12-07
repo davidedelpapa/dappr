@@ -201,7 +201,7 @@ let shown = computed!(region, largest_first => {
         .sort_by("units", largest_first)
 });
 dapp.table(&shown);
-dapp.p("{} orders", shown.map(|t| t.n_rows()), Some("2 orders"));
+dapp.text(live!("{} orders", shown.map(|t| t.n_rows())));
 # }
 ```
 

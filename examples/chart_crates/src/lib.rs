@@ -65,17 +65,17 @@ fn draw_power_curve(canvas: &Canvas, power: i32) -> Option<()> {
 #[wasm_bindgen(start)]
 pub fn run() {
     dapp!(dapp, {
-        text!("Charts from other crates", _title);
+        title!("Charts from other crates");
         let [left, right] = dapp.columns();
 
         // ---- SVG text: poloto -> dapp.svg ---------------------------------
-        left.h4_static("SVG, with poloto");
+        left.subheader("SVG, with poloto");
         let sigma = left.slider("Sigma", 0.3, 2.0, 1.0).step(0.1).value();
         // A Signal<String> of SVG: redrawn each time sigma changes.
         left.svg(sigma.map(|sigma| bell_curve_svg(*sigma)));
 
         // ---- A canvas: plotters -> dapp.canvas ----------------------------
-        right.h4_static("Canvas, with plotters");
+        right.subheader("Canvas, with plotters");
         let power = right.slider("Power", 1.0, 6.0, 2.0).value();
         right.canvas(640, 480).draw_on(&power, |canvas, power| {
             let _ = draw_power_curve(canvas, *power as i32);

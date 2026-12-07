@@ -35,7 +35,7 @@ const STARTING_NOTES: &str = "### My notes\n\nWrite **Markdown** here, with math
 #[wasm_bindgen(start)]
 pub fn run() {
     dapp!(dapp, {
-        text!("Markdown and LaTeX", _title);
+        title!("Markdown and LaTeX");
 
         // ---- Fixed text ---------------------------------------------------
         dapp.markdown(REPORT);
@@ -58,21 +58,18 @@ pub fn run() {
                     rate / 100.0
                 )
             });
-            text!("Paid monthly:", _h5);
-            dapp!(result, {
-                result.latex(equation);
-            });
+            caption!("Paid monthly:");
+            latex!(equation);
 
-            // `text!` with a template and a signal, rendered as Markdown.
+            // A template in Markdown: the Signal is filled in, and followed.
             let gain = computed!(principal, rate, years => {
-                let amount = principal * (1.0 + rate / 100.0 / 12.0).powf(12.0 * years);
-                format!("{:.2}", amount - principal)
+                principal * (1.0 + rate / 100.0 / 12.0).powf(12.0 * years) - principal
             });
-            text!("That is **{}** earned in interest.", gain, _md);
+            markdown!("That is **{:.2}** earned in interest.", gain);
         });
 
         // ---- A live Markdown preview --------------------------------------
-        text!("Try it", _h2);
+        header!("Try it");
         let [editor, preview] = dapp.columns();
         let notes = editor
             .textarea("Markdown")

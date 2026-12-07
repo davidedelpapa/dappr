@@ -21,7 +21,7 @@ let history_for_button = Rc::clone(&history);
 dapp.button("Guess").pressed(move || {
     let g = guess.get();
     let verdict = if g < 42.0 { "too low" } else if g > 42.0 { "too high" } else { "right!" };
-    history_for_button.p_static(&format!("{g}: {verdict}"));
+    history_for_button.text(format!("{g}: {verdict}"));
 });
 # }
 ```
@@ -56,7 +56,7 @@ let show = {
     move |region: &str| {
         details.clear();
         details.with(|d| {
-            text!(&format!("Orders from {region}"), _h4);
+            subheader!("Orders from {region}");
             d.table(orders.filter(|row| row.text("region") == Some(region)));
         });
     }
@@ -83,7 +83,7 @@ let board_for_post = Rc::clone(&board);
 
 dapp.button("Post a note").pressed(move || {
     let note = board_for_post.card();
-    note.p_static("A note. Click the button to dismiss it.");
+    note.text("A note. Click the button to dismiss it.");
     let dismiss = note.button("Dismiss");
     dismiss.pressed(move || note.unmount());
 });
@@ -114,7 +114,7 @@ tests do:
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let price = Signal::new(2.0);
-let shown = dapp.p("Price: {}", price.map(|p| p * 1.2), Some("Price: 2.4"));
+let shown = dapp.text(live!("Price: {}", price.map(|p| p * 1.2)));
 assert_eq!(price.subscriber_count(), 1);
 
 shown.unmount();

@@ -11,15 +11,15 @@ Inside `dapp!`, each call adds something to the page, below what came before:
 # use dappr::prelude::*;
 # fn demo() {
 dapp!(dapp, {
-    dapp.h2_static("First");
-    dapp.p_static("Then this.");
+    dapp.header("First");
+    dapp.text("Then this.");
     dapp.button("And a button");
 });
 # }
 ```
 
 `dapp!(dapp, { ... })` gives you `dapp`, the page, for the length of the
-block. You can call it anything: `dapp!(page, { page.h2_static("…"); })`.
+block. You can call it anything: `dapp!(page, { page.header("…"); })`.
 
 ## 2. Values that change are Signals
 
@@ -33,11 +33,11 @@ let age = dapp.number("Your age", 30.0);   // a field on the page
 let age: Signal<f64> = age.value();        // its value, as a Signal
 
 // Anything given a Signal follows it.
-dapp.p("You are {} years old.", age.clone(), Some("You are 30 years old."));
+dapp.text(live!("You are {} years old.", age));
 
 // Signals can be derived from other Signals.
 let in_ten_years = age.map(|age| age + 10.0);
-dapp.p("In ten years: {}", in_ten_years, Some("In ten years: 40"));
+dapp.text(live!("In ten years: {}", in_ten_years));
 # }
 ```
 
@@ -69,11 +69,11 @@ the page has, so you fill it the same way:
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let sidebar = dapp.sidebar();
-sidebar.h4_static("Settings");
+sidebar.subheader("Settings");
 
 let [left, right] = dapp.columns();
-left.p_static("On the left");
-right.p_static("On the right");
+left.text("On the left");
+right.text("On the right");
 # }
 ```
 
@@ -85,7 +85,7 @@ right.p_static("On the right");
 # use dappr::prelude::*;
 # fn demo() {
 dapp!(dapp, {
-    text!("Report", _title);
+    title!("Report");
     text!("A paragraph.");
 });
 # }

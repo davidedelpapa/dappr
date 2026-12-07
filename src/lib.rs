@@ -11,10 +11,10 @@
 //! #[wasm_bindgen(start)]
 //! pub fn run() {
 //!     dapp!(dapp, {
-//!         text!("Hello Dappr!", _title);
-//!         text!("Data apps in Rust made easy.", _subtitle);
-//!         let input = dapp.input("What's your name?");
-//!         text!("Hello, {}!", input.text());
+//!         title!("Hello Dappr!");
+//!         subtitle!("Data apps in Rust made easy.");
+//!         let input = dapp.text_input("What's your name?");
+//!         text!("Hello, {}!", input.value());
 //!     });
 //! }
 //! ```
@@ -70,7 +70,12 @@ pub mod prelude {
     pub use crate::app::DAPP_INSTANCE;
     pub use crate::computed;
     pub use crate::dapp;
-    pub use crate::text;
+    #[cfg(feature = "latex")]
+    pub use crate::latex;
+    pub use crate::live;
+    #[cfg(feature = "markdown")]
+    pub use crate::markdown;
+    pub use crate::{caption, header, subheader, subtitle, text, title};
 
     pub use crate::charts::{
         format_compact, format_value, parse_date, parse_date_with, ChartKind, ChartSpec,
@@ -84,7 +89,6 @@ pub mod prelude {
     pub use crate::components::drawing::{Canvas, Svg};
     pub use crate::components::field::{Field, UploadedFile};
     pub use crate::components::html::*;
-    pub use crate::components::input::*;
     #[cfg(feature = "latex")]
     pub use crate::components::markdown::Latex;
     #[cfg(feature = "markdown")]

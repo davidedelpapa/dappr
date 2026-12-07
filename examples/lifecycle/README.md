@@ -30,9 +30,10 @@ board_for_post.with(|board| {
             "Notification #{number} \u{b7} {active} active \u{2014} click to dismiss"
         )
     });
-    let button = chip.button(&label.get());
+    let button = chip.button("");
     button.add_class(notification::chip);
-    button.bind_signal(label, None, None);
+    // The label shows the current text at once, then follows it.
+    button.bind_text(label);
 
     // Clicking removes the whole notification. `unmount` ends its listener
     // and its link to `count` as well.

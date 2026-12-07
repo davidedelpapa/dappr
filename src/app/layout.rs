@@ -12,14 +12,14 @@
 //! pub fn main() {
 //!     dapp!(dapp, {
 //!         let sidebar = dapp.sidebar();
-//!         let name = sidebar.input("Your name");
+//!         let name = sidebar.text_input("Your name");
 //!
 //!         let [left, right] = dapp.columns();
-//!         left.h3_static("Left");
-//!         right.with(|_| text!("Hello, {}!", name.text()));
+//!         left.subheader("Left");
+//!         right.with(|_| text!("Hello, {}!", name.value()));
 //!
 //!         let details = dapp.expander("More");
-//!         details.p_static("Hidden until opened.");
+//!         details.text("Hidden until opened.");
 //!     });
 //! }
 //! ```
@@ -83,7 +83,7 @@ impl Dapp {
     /// let search = dapp.button("Search");
     /// search.pressed(move || {
     ///     results.clear();
-    ///     results.p_static("Fresh results, replacing the old ones.");
+    ///     results.text("Fresh results, replacing the old ones.");
     /// });
     /// ```
     pub fn clear(&self) {
@@ -111,8 +111,8 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let results = dapp.container();
-    /// dapp.p_static("This paragraph comes after the container...");
-    /// results.p_static("...but this one is shown before it.");
+    /// dapp.text("This paragraph comes after the container...");
+    /// results.text("...but this one is shown before it.");
     /// ```
     pub fn container(&self) -> Container {
         self.child_container("div")
@@ -133,9 +133,9 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let [left, middle, right] = dapp.columns();
-    /// left.h3_static("One");
-    /// middle.h3_static("Two");
-    /// right.h3_static("Three");
+    /// left.subheader("One");
+    /// middle.subheader("Two");
+    /// right.subheader("Three");
     /// ```
     pub fn columns<const N: usize>(&self) -> [Container; N] {
         self.columns_weighted([1; N])
@@ -150,8 +150,8 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let [main, aside] = dapp.columns_weighted([3, 1]);
-    /// main.h3_static("Wide");
-    /// aside.h3_static("Narrow");
+    /// main.subheader("Wide");
+    /// aside.subheader("Narrow");
     /// ```
     pub fn columns_weighted<const N: usize>(&self, weights: [u32; N]) -> [Container; N] {
         let row = self.child_container("div");
@@ -174,8 +174,8 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let card = dapp.card();
-    /// card.h4_static("Revenue");
-    /// card.p_static("1.2M");
+    /// card.subheader("Revenue");
+    /// card.text("1.2M");
     /// ```
     pub fn card(&self) -> Container {
         self.child_container("article")
@@ -198,7 +198,7 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let help = dapp.expander("How is this computed?");
-    /// help.p_static("Shown only when expanded.");
+    /// help.text("Shown only when expanded.");
     /// ```
     pub fn expander(&self, label: &str) -> Container {
         let details = self.child_container("details");
@@ -226,9 +226,9 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let sidebar = dapp.sidebar();
-    /// sidebar.h4_static("Settings");
-    /// let city = sidebar.input("City");
-    /// dapp.text("Weather in {}", city.text(), None);
+    /// sidebar.subheader("Settings");
+    /// let city = sidebar.text_input("City");
+    /// dapp.text(live!("Weather in {}", city.value()));
     /// ```
     pub fn sidebar(&self) -> Container {
         if let Some(existing) = document().get_element_by_id(SIDEBAR_ID) {

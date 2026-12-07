@@ -206,10 +206,35 @@ fn add_binding(element: &HtmlElement, key: Option<&'static str>, subscription: S
     }
 }
 
+/// Ends the binding with this key on `element`, if there is one. An
+/// element left with no bindings is forgotten.
+fn unbind_keyed(element: &HtmlElement, key: &'static str) {
+    let removed = BOUND.with(|bound| {
+        let mut bound = bound.borrow_mut();
+        let element: &web_sys::Element = element;
+        let at = bound.iter().position(|entry| entry.element == *element)?;
+        let entry = &mut bound[at];
+        let index = entry
+            .subscriptions
+            .iter()
+            .position(|(existing, _)| *existing == Some(key))?;
+        let subscription = entry.subscriptions.swap_remove(index);
+        let emptied = entry
+            .subscriptions
+            .is_empty()
+            .then(|| bound.swap_remove(at));
+        Some((subscription, emptied))
+    });
+    // Ended here, outside the borrow; see `add_binding`.
+    drop(removed);
+}
+
 /// Makes `element` follow `source`, now and whenever it changes, by calling
 /// `apply` with the value; for as long as the element is on the page.
 ///
-/// Keyed like [`bind_keyed`]: a later call with the same key takes over.
+/// Keyed like [`bind_keyed`]: a later call with the same key takes over. A
+/// Signal nothing else can change (a plain value passed in) is applied
+/// once, with nothing bound.
 pub(crate) fn follow<T: Clone + 'static>(
     element: &HtmlElement,
     key: &'static str,
@@ -217,7 +242,11 @@ pub(crate) fn follow<T: Clone + 'static>(
     apply: impl Fn(&T) + 'static,
 ) {
     apply(&source.get());
-    bind_keyed(element, key, source.subscribe(move |value| apply(value)));
+    if source.is_fixed() {
+        unbind_keyed(element, key);
+    } else {
+        bind_keyed(element, key, source.subscribe(move |value| apply(value)));
+    }
 }
 
 /// Sets or removes a boolean attribute (`hidden`, `disabled`, ...).

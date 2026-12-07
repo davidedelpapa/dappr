@@ -7,8 +7,8 @@ uses.
 |---|---|---|
 | `csv` | yes | `DTable::from_csv`, `from_tsv`, `CsvOptions` |
 | `json` | yes | `DTable::from_json` |
-| `markdown` | yes | `dapp.markdown`, `text!(.., _md)` |
-| `latex` | yes | `dapp.latex`, `text!(.., _latex)`, math in Markdown |
+| `markdown` | yes | `dapp.markdown`, `markdown!(..)` |
+| `latex` | yes | `dapp.latex`, `latex!(..)`, math in Markdown |
 | `ndarray` | no | `DTable::from_ndarray` |
 | `sanitizehtml` | no | `sanitized_html`, `Sanitize` |
 | `all` | no | all of the above |

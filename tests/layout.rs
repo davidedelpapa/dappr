@@ -24,8 +24,8 @@ fn test_container_holds_what_is_added_to_it() {
     let dapp = Dapp::new();
     let container = dapp.container();
     container.id("c1");
-    dapp.p_static("after the container");
-    container.p_static("inside the container");
+    dapp.text("after the container");
+    container.text("inside the container");
 
     let el = document().get_element_by_id("c1").unwrap();
     assert_eq!(el.tag_name(), "DIV");
@@ -39,14 +39,14 @@ fn test_section_card_and_expander_use_semantic_elements() {
     assert_eq!(dapp.card().get_element().tag_name(), "ARTICLE");
 
     let titled = dapp.card_titled("Title");
-    titled.p_static("body");
+    titled.text("body");
     assert_eq!(
         titled.get_element().inner_html(),
         "<header>Title</header><p>body</p>"
     );
 
     let closed = dapp.expander("More");
-    closed.p_static("hidden");
+    closed.text("hidden");
     assert_eq!(closed.get_element().tag_name(), "DETAILS");
     assert_eq!(
         closed.get_element().inner_html(),
@@ -60,9 +60,9 @@ fn test_section_card_and_expander_use_semantic_elements() {
 fn test_columns_count_comes_from_the_pattern() {
     let dapp = Dapp::new();
     let [a, b, c] = dapp.columns();
-    a.p_static("A");
-    b.p_static("B");
-    c.p_static("C");
+    a.text("A");
+    b.text("B");
+    c.text("C");
 
     let row = a.get_element().parent_element().unwrap();
     assert_eq!(row.child_element_count(), 3);
@@ -77,8 +77,8 @@ fn test_columns_count_comes_from_the_pattern() {
 fn test_weighted_columns_have_proportional_widths() {
     let dapp = Dapp::new();
     let [wide, narrow] = dapp.columns_weighted([3, 1]);
-    wide.p_static("wide");
-    narrow.p_static("narrow");
+    wide.text("wide");
+    narrow.text("narrow");
 
     let (w, n) = (
         wide.get_element().get_bounding_client_rect(),
@@ -117,10 +117,10 @@ fn test_with_redirects_text_macro_and_restores() {
             text!("outer-1");
             inner.with(|inner| {
                 text!("inner-1");
-                inner.p_static("inner-2");
+                inner.text("inner-2");
             });
             dapp!(current, {
-                current.p_static("outer-2");
+                current.text("outer-2");
             });
         });
         text!("page-level-after-with");
@@ -146,7 +146,7 @@ fn test_with_redirects_text_macro_and_restores() {
 #[wasm_bindgen_test]
 fn test_with_returns_the_body_value() {
     let dapp = Dapp::new();
-    let input = dapp.card().with(|card| card.input("inside"));
+    let input = dapp.card().with(|card| card.text_input("inside"));
     assert_eq!(
         input.get_element().parent_element().unwrap().tag_name(),
         "ARTICLE"
@@ -157,9 +157,9 @@ fn test_with_returns_the_body_value() {
 fn test_sidebar_is_single_and_sits_before_the_app() {
     let dapp = Dapp::new();
     let first = dapp.sidebar();
-    first.p_static("from the page");
+    first.text("from the page");
     // Asking again, even from inside a container, gives the same sidebar.
-    dapp.card().sidebar().p_static("from a card");
+    dapp.card().sidebar().text("from a card");
 
     let sidebar = document().get_element_by_id("dappr-sidebar").unwrap();
     assert_eq!(sidebar.tag_name(), "ASIDE");
@@ -179,7 +179,7 @@ fn test_container_unmount_removes_its_content() {
     let dapp = Dapp::new();
     let card = dapp.card();
     card.id("doomed");
-    card.p_static("gone soon");
+    card.text("gone soon");
     card.unmount();
     assert!(document().get_element_by_id("doomed").is_none());
 }

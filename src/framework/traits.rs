@@ -1,8 +1,6 @@
 #![allow(dead_code)]
-use crate::communication::signals::Signal;
 use crate::communication::subscription::Subscription;
 use crate::communication::IntoSignal;
-use std::fmt::Display;
 use wasm_bindgen::JsCast;
 use web_sys::{Event, HtmlElement};
 
@@ -87,7 +85,7 @@ pub trait Component {
     /// # let dapp = Dapp::new();
     /// let details = dapp.switch("Show details", false);
     /// let more = dapp.container().visible(details.value());
-    /// more.p_static("Only while the switch is on.");
+    /// more.text("Only while the switch is on.");
     /// ```
     fn visible(self, visible: impl IntoSignal<bool>) -> Self
     where
@@ -125,32 +123,27 @@ pub trait Component {
         crate::framework::dom::release(element);
     }
 
-    /// Binds a Signal to the component. This can also have a template and be initially rendered or not.
+    /// Makes the component's text a fixed text, or one that follows a
+    /// Signal: the current value now, and each new one as it comes. It
+    /// replaces everything inside the element.
     ///
-    /// The link lasts while the component's element is on the page: once
-    /// it is removed, the component stops listening, and a Signal derived
-    /// just for it is freed.
-    fn bind_signal<T: Display + Clone + 'static>(
-        &self,
-        signal: Signal<T>,
-        template: Option<&str>,
-        initial_render: Option<&str>,
-    ) {
-        let element = self.get_element().clone();
-
-        if let Some(initial_content) = initial_render {
-            self.get_element().set_text_content(Some(initial_content));
-        }
-
-        let template_owned = template.map(|s| s.to_string());
-        let subscription = signal.subscribe(move |new_value| {
-            let content = if let Some(template) = &template_owned {
-                template.replace("{}", &new_value.to_string())
-            } else {
-                new_value.to_string()
-            };
-            element.set_text_content(Some(&content));
-        });
-        crate::framework::dom::bind(self.get_element(), subscription);
+    /// The link lasts while the component's element is on the page, and
+    /// calling it again replaces it.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let clicks = Signal::new(0);
+    /// let button = dapp.button("Count");
+    /// button.bind_text(live!("Clicked {} times", clicks));
+    /// ```
+    fn bind_text(&self, text: impl IntoSignal<String>) {
+        let target = self.get_element().clone();
+        crate::framework::dom::follow(
+            self.get_element(),
+            "text",
+            text.into_signal(),
+            move |text| target.set_text_content(Some(text)),
+        );
     }
 }

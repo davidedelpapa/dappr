@@ -11,7 +11,7 @@ let button = dapp.button("Click me");
 let clicks_for_button = clicks.clone();
 button.pressed(move || clicks_for_button.set(clicks_for_button.get() + 1));
 
-dapp.p("Clicked {} times", clicks, Some("Not clicked yet"));
+dapp.text(live!("Clicked {} times", clicks));
 # }
 ```
 
@@ -27,7 +27,7 @@ pressed:
 # fn demo(dapp: &Dapp) {
 let start = dapp.button("Start");
 let started = start.get_signal().map(|s| if *s { "Running" } else { "Waiting" });
-dapp.p("Status: {}", started, Some("Status: Waiting"));
+dapp.text(live!("Status: {}", started));
 # }
 ```
 
@@ -64,7 +64,7 @@ let entries = Signal::new(0);
 let log_for_button = Rc::clone(&log);
 dapp.button("Add an entry").pressed(move || {
     entries.set(entries.get() + 1);
-    log_for_button.p_static(&format!("Entry number {}", entries.get()));
+    log_for_button.text(format!("Entry number {}", entries.get()));
 });
 # }
 ```
@@ -89,7 +89,7 @@ let leave = hovered.clone();
 card.add_event_listener("mouseleave", move |_event| leave.set(false)).detach();
 
 let state = hovered.map(|h| if *h { "inside" } else { "outside" });
-card.p("The pointer is {}.", state, Some("The pointer is outside."));
+card.text(live!("The pointer is {}.", state));
 # }
 ```
 
@@ -114,7 +114,7 @@ share these methods:
 | `add_event_listener(event, callback)` | listen to a DOM event |
 | `visible(..)` | show or hide it, from a `bool` or a `Signal<bool>` (see [Layout](layout.md#showing-and-hiding)) |
 | `unmount()` | remove it from the page, and end what was tied to it |
-| `bind_signal(signal, template, initial)` | make its text follow a Signal |
+| `bind_text(..)` | set its text, from text or a `Signal<String>` to follow |
 
 ```rust
 # use dappr::prelude::*;

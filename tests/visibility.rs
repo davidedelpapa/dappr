@@ -52,7 +52,7 @@ fn test_visible_starts_from_the_current_value_and_follows_it() {
     let dapp = Dapp::new();
     let show = Signal::new(false);
     let box_ = dapp.container().visible(&show);
-    box_.p_static("Inside");
+    box_.text("Inside");
     assert!(is_hidden(&box_), "starts hidden, with no flash");
     assert!(takes_no_room(box_.get_element()));
 
@@ -81,7 +81,7 @@ fn test_visible_works_on_any_component_and_keeps_state() {
     let show = Signal::new(true);
     let name = dapp.text_input("Name").visible(&show);
     let button = dapp.button("Go").visible(&show);
-    let greeting = dapp.p("Hello, {}!", name.value(), None).visible(&show);
+    let greeting = dapp.text(live!("Hello, {}!", name.value())).visible(&show);
     let table = dapp.table(sales()).visible(&show);
 
     let control: HtmlInputElement = name.control().clone().unchecked_into();
@@ -218,7 +218,7 @@ fn test_a_hidden_column_gives_its_space_to_the_others() {
     let dapp = Dapp::new();
     let [left, middle, right] = dapp.columns_weighted([2, 1, 1]);
     for column in [&left, &middle, &right] {
-        column.p_static("x");
+        column.text("x");
     }
     let row = left.get_element().parent_element().unwrap();
     let full = row.get_bounding_client_rect().width();
@@ -242,7 +242,7 @@ fn test_a_hidden_column_gives_its_space_to_the_others() {
 fn test_a_hidden_sidebar_gives_its_width_to_the_page() {
     let dapp = Dapp::new();
     let sidebar = dapp.sidebar();
-    sidebar.p_static("Filters");
+    sidebar.text("Filters");
     let app = web_sys::window()
         .unwrap()
         .document()

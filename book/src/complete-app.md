@@ -42,11 +42,11 @@ becomes a message on the page instead of a blank screen:
 #[wasm_bindgen(start)]
 pub fn run() {
     dapp!(dapp, {
-        text!("Orders explorer", _title);
+        title!("Orders explorer");
         let orders = match load_orders() {
             Ok(orders) => orders,
             Err(error) => {
-                dapp.p_static(&format!("Could not load the orders: {error}"));
+                text!("Could not load the orders: {error}");
                 return;
             }
         };
@@ -64,7 +64,7 @@ pub fn run() {
 const ALL: &str = "All regions";
 
 let sidebar = dapp.sidebar();
-sidebar.h4_static("Filters");
+sidebar.subheader("Filters");
 
 // The choices come from the data itself.
 let mut regions = vec![ALL.to_string()];
@@ -148,7 +148,7 @@ right.histogram(&shown, "revenue")
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp, sidebar: Container, orders: DTable, shown: Signal<DTable>) {
-sidebar.h4_static("Order");
+sidebar.subheader("Order");
 let sort_by = sidebar.select("Sort by", &orders.headers()).value();
 let descending = sidebar.switch("Largest first", false).value();
 
@@ -179,18 +179,18 @@ fn load_orders() -> Result<DTable, DataError> {
 #[wasm_bindgen(start)]
 pub fn run() {
     dapp!(dapp, {
-        text!("Orders explorer", _title);
+        title!("Orders explorer");
         let orders = match load_orders() {
             Ok(orders) => orders,
             Err(error) => {
-                dapp.p_static(&format!("Could not load the orders: {error}"));
+                text!("Could not load the orders: {error}");
                 return;
             }
         };
 
         // Inputs
         let sidebar = dapp.sidebar();
-        sidebar.h4_static("Filters");
+        sidebar.subheader("Filters");
         let mut regions = vec![ALL.to_string()];
         if let Some(column) = orders.column("region") {
             regions.extend(column.unique().iter().map(|cell| cell.to_string()));
@@ -199,7 +199,7 @@ pub fn run() {
         let search = sidebar.text_input("Product contains").placeholder("e.g. coffee").value();
         let min_units = sidebar.slider("At least this many units", 1.0, 12.0, 1.0).value();
         let hide_returned = sidebar.checkbox("Hide returned orders", false).value();
-        sidebar.h4_static("Order");
+        sidebar.subheader("Order");
         let sort_by = sidebar.select("Sort by", &orders.headers()).value();
         let descending = sidebar.switch("Largest first", false).value();
 

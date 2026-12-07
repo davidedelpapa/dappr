@@ -114,10 +114,10 @@ A compound-interest report: Markdown, math, and a live preview.<br>
 <code>just example-prose</code>
 </td>
 <td width="50%" valign="top">
-<a href="text/"><picture><source media="(prefers-color-scheme: dark)" srcset="text/screenshot-dark.png"><img alt="Dappr text examples: headings from H1 to H5, a paragraph and a div, a text box holding &quot;Dappr&quot;, and text that follows it" src="text/screenshot-light.png" width="400"></picture></a>
+<a href="text/"><picture><source media="(prefers-color-scheme: dark)" srcset="text/screenshot-dark.png"><img alt="Dappr text examples: a title and muted subtitle, headings, a paragraph and a caption, and a text box holding &quot;Ada&quot; with lines that follow it" src="text/screenshot-light.png" width="400"></picture></a>
 
 <b><a href="text/">Text</a></b><br>
-Titles, headings and paragraphs, fixed or following an input.<br>
+Titles, headings, paragraphs and captions, fixed or following an input.<br>
 <code>just example-text</code>
 </td>
 </tr>

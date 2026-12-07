@@ -320,9 +320,10 @@ fn test_fields_in_containers_drive_derived_text() {
         .value()
         .zip(&quantity.value())
         .map(|(p, q)| format!("{:.2}", p * q));
-    let line = card.p("Total: {}", total.clone(), Some("Total: 6.00"));
+    let line = card.text(live!("Total: {}", total));
 
     assert_eq!(total.get(), "6.00");
+    assert_eq!(line.get_element().text_content().unwrap(), "Total: 6.00");
     user_types(quantity.control(), "5");
     assert_eq!(line.get_element().text_content().unwrap(), "Total: 10.00");
     user_types(price.control(), "1.5");

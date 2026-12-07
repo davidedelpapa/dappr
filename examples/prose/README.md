@@ -11,6 +11,7 @@ Write the words around your numbers: Markdown with math, equations that follow t
 
 - `dapp.markdown` renders tables, task lists and `$...$` / `$$...$$` math, with no JavaScript to load.
 - `dapp.latex` shows one equation; here it follows three inputs and shows the result.
+- `markdown!` with a template fills in a Signal, format spec and all: `markdown!("That is **{:.2}** earned in interest.", gain)`.
 - A textarea feeds a live Markdown preview.
 - Markdown is safe with text from anywhere: `<b>tags</b>` stay text and `javascript:` links are dropped.
 
@@ -30,9 +31,8 @@ let equation = computed!(principal, rate, years => {
         rate / 100.0
     )
 });
-dapp!(result, {
-    result.latex(equation);
-});
+caption!("Paid monthly:");
+latex!(equation);
 
 // ---- A live Markdown preview ----
 let [editor, preview] = dapp.columns();

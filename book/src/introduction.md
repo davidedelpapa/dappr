@@ -14,9 +14,9 @@ WebAssembly and runs entirely in the browser.
 #[wasm_bindgen(start)]
 pub fn run() {
     dapp!(dapp, {
-        text!("Hello Dappr!", _title);
+        title!("Hello Dappr!");
         let name = dapp.text_input("What's your name?");
-        dapp.p("Hello, {}!", name.value(), Some("Hello, stranger!"));
+        text!("Hello, {}!", name.value());
     });
 }
 ```

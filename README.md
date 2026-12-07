@@ -14,9 +14,9 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(start)]
 pub fn run() {
     dapp!(dapp, {
-        text!("Hello Dappr!", _title);
-        let input = dapp.input("What's your name?");
-        text!("Hello, {}!", input.text());
+        title!("Hello Dappr!");
+        let input = dapp.text_input("What's your name?");
+        text!("Hello, {}!", input.value());
     });
 }
 ```
@@ -60,6 +60,34 @@ just book
 Every code example in it is compiled, and run where it can be, by
 `cargo test`, and its links are checked, so the book keeps up with the crate.
 
+## Text
+
+Each kind of text has a method, on the page and on every container, and a
+macro of the same name that writes to the page (or to the container being
+filled). Each takes fixed text, or a Signal to follow:
+
+```rust
+dapp!(dapp, {
+    title!("Quarterly report");
+    subtitle!("Sales, Q3 2026");
+    header!("Summary");
+    text!("Revenue grew in every region.");
+
+    let target = dapp.number("Target", 1200.0).value();
+    let region = "North";
+    // As with println!, each {} is filled in with the next Signal, and
+    // {region} with a variable. The text follows the Signal as it changes.
+    text!("{region} aims for {:.2} this quarter.", target);
+    caption!("Figures are provisional.");
+});
+```
+
+The kinds are `title`, `subtitle`, `header`, `subheader`, `text` and
+`caption`, plus `markdown`, `latex` and `html` below. A Signal shows its
+current value at once, then each new one. For the methods, `live!` writes a
+`Signal<String>` from a template: `card.text(live!("{} orders", count))`.
+See `just example-text`.
+
 ## Data
 
 `DTable` is a small table of typed cells. Load one from CSV or JSON (or build
@@ -81,7 +109,7 @@ dapp!(dapp, {
             .sort_by("units", true)
     });
 
-    dapp.text("{} orders", shown.map(|table| table.n_rows()), None);
+    text!("{} orders", shown.map(|table| table.n_rows()));
     dapp.table(&shown);
 });
 ```
@@ -200,8 +228,8 @@ dapp.latex(r"\hat{a} = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sum (x_i - \b
 let notes = dapp.textarea("Notes (Markdown)");
 dapp.markdown(notes.value());
 
-// text! shorthands, with a template and a signal if you like.
-text!("Total: **{}**", total, _md);
+// markdown! writes to the page; a template follows its Signals.
+markdown!("Total: **{:.2}**", total);
 ```
 
 - **Markdown** covers headings, emphasis, lists, links, images, code, tables,
@@ -235,7 +263,7 @@ dapp!(dapp, {
         .zip(&quantity.value())
         .zip(&gift.value())
         .map(|((p, q), gift)| p * *q as f64 + if *gift { 2.0 } else { 0.0 });
-    text!("Total: {}", total);
+    text!("Total: {:.2} {}", total, unit.value());
 });
 ```
 
@@ -260,18 +288,18 @@ layouts nest:
 ```rust
 dapp!(dapp, {
     let sidebar = dapp.sidebar();
-    let name = sidebar.input("Your name");
+    let name = sidebar.text_input("Your name");
 
     let [left, right] = dapp.columns();          // or dapp.columns_weighted([2, 1])
-    left.card_titled("Greeting").text("Hello, {}!", name.text(), None);
+    left.card_titled("Greeting").text(live!("Hello, {}!", name.value()));
 
-    // `with` makes text! write into a container, like Streamlit's `with col:`
+    // `with` makes the macros write into a container, like Streamlit's `with col:`
     right.with(|col| {
-        text!("Right column", _h3);
+        subheader!("Right column");
         col.button("Click me");
     });
 
-    dapp.expander("Details").p_static("Hidden until opened.");
+    dapp.expander("Details").text("Hidden until opened.");
 });
 ```
 

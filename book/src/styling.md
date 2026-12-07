@@ -20,10 +20,10 @@ And a few attributes:
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-let saving = dapp.p_static("Saving");
+let saving = dapp.text("Saving");
 saving.set_attribute("aria-busy", "true");          // a spinner
 
-let hint = dapp.p_static("Hover me");
+let hint = dapp.text("Hover me");
 hint.set_attribute("data-tooltip", "A tooltip");    // a tooltip on hover
 
 let cancel = dapp.button("Cancel");
@@ -53,7 +53,7 @@ style!("badge", r#"
 dapp.style(badge::CSS);
 
 // …and use the generated class names.
-let new = dapp.p_static("New");
+let new = dapp.text("New");
 new.add_class(badge::pill);      // the class is really "badge-pill"
 # }
 ```

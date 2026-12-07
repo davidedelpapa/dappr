@@ -34,7 +34,6 @@
 use crate::app::Dapp;
 use crate::components::button::Button;
 use crate::components::field::{Field, UploadedFile};
-use crate::components::input::SimpleInput;
 use crate::framework::traits::Component;
 use std::fmt::Display;
 
@@ -51,7 +50,7 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let name = dapp.text_input("Name").placeholder("Ada Lovelace");
-    /// dapp.text("Hello, {}!", name.value(), None);
+    /// dapp.text(live!("Hello, {}!", name.value()));
     /// ```
     pub fn text_input(&self, label: &str) -> Field<String> {
         self.add_field(Field::text(label))
@@ -69,7 +68,7 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let age = dapp.number("Age", 30.0).min(0.0).max(120.0).step(1.0);
-    /// dapp.text("Age: {}", age.value(), None);
+    /// dapp.text(live!("Age: {}", age.value()));
     /// ```
     pub fn number(&self, label: &str, initial: f64) -> Field<f64> {
         self.add_field(Field::number(label, initial))
@@ -94,7 +93,7 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let copies = dapp.integer("Copies", 1).min(1).max(99);
-    /// dapp.text("Printing {} copies", copies.value(), None);
+    /// dapp.text(live!("Printing {} copies", copies.value()));
     /// ```
     pub fn integer(&self, label: &str, initial: i64) -> Field<i64> {
         self.add_field(Field::integer(label, initial))
@@ -176,29 +175,8 @@ impl Dapp {
     }
 }
 
-/// Buttons, and the plain text box that came before typed inputs
+/// Buttons
 impl Dapp {
-    /// Returns an input field
-    ///
-    /// # Example
-    ///
-    /// ```no_run
-    /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
-    ///
-    /// #[wasm_bindgen(main)]
-    /// fn main() {
-    ///     let dapp = Dapp::new();
-    ///     let input = dapp.input("What is your name?");
-    ///     text!("Hello, {}!", input.text());
-    /// }
-    /// ```
-    pub fn input(&self, placeholder: &str) -> SimpleInput {
-        let el = SimpleInput::new(placeholder);
-        self.append(el.get_element());
-        el
-    }
-
     /// Returns a button
     ///
     /// # Example

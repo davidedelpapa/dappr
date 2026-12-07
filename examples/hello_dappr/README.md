@@ -19,10 +19,10 @@ From [`src/lib.rs`](src/lib.rs):
 
 ```rust
 dapp!(dapp, {
-    text!("Hello Dappr!", _title);
-    text!("Data apps in Rust made easy.", _subtitle);
-    let input = dapp.input("What's your name?");
-    text!("Hello, {}!", input.text());
+    title!("Hello Dappr!");
+    subtitle!("Data apps in Rust made easy.");
+    let input = dapp.text_input("What's your name?");
+    text!("Hello, {}!", input.value());
 });
 ```
 

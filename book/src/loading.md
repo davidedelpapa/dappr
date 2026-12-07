@@ -121,7 +121,7 @@ let summary = upload.value().map(|file| match file {
     None => "No file yet".to_string(),
     Some(file) => format!("{}: {} bytes", file.name(), file.size()),
 });
-dapp.p("{}", summary, Some("No file yet"));
+dapp.text(summary);
 # }
 ```
 
@@ -141,7 +141,7 @@ let summary = data.map(|state| match state {
     Loadable::Ready(table) => format!("{} rows", table.n_rows()),
     Loadable::Failed(why) => format!("Could not load: {why}"),
 });
-dapp.p("{}", summary, Some("Loading…"));
+dapp.text(summary);
 
 // The table if it is there, an empty one otherwise
 let table: Signal<DTable> = data.map(|state| state.ready_or_default());

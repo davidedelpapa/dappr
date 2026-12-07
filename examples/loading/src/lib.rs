@@ -23,11 +23,11 @@ const FROM_FILE: &str = "Upload a file";
 #[wasm_bindgen(start)]
 pub fn run() {
     dapp!(dapp, {
-        text!("Loading data", _title);
-        text!("From a URL, or from a file you pick", _subtitle);
+        title!("Loading data");
+        subtitle!("From a URL, or from a file you pick");
 
         let sidebar = dapp.sidebar();
-        sidebar.h4_static("Data source");
+        sidebar.subheader("Data source");
         let source = sidebar.radio("Where from", &[FROM_URL, FROM_FILE]).value();
 
         // Each source has its own group of controls, shown only while it
@@ -68,7 +68,7 @@ pub fn run() {
                 format!("{} rows, {} columns", table.n_rows(), table.n_cols())
             }
         });
-        dapp.p("{}", summary.clone(), Some(&summary.get()));
+        dapp.text(summary);
 
         dapp.table(&data);
     });
