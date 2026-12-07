@@ -1,0 +1,701 @@
+//! Tests that draw charts with [`render`] and check the result.
+use super::*;
+use crate::data::table::DTable;
+
+fn sales() -> DTable {
+    let mut table = DTable::with_columns(&["month", "north", "south"]);
+    table.push_row(("Jan", 120, 80));
+    table.push_row(("Feb", 150, 95));
+    table.push_row(("Mar", 90, 140));
+    table.push_row(("Apr", 200, 130));
+    table
+}
+
+#[test]
+fn text_from_data_is_escaped() {
+    let mut table = DTable::with_columns(&["<x>", "a&b"]);
+    table.push_row(("<script>alert(1)</script>", 1));
+    table.push_row(("\"quoted\"", 2));
+    let plot = render(
+        &ChartSpec::new(ChartKind::Bar, "<x>", &["a&b"]),
+        &table,
+        600.0,
+    );
+    assert!(!plot.svg.contains("<script>"));
+    assert!(plot.svg.contains("&lt;script&gt;"));
+    assert!(plot.svg.contains("a&amp;b"));
+    assert!(!plot.svg.contains("\"quoted\""));
+}
+
+#[test]
+fn line_chart_places_rows_left_to_right_and_values_bottom_to_top() {
+    let plot = render(
+        &ChartSpec::new(ChartKind::Line, "month", &["north", "south"]),
+        &sales(),
+        640.0,
+    );
+    let layout = plot.layout.unwrap();
+    assert_eq!(layout.rows.len(), 4);
+    assert!(layout.rows.windows(2).all(|w| w[0].x < w[1].x));
+    assert_eq!(layout.rows[0].label, "Jan");
+    let north = &layout.series[0];
+    assert_eq!(north.name, "north");
+    // 200 (Apr) is higher on screen than 90 (Mar): smaller y.
+    assert!(north.points[3].unwrap().y < north.points[2].unwrap().y);
+    assert_eq!(north.points[1].unwrap().value, 150.0);
+    // Two lines, two colours, in the order given.
+    assert_eq!(plot.svg.matches("class=\"dappr-chart-line").count(), 2);
+    assert!(plot.svg.contains("dappr-chart-line dappr-s0"));
+    assert!(plot.svg.contains("dappr-chart-line dappr-s1"));
+    assert!(plot.note.is_none());
+}
+
+#[test]
+fn line_end_labels_appear_only_when_they_fit() {
+    let spec = ChartSpec::new(ChartKind::Line, "month", &["north", "south"]);
+    // Ends at 200 and 130: far apart, so both lines are named.
+    let apart = render(&spec, &sales(), 640.0);
+    assert!(apart.svg.contains("dappr-chart-end-labels"));
+    assert!(apart.svg.contains(">north</text>"));
+
+    // Same end value: the labels would sit on top of each other.
+    let mut close = sales();
+    close.push_row(("May", 100, 101));
+    assert!(!render(&spec, &close, 640.0)
+        .svg
+        .contains("dappr-chart-end-labels"));
+
+    // One series needs no name beside it.
+    let single = render(
+        &ChartSpec::new(ChartKind::Line, "month", &["north"]),
+        &sales(),
+        640.0,
+    );
+    assert!(!single.svg.contains("dappr-chart-end-labels"));
+}
+
+#[test]
+fn missing_values_break_the_line() {
+    let mut table = DTable::with_columns(&["t", "v"]);
+    table.push_row(("a", 1));
+    table.push_row(("b", 2));
+    table.push_row(("c", None::<f64>));
+    table.push_row(("d", 4));
+    let plot = render(&ChartSpec::new(ChartKind::Line, "t", &["v"]), &table, 600.0);
+    let layout = plot.layout.unwrap();
+    assert!(layout.series[0].points[2].is_none());
+    // Two separate strokes (two "move to" commands) and one lone dot.
+    let path = plot
+        .svg
+        .split("dappr-chart-line dappr-s0\" d=\"")
+        .nth(1)
+        .unwrap();
+    let path = &path[..path.find('"').unwrap()];
+    assert_eq!(path.matches('M').count(), 2);
+    assert_eq!(
+        plot.svg
+            .matches("class=\"dappr-chart-dot dappr-s0\"")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn bars_start_at_zero_stay_thin_and_keep_a_gap() {
+    let plot = render(
+        &ChartSpec::new(ChartKind::Bar, "month", &["north", "south"]),
+        &sales(),
+        640.0,
+    );
+    // The axis includes zero even though the smallest value is 80.
+    assert!(plot.svg.contains(">0</text>"));
+    let layout = plot.layout.unwrap();
+    // One <path> per value.
+    assert_eq!(plot.svg.matches("<path d=\"M").count(), 8);
+    // First bar of each series in the first category: 24px wide, 2px apart.
+    let xs: Vec<f64> = plot
+        .svg
+        .split("<path d=\"M")
+        .skip(1)
+        .map(|p| p[..p.find(',').unwrap()].parse().unwrap())
+        .collect();
+    let (north_jan, south_jan) = (xs[0], xs[4]);
+    assert!((south_jan - north_jan - 26.0).abs() < 0.11);
+    // The pair is centred on its category.
+    assert!(((north_jan + south_jan + 24.0) / 2.0 - layout.rows[0].x).abs() < 0.11);
+}
+
+#[test]
+fn bars_handle_negative_values() {
+    let mut table = DTable::with_columns(&["k", "v"]);
+    table.push_row(("a", 5));
+    table.push_row(("b", -3));
+    let plot = render(&ChartSpec::new(ChartKind::Bar, "k", &["v"]), &table, 600.0);
+    let layout = plot.layout.unwrap();
+    let (up, down) = (
+        layout.series[0].points[0].unwrap().y,
+        layout.series[0].points[1].unwrap().y,
+    );
+    // Zero sits between the two bar ends.
+    let zero = plot.svg.split("dappr-chart-baseline").nth(1).unwrap();
+    let zero: f64 = zero
+        .split("y1=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(up < zero && zero < down);
+}
+
+#[test]
+fn numeric_x_is_a_number_line_for_lines_and_scatter() {
+    let mut table = DTable::with_columns(&["x", "y"]);
+    table.push_row((0, 1));
+    table.push_row((1, 2));
+    table.push_row((10, 3));
+    for kind in [ChartKind::Line, ChartKind::Scatter] {
+        let layout = render(&ChartSpec::new(kind, "x", &["y"]), &table, 600.0)
+            .layout
+            .unwrap();
+        let gap_small = layout.rows[1].x - layout.rows[0].x;
+        let gap_large = layout.rows[2].x - layout.rows[1].x;
+        assert!((gap_large / gap_small - 9.0).abs() < 1e-6, "{kind:?}");
+    }
+    // A bar chart treats the same column as categories: evenly spaced.
+    let layout = render(&ChartSpec::new(ChartKind::Bar, "x", &["y"]), &table, 600.0)
+        .layout
+        .unwrap();
+    let gaps = (
+        layout.rows[1].x - layout.rows[0].x,
+        layout.rows[2].x - layout.rows[1].x,
+    );
+    assert!((gaps.0 - gaps.1).abs() < 1e-6);
+}
+
+#[test]
+fn series_limits_are_applied_and_reported() {
+    let names: Vec<String> = (0..10).map(|i| format!("s{i}")).collect();
+    let mut headers = vec!["x"];
+    headers.extend(names.iter().map(String::as_str));
+    let mut table = DTable::with_columns(&headers);
+    table.push_row((0..11).collect::<Vec<i32>>());
+    table.push_row((1..12).collect::<Vec<i32>>());
+    let y: Vec<&str> = names.iter().map(String::as_str).collect();
+
+    let line = render(&ChartSpec::new(ChartKind::Line, "x", &y), &table, 600.0);
+    assert_eq!(line.layout.unwrap().series.len(), MAX_SERIES);
+    assert_eq!(line.note.unwrap(), "Showing the first 8 of 10 series");
+    assert!(!line.svg.contains("dappr-s8"));
+
+    let scatter = render(&ChartSpec::new(ChartKind::Scatter, "x", &y), &table, 600.0);
+    assert_eq!(scatter.layout.unwrap().series.len(), MAX_SCATTER_SERIES);
+    assert!(scatter
+        .note
+        .unwrap()
+        .starts_with("Showing the first 3 of 10 series"));
+}
+
+#[test]
+fn problems_are_explained_instead_of_drawn() {
+    let table = sales();
+    let no_x = render(
+        &ChartSpec::new(ChartKind::Line, "nope", &["north"]),
+        &table,
+        600.0,
+    );
+    assert!(no_x.layout.is_none());
+    assert!(no_x.svg.contains("No column named &quot;nope&quot;"));
+    let no_y = render(
+        &ChartSpec::new(ChartKind::Line, "month", &["nope"]),
+        &table,
+        600.0,
+    );
+    assert!(no_y.svg.contains("No column named &quot;nope&quot;"));
+    let text_x = render(
+        &ChartSpec::new(ChartKind::Scatter, "month", &["north"]),
+        &table,
+        600.0,
+    );
+    assert!(text_x.svg.contains("A scatter chart needs numbers"));
+    let empty = render(
+        &ChartSpec::new(ChartKind::Bar, "month", &["north"]),
+        &table.filter(|_| false),
+        600.0,
+    );
+    assert!(empty.svg.contains("No data to plot"));
+    let text_y = render(
+        &ChartSpec::new(ChartKind::Bar, "north", &["month"]),
+        &table,
+        600.0,
+    );
+    assert!(text_y.svg.contains("No numbers to plot"));
+}
+
+#[test]
+fn crowded_category_labels_are_thinned() {
+    let mut table = DTable::with_columns(&["day", "v"]);
+    for day in 1..=60 {
+        table.push_row((format!("2026-01-{day:02}"), day));
+    }
+    let plot = render(
+        &ChartSpec::new(ChartKind::Line, "day", &["v"]),
+        &table,
+        500.0,
+    );
+    let labels = plot.svg.matches(">2026-01-").count();
+    assert!(labels > 1 && labels < 10, "{labels} labels drawn");
+}
+
+#[test]
+fn large_axes_use_compact_labels() {
+    let mut table = DTable::with_columns(&["k", "v"]);
+    table.push_row(("a", 12_000));
+    table.push_row(("b", 48_000));
+    let plot = render(&ChartSpec::new(ChartKind::Bar, "k", &["v"]), &table, 600.0);
+    assert!(plot.svg.contains(">50K</text>"));
+    assert!(!plot.svg.contains("50,000"));
+}
+
+// ---- Dates ----
+
+#[test]
+fn dates_on_x_are_placed_by_time_not_by_row() {
+    let mut table = DTable::with_columns(&["day", "v"]);
+    table.push_row(("2026-01-01", 1));
+    table.push_row(("2026-01-02", 2));
+    table.push_row(("2026-01-11", 3)); // nine days later
+    for kind in [ChartKind::Line, ChartKind::Area, ChartKind::Scatter] {
+        let plot = render(&ChartSpec::new(kind, "day", &["v"]), &table, 640.0);
+        let layout = plot.layout.unwrap();
+        let gap_small = layout.rows[1].x - layout.rows[0].x;
+        let gap_large = layout.rows[2].x - layout.rows[1].x;
+        assert!((gap_large / gap_small - 9.0).abs() < 1e-6, "{kind:?}");
+        // The read-out keeps the date as written.
+        assert_eq!(layout.rows[2].label, "2026-01-11");
+        assert!(
+            plot.svg.contains(">Jan "),
+            "{kind:?} should have date ticks"
+        );
+    }
+    // A bar chart keeps dates as evenly spaced categories.
+    let layout = render(
+        &ChartSpec::new(ChartKind::Bar, "day", &["v"]),
+        &table,
+        640.0,
+    )
+    .layout
+    .unwrap();
+    let gaps = (
+        layout.rows[1].x - layout.rows[0].x,
+        layout.rows[2].x - layout.rows[1].x,
+    );
+    assert!((gaps.0 - gaps.1).abs() < 1e-6);
+}
+
+#[test]
+fn text_that_is_only_partly_dates_stays_categories() {
+    let mut table = DTable::with_columns(&["when", "v"]);
+    table.push_row(("2026-01-01", 1));
+    table.push_row(("later", 2));
+    table.push_row(("2026-01-11", 3));
+    let layout = render(
+        &ChartSpec::new(ChartKind::Line, "when", &["v"]),
+        &table,
+        640.0,
+    )
+    .layout
+    .unwrap();
+    let gaps = (
+        layout.rows[1].x - layout.rows[0].x,
+        layout.rows[2].x - layout.rows[1].x,
+    );
+    assert!((gaps.0 - gaps.1).abs() < 1e-6);
+}
+
+// ---- Area ----
+
+#[test]
+fn area_chart_fills_down_to_zero() {
+    let mut table = DTable::with_columns(&["t", "v"]);
+    table.push_row(("a", 120));
+    table.push_row(("b", 150));
+    table.push_row(("c", 90));
+    let plot = render(&ChartSpec::new(ChartKind::Area, "t", &["v"]), &table, 600.0);
+    // Zero is on the axis even though the smallest value is 90.
+    assert!(plot.svg.contains(">0</text>"));
+    assert_eq!(plot.svg.matches("class=\"dappr-chart-area").count(), 1);
+    assert_eq!(plot.svg.matches("class=\"dappr-chart-line").count(), 1);
+    // The fill is a closed shape that touches the baseline at both ends.
+    let fill = plot
+        .svg
+        .split("dappr-chart-area dappr-s0\" d=\"")
+        .nth(1)
+        .unwrap();
+    let fill = &fill[..fill.find('"').unwrap()];
+    let baseline: f64 = plot
+        .svg
+        .split("dappr-chart-baseline")
+        .nth(1)
+        .unwrap()
+        .split("y1=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(fill.starts_with('M') && fill.ends_with('Z'));
+    assert_eq!(fill.matches(&format!(",{baseline:.1}")).count(), 2);
+    // A line chart of the same data does not force zero.
+    let line = render(&ChartSpec::new(ChartKind::Line, "t", &["v"]), &table, 600.0);
+    assert!(!line.svg.contains(">0</text>"));
+    assert!(!line.svg.contains("dappr-chart-area"));
+}
+
+// ---- Stacked bars ----
+
+fn stacked_spec() -> ChartSpec {
+    let mut spec = ChartSpec::new(ChartKind::Bar, "month", &["north", "south"]);
+    spec.stacked = true;
+    spec
+}
+
+#[test]
+fn stacked_bars_pile_up_and_the_axis_covers_the_total() {
+    let plot = render(&stacked_spec(), &sales(), 640.0);
+    let layout = plot.layout.unwrap();
+    let (north, south) = (&layout.series[0], &layout.series[1]);
+    for row in 0..4 {
+        let (n, s) = (north.points[row].unwrap(), south.points[row].unwrap());
+        // South sits on top of north: its top is higher on screen.
+        assert!(s.y < n.y);
+        // Each point still reports its own value, not the running total.
+        assert!(s.value <= 140.0);
+    }
+    // Largest total is Apr: 200 + 130 = 330, so the axis reaches past 300.
+    assert!(plot.svg.contains(">400</text>") || plot.svg.contains(">350</text>"));
+    // Side by side, the same data only needs to reach 200.
+    let grouped = render(
+        &ChartSpec::new(ChartKind::Bar, "month", &["north", "south"]),
+        &sales(),
+        640.0,
+    );
+    assert!(!grouped.svg.contains(">350</text>") && !grouped.svg.contains(">400</text>"));
+}
+
+#[test]
+fn stacked_segments_share_one_column_with_a_gap_and_one_rounded_end() {
+    let plot = render(&stacked_spec(), &sales(), 640.0);
+    let layout = plot.layout.clone().unwrap();
+    let paths: Vec<&str> = plot
+        .svg
+        .split("<path d=\"")
+        .skip(1)
+        .map(|p| &p[..p.find('"').unwrap()])
+        .collect();
+    assert_eq!(paths.len(), 8);
+    let start = |path: &str| -> (f64, f64) {
+        let (x, y) = path[1..path.find('L').unwrap()].split_once(',').unwrap();
+        (x.parse().unwrap(), y.parse().unwrap())
+    };
+    let (north_jan, south_jan) = (start(paths[0]), start(paths[4]));
+    // Same column...
+    assert_eq!(north_jan.0, south_jan.0);
+    // ...with the upper segment starting 2px above the top of the lower.
+    let north_top = layout.series[0].points[0].unwrap().y;
+    assert!((north_top - south_jan.1 - 2.0).abs() < 0.11);
+    // The lower segment is square (no curve of any size); the top is rounded.
+    let has_curve = |path: &str| {
+        let after_q = path.split('Q').nth(1).unwrap();
+        let (control, end) = after_q.split_once(' ').unwrap();
+        let end = &end[..end.find('L').unwrap()];
+        control != end
+    };
+    assert!(
+        !has_curve(paths[0]),
+        "lower segment should be square: {}",
+        paths[0]
+    );
+    assert!(
+        has_curve(paths[4]),
+        "top segment should be rounded: {}",
+        paths[4]
+    );
+}
+
+#[test]
+fn stacked_bars_put_negatives_below_zero() {
+    let mut table = DTable::with_columns(&["k", "gain", "loss"]);
+    table.push_row(("a", 5, -3));
+    table.push_row(("b", 2, -6));
+    let mut spec = ChartSpec::new(ChartKind::Bar, "k", &["gain", "loss"]);
+    spec.stacked = true;
+    let plot = render(&spec, &table, 600.0);
+    let layout = plot.layout.unwrap();
+    let zero: f64 = plot
+        .svg
+        .split("dappr-chart-baseline")
+        .nth(1)
+        .unwrap()
+        .split("y1=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(layout.series[0].points[0].unwrap().y < zero);
+    assert!(layout.series[1].points[0].unwrap().y > zero);
+    // The axis reaches below the lowest stack (-6) and above the highest (5).
+    let ticks: Vec<f64> = plot
+        .svg
+        .split("text-anchor=\"end\">")
+        .skip(1)
+        .filter_map(|t| t[..t.find('<').unwrap()].parse().ok())
+        .collect();
+    let (lowest, highest) = (
+        ticks.iter().copied().fold(f64::INFINITY, f64::min),
+        ticks.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+    );
+    assert!(lowest <= -6.0 && highest >= 5.0, "ticks {ticks:?}");
+}
+
+// ---- Histogram ----
+
+#[test]
+fn histogram_counts_rows_in_tidy_ranges() {
+    let mut table = DTable::with_columns(&["minutes"]);
+    for v in [1, 2, 2, 3, 11, 12, 13, 14, 15, 28, 30] {
+        table.push_row([v]);
+    }
+    let mut spec = ChartSpec::new(ChartKind::Histogram, "minutes", &[]);
+    spec.bins = 3;
+    let binned = histogram_table(&table, "minutes", 3).unwrap();
+    assert_eq!(binned.headers(), vec!["from", "to", "rows"]);
+    let rows: Vec<(f64, f64, f64)> = binned
+        .rows()
+        .map(|r| {
+            (
+                r.number("from").unwrap(),
+                r.number("to").unwrap(),
+                r.number("rows").unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        vec![(0.0, 10.0, 4.0), (10.0, 20.0, 5.0), (20.0, 30.0, 2.0)]
+    );
+    // Every row is counted exactly once, the largest value included.
+    assert_eq!(rows.iter().map(|r| r.2).sum::<f64>(), 11.0);
+
+    let plot = render(&spec, &table, 600.0);
+    let layout = plot.layout.unwrap();
+    assert_eq!(layout.kind, ChartKind::Histogram);
+    assert_eq!(layout.rows.len(), 3);
+    assert_eq!(layout.rows[1].label, "10 \u{2013} 20");
+    assert_eq!(layout.series[0].name, "rows");
+    assert_eq!(layout.series[0].points[1].unwrap().value, 5.0);
+    // Bars touch, less a 2px gap: each is as wide as its range.
+    let xs: Vec<f64> = plot
+        .svg
+        .split("<path d=\"M")
+        .skip(1)
+        .map(|p| p[..p.find(',').unwrap()].parse().unwrap())
+        .collect();
+    assert_eq!(xs.len(), 3);
+    assert!(((xs[1] - xs[0]) - layout.band).abs() < 0.11);
+    // The axis is labelled at the edges of the ranges.
+    for edge in ["0", "10", "20", "30"] {
+        assert!(
+            plot.svg.contains(&format!(">{edge}</text>")),
+            "missing edge {edge}"
+        );
+    }
+}
+
+#[test]
+fn edge_tick_labels_stay_inside_the_drawing() {
+    let mut table = DTable::with_columns(&["v"]);
+    for v in [100, 900, 1_900] {
+        table.push_row([v]);
+    }
+    let mut spec = ChartSpec::new(ChartKind::Histogram, "v", &[]);
+    spec.bins = 2;
+    let plot = render(&spec, &table, 300.0);
+    // The label at the right edge ends at the edge instead of being
+    // centred on it and cut in half.
+    let last = plot
+        .svg
+        .rsplit("text-anchor=\"")
+        .find(|t| t.contains(">2,000<"))
+        .unwrap();
+    assert!(last.starts_with("end\""), "{last}");
+}
+
+#[test]
+fn histogram_counts_use_whole_number_ticks() {
+    let mut table = DTable::with_columns(&["v"]);
+    table.push_row([1.0]);
+    table.push_row([9.0]);
+    let plot = render(
+        &ChartSpec::new(ChartKind::Histogram, "v", &[]),
+        &table,
+        600.0,
+    );
+    assert!(!plot.svg.contains(">0.5</text>"));
+    assert!(plot.svg.contains(">1</text>"));
+}
+
+#[test]
+fn histogram_handles_odd_inputs() {
+    // One distinct value.
+    let mut same = DTable::with_columns(&["v"]);
+    for _ in 0..4 {
+        same.push_row([7]);
+    }
+    let binned = histogram_table(&same, "v", 0).unwrap();
+    assert_eq!(binned.column("rows").unwrap().sum(), 4.0);
+    // Text, missing values and missing columns.
+    let mut text = DTable::with_columns(&["v"]);
+    text.push_row(["a"]);
+    assert!(histogram_table(&text, "v", 0).is_none());
+    assert!(histogram_table(&text, "nope", 0).is_none());
+    let plot = render(
+        &ChartSpec::new(ChartKind::Histogram, "v", &[]),
+        &text,
+        600.0,
+    );
+    assert!(plot.svg.contains("A histogram needs numbers"));
+    // Without a number of bins, more data gets more bars, within limits.
+    let mut many = DTable::with_columns(&["v"]);
+    for i in 0..1000 {
+        many.push_row([f64::from(i) * 0.37]);
+    }
+    let bars = histogram_table(&many, "v", 0).unwrap().n_rows();
+    assert!((5..=30).contains(&bars), "{bars} bars");
+}
+
+// ---- More date forms ----
+
+#[test]
+fn a_date_format_puts_ambiguous_dates_on_a_time_axis() {
+    let mut table = DTable::with_columns(&["day", "v"]);
+    table.push_row(("01/02/2026", 1)); // 1 Feb
+    table.push_row(("02/02/2026", 2)); // 2 Feb
+    table.push_row(("11/02/2026", 3)); // 11 Feb
+    let mut spec = ChartSpec::new(ChartKind::Line, "day", &["v"]);
+    // Without a format these are not read as dates: evenly spaced.
+    let plain = render(&spec, &table, 640.0).layout.unwrap();
+    assert!(
+        ((plain.rows[2].x - plain.rows[1].x) - (plain.rows[1].x - plain.rows[0].x)).abs() < 1e-6
+    );
+    spec.date_format = Some("%d/%m/%Y".to_string());
+    let dated = render(&spec, &table, 640.0).layout.unwrap();
+    let ratio = (dated.rows[2].x - dated.rows[1].x) / (dated.rows[1].x - dated.rows[0].x);
+    assert!((ratio - 9.0).abs() < 1e-6);
+}
+
+// ---- Horizontal bars ----
+
+fn horizontal(y: &[&str], stacked: bool) -> ChartSpec {
+    let mut spec = ChartSpec::new(ChartKind::Bar, "month", y);
+    spec.horizontal = true;
+    spec.stacked = stacked;
+    spec
+}
+
+#[test]
+fn horizontal_bars_run_rightwards_from_a_shared_zero() {
+    let plot = render(&horizontal(&["north"], false), &sales(), 640.0);
+    let layout = plot.layout.unwrap();
+    assert!(layout.horizontal);
+    // Categories run top to bottom, in table order.
+    assert!(layout.rows.windows(2).all(|w| w[0].x < w[1].x));
+    assert_eq!(layout.rows[0].label, "Jan");
+    // A larger value reaches further right: 200 (Apr) beyond 90 (Mar).
+    let north = &layout.series[0];
+    assert!(north.points[3].unwrap().y > north.points[2].unwrap().y);
+    // Every bar starts at the same x, the zero line.
+    let starts: Vec<f64> = plot
+        .svg
+        .split("<path d=\"M")
+        .skip(1)
+        .map(|p| p[..p.find(',').unwrap()].parse().unwrap())
+        .collect();
+    assert_eq!(starts.len(), 4);
+    assert!(starts.iter().all(|x| (x - starts[0]).abs() < 0.11));
+    assert!(plot.svg.contains(">0</text>"));
+    // Category names sit to the left of the bars.
+    assert!(plot.svg.contains("text-anchor=\"end\">Jan</text>"));
+}
+
+#[test]
+fn horizontal_bars_grow_taller_with_more_categories() {
+    let height = |rows: usize| -> f64 {
+        let mut table = DTable::with_columns(&["name", "v"]);
+        for i in 0..rows {
+            table.push_row((format!("Category number {i}"), i as f64));
+        }
+        let mut spec = ChartSpec::new(ChartKind::Bar, "name", &["v"]);
+        spec.horizontal = true;
+        let svg = render(&spec, &table, 640.0).svg;
+        svg.split("height=\"")
+            .nth(1)
+            .unwrap()
+            .split('"')
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap()
+    };
+    assert_eq!(height(4), 320.0);
+    // Forty categories do not fit in 320px at a readable size.
+    assert!(height(40) > 800.0);
+}
+
+#[test]
+fn horizontal_labels_are_shortened_to_leave_room_for_the_bars() {
+    let mut table = DTable::with_columns(&["name", "v"]);
+    table.push_row(("An extremely long category name that goes on and on", 5));
+    table.push_row(("Short", 3));
+    let mut spec = ChartSpec::new(ChartKind::Bar, "name", &["v"]);
+    spec.horizontal = true;
+    let plot = render(&spec, &table, 300.0);
+    let layout = plot.layout.unwrap();
+    assert!(layout.left <= 300.0 * 0.4 + 1e-9);
+    assert!(plot.svg.contains('\u{2026}'));
+    // The read-out keeps the full name.
+    assert!(layout.rows[0].label.ends_with("on and on"));
+}
+
+#[test]
+fn horizontal_bars_can_be_grouped_or_stacked() {
+    let grouped = render(&horizontal(&["north", "south"], false), &sales(), 640.0);
+    let stacked = render(&horizontal(&["north", "south"], true), &sales(), 640.0);
+    let first = |plot: &Plot, i: usize| -> (f64, f64) {
+        let path = plot.svg.split("<path d=\"M").nth(i + 1).unwrap();
+        let (x, y) = path[..path.find('L').unwrap()].split_once(',').unwrap();
+        (x.parse().unwrap(), y.parse().unwrap())
+    };
+    // Grouped: both start at zero, one below the other.
+    let (north, south) = (first(&grouped, 0), first(&grouped, 4));
+    assert_eq!(north.0, south.0);
+    assert!(south.1 > north.1);
+    // Stacked: same row, the second starting 2px after the first ends.
+    let (north, south) = (first(&stacked, 0), first(&stacked, 4));
+    assert_eq!(north.1, south.1);
+    let north_end = stacked.layout.as_ref().unwrap().series[0].points[0]
+        .unwrap()
+        .y;
+    assert!((south.0 - north_end - 2.0).abs() < 0.11);
+    // The axis covers the total (Apr: 330) when stacked.
+    let south_end = stacked.layout.as_ref().unwrap().series[1].points[3].unwrap();
+    assert!(south_end.y <= stacked.layout.as_ref().unwrap().right + 1e-9);
+    assert_eq!(south_end.value, 130.0);
+}
