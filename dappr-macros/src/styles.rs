@@ -159,10 +159,8 @@ pub fn style_file_impl(input: TokenStream2, is_library_style: bool) -> TokenStre
 
     let css_content = if is_library_style {
         match file_path.as_str() {
-            // Pico is embedded exactly once, in `dappr-styles`, and shared
-            // by this macro and by `build.rs`'s bundling step -- see that
-            // crate's `pico_css()` for why that single source of truth
-            // matters.
+            // Pico is vendored exactly once, in `dappr-styles` (see its
+            // `pico_css()`), and embedded into `dappr` from there.
             "pico.css" => dappr_styles::pico_css().to_string(),
             // Dappr's own layout rules, minified here so the wasm binary
             // carries no comments or whitespace.

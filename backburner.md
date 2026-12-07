@@ -85,8 +85,6 @@ value. Listed so it is a decision, not an oversight.
   (GET only today).
 - **A sparkline in the metric tile**, showing the recent trend.
 - **Syntax highlighting** for code blocks in Markdown.
-- **Removing `scan_dir` / `bundle`** from `dappr-styles`: nothing uses them
-  since styles are injected at runtime.
 
 ## Mermaid diagrams
 
