@@ -164,11 +164,14 @@ pub fn run() {
 
         let [left, right] = dapp.columns();
         // Two servers, each logging in its own time zone (+01:00 and
-        // -05:00). The offsets are applied, so both land on one clock, UTC,
-        // and each is slowest in its own afternoon, six hours apart.
+        // -05:00). The offsets are applied, so both land on one clock, and
+        // each is slowest in its own afternoon, six hours apart. With
+        // offsets that differ the axis would be in UTC; here it is on
+        // Rome's clock. The read-out shows each time as logged.
         left.scatter_chart(&servers, "time", &["Rome", "New York"])
+            .time_offset("+01:00")
             .title("Response times of two servers")
-            .x_label("Time (UTC)")
+            .x_label("Time in Rome")
             .y_label("ms")
             .height(240);
         // 03/09/2026 is the 9th of March in the US and the 3rd of September

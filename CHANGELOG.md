@@ -84,6 +84,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   and time-zone offsets are read without a date library; `Chart::date_format`
   and `parse_date_with` read any other form. The `charts` example shows each
   ([#17]).
+- The date axis is drawn in the offset the times on x share, and in UTC when
+  they differ; `Chart::time_in_utc` and `Chart::time_offset("+05:30")` choose
+  ([#22]).
 - `dapp.metric`: a headline figure with an optional `delta()`, marked by an
   arrow and sign as well as colour, and `lower_is_better()` for costs.
   `format_compact` shortens large numbers (`12.9K`, `4.2M`).

@@ -114,8 +114,11 @@ why a line, area or bar chart draws at most 8 series and a scatter chart 3.
 
 Dates are recognised when they cannot be misread: `2026-03-05` and
 `05.03.2026`, each with or without a time (`2026-03-05 14:30`), and
-`5 Mar 2026`. A time with an offset (`14:30+01:00`) is placed in UTC, so data
-logged in different time zones lines up. For anything else, such as
+`5 Mar 2026`. A time with an offset (`14:30+01:00`) is placed by that
+offset, so data logged in different time zones lines up. The axis is drawn in
+the offset the times share, or in UTC when they differ; choose with
+`.time_in_utc()` or `.time_offset("+05:30")`. The read-out shows each time as
+written. For anything else, such as
 `03/05/2026`, say how it is written: `.date_format("%m/%d/%Y")`. The last
 section of `just example-charts` reads each of these.
 

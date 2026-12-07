@@ -295,6 +295,33 @@ impl Chart {
         self.update(|state| state.spec.date_format = Some(format.to_string()))
     }
 
+    /// Draws the date axis in UTC: its ticks fall on round hours and days
+    /// in UTC, and are labelled with UTC times. By default the axis is drawn
+    /// in the offset all the times on x are written with, and in UTC only
+    /// when they differ. The read-out shows each time as written either way.
+    /// Chainable.
+    pub fn time_in_utc(self) -> Self {
+        self.update(|state| state.spec.time_offset = Some(0))
+    }
+
+    /// Draws the date axis in a fixed offset from UTC, written as in the
+    /// data: `"+05:30"`, `"-0500"`, `"Z"`. Use it to show times logged in
+    /// several zones on the clock of one of them. Chainable.
+    ///
+    /// ```ignore
+    /// dapp.line_chart(&data, "time", &["load"]).time_offset("+01:00");
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// If `offset` is not written as above.
+    pub fn time_offset(self, offset: &str) -> Self {
+        let minutes = crate::charts::parse_offset(offset).unwrap_or_else(|| {
+            panic!("time_offset: \"{offset}\" is not an offset such as \"+01:00\" or \"-0500\"")
+        });
+        self.update(|state| state.spec.time_offset = Some(minutes))
+    }
+
     /// Histograms: roughly how many bars to draw. The ranges are rounded to
     /// tidy numbers, so the exact count can differ. Chainable.
     pub fn bins(self, bins: usize) -> Self {

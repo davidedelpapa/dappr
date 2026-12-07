@@ -86,29 +86,54 @@ fn checked_days(year: i64, month: u32, day: u32) -> Option<f64> {
         .then(|| days_from_civil(year, month, day) as f64)
 }
 
+/// An offset from UTC in minutes: `Z`, or a sign and hours with optional
+/// minutes (`+01:00`, `-0500`, `+05`).
+pub(crate) fn parse_offset(text: &str) -> Option<i32> {
+    let text = text.trim();
+    if text == "Z" {
+        return Some(0);
+    }
+    let sign = match text.chars().next()? {
+        '+' => 1,
+        '-' => -1,
+        _ => return None,
+    };
+    let digits = &text[1..];
+    let (hours, minutes) = match digits.len() {
+        2 => (fixed_digits(digits, 2)?, 0),
+        4 => (
+            fixed_digits(&digits[..2], 2)?,
+            fixed_digits(&digits[2..], 2)?,
+        ),
+        5 if digits.as_bytes()[2] == b':' => (
+            fixed_digits(&digits[..2], 2)?,
+            fixed_digits(&digits[3..], 2)?,
+        ),
+        _ => return None,
+    };
+    (hours <= 23 && minutes <= 59).then_some(sign * (hours * 60 + minutes) as i32)
+}
+
+/// A time of day split from its offset: `14:30+01:00` is `("14:30", 60)`.
+/// Without an offset the time is read as UTC.
+fn split_offset(text: &str) -> Option<(&str, i32)> {
+    let text = text.trim();
+    if let Some(clock) = text.strip_suffix('Z') {
+        Some((clock, 0))
+    } else if let Some(position) = text.rfind(['+', '-']) {
+        let (clock, offset) = text.split_at(position);
+        Some((clock, parse_offset(offset)?))
+    } else {
+        Some((text, 0))
+    }
+}
+
 /// A time of day (`14:30`, `14:30:15`, `14:30:15.5`) as a fraction of a day.
 /// A trailing `Z` or offset (`+01:00`, `-0500`) is applied, so the result is
 /// in UTC.
 fn parse_time(text: &str) -> Option<f64> {
-    let text = text.trim();
-    let (clock, offset_minutes) = if let Some(clock) = text.strip_suffix('Z') {
-        (clock, 0.0)
-    } else if let Some(position) = text.rfind(['+', '-']) {
-        let (clock, offset) = text.split_at(position);
-        let sign = if offset.starts_with('-') { -1.0 } else { 1.0 };
-        let digits: String = offset[1..].chars().filter(|c| *c != ':').collect();
-        let (hours, minutes) = match digits.len() {
-            2 => (fixed_digits(&digits, 2)?, 0),
-            4 => (
-                fixed_digits(&digits[..2], 2)?,
-                fixed_digits(&digits[2..], 2)?,
-            ),
-            _ => return None,
-        };
-        (clock, sign * f64::from(hours * 60 + minutes))
-    } else {
-        (text, 0.0)
-    };
+    let (clock, offset_minutes) = split_offset(text)?;
+    let offset_minutes = f64::from(offset_minutes);
     let parts: Vec<&str> = clock.split(':').collect();
     let (hours, minutes, seconds) = match parts.as_slice() {
         [h, m] => (fixed_digits(h, 2)?, fixed_digits(m, 2)?, 0.0),
@@ -195,6 +220,22 @@ pub fn parse_date(text: &str) -> Option<f64> {
     }
 }
 
+/// The offset from UTC, in minutes, that a date read by [`parse_date`] was
+/// written in: that of its time (`2026-03-05T14:30+01:00` is 60), and 0 for
+/// times without one and for dates alone.
+pub(super) fn written_offset(text: &str) -> i32 {
+    let text = text.trim();
+    if text
+        .chars()
+        .any(|c| c.is_ascii_alphabetic() && c != 'T' && c != 'Z')
+    {
+        return 0;
+    }
+    text.split_once(['T', ' '])
+        .and_then(|(_, time)| split_offset(time))
+        .map_or(0, |(_, offset)| offset)
+}
+
 /// Reads a date written in a format you describe, as days since 1970-01-01.
 ///
 /// The format is the text with these stand-ins: `%Y` a four-digit year,
@@ -255,10 +296,25 @@ pub fn parse_date_with(text: &str, format: &str) -> Option<f64> {
     Some(days + f64::from(hours * 3600 + minutes * 60 + seconds) / 86_400.0)
 }
 
-/// Tick positions (in days) and labels for a time axis from `min` to `max`,
-/// aiming for about `target` ticks on round moments: whole hours, days,
-/// the first of a month, the first of a year.
-pub(super) fn time_ticks(min: f64, max: f64, target: usize) -> Vec<(f64, String)> {
+/// Tick positions (in days, UTC) and labels for a time axis from `min` to
+/// `max`, aiming for about `target` ticks on round moments: whole hours,
+/// days, the first of a month, the first of a year. The moments are round,
+/// and labelled, in the time `offset_minutes` from UTC.
+pub(super) fn time_ticks(
+    min: f64,
+    max: f64,
+    target: usize,
+    offset_minutes: i32,
+) -> Vec<(f64, String)> {
+    let shift = f64::from(offset_minutes) / 1440.0;
+    utc_time_ticks(min + shift, max + shift, target)
+        .into_iter()
+        .map(|(tick, label)| (tick - shift, label))
+        .collect()
+}
+
+/// [`time_ticks`] at UTC.
+fn utc_time_ticks(min: f64, max: f64, target: usize) -> Vec<(f64, String)> {
     #[derive(Clone, Copy)]
     enum Unit {
         Hours(i64),
@@ -421,7 +477,7 @@ mod tests {
     fn time_ticks_fall_on_round_moments() {
         let day = |text: &str| parse_date(text).unwrap();
         let labels = |from: &str, to: &str, target: usize| -> Vec<String> {
-            time_ticks(day(from), day(to), target)
+            time_ticks(day(from), day(to), target, 0)
                 .into_iter()
                 .map(|(_, label)| label)
                 .collect()
@@ -441,8 +497,60 @@ mod tests {
         let ticks = labels("2026-03-05T00:00", "2026-03-06T00:00", 5);
         assert_eq!(ticks, vec!["Mar 5", "06:00", "12:00", "18:00", "Mar 6"]);
         // Every tick is inside the range.
-        for (value, _) in time_ticks(day("2026-01-15"), day("2026-09-20"), 6) {
+        for (value, _) in time_ticks(day("2026-01-15"), day("2026-09-20"), 6, 0) {
             assert!(value >= day("2026-01-15") && value <= day("2026-09-20"));
+        }
+    }
+
+    #[test]
+    fn time_ticks_fall_on_round_moments_in_the_offset_given() {
+        let day = |text: &str| parse_date(text).unwrap();
+        // One day in India, from midnight to midnight there.
+        let (from, to) = (day("2026-03-05T00:00+05:30"), day("2026-03-06T00:00+05:30"));
+        let ticks = time_ticks(from, to, 5, 330);
+        let labels: Vec<&str> = ticks.iter().map(|(_, label)| label.as_str()).collect();
+        assert_eq!(labels, vec!["Mar 5", "06:00", "12:00", "18:00", "Mar 6"]);
+        // Placed at those moments: "06:00" is 00:30 UTC.
+        assert!((ticks[0].0 - from).abs() < 1e-9);
+        assert!((ticks[1].0 - day("2026-03-05T00:30Z")).abs() < 1e-9);
+        assert!((ticks[4].0 - to).abs() < 1e-9);
+        // The same day drawn in UTC: round UTC hours.
+        let utc: Vec<String> = time_ticks(from, to, 5, 0)
+            .into_iter()
+            .map(|(_, label)| label)
+            .collect();
+        assert_eq!(utc, vec!["Mar 5", "06:00", "12:00", "18:00"]);
+        assert!((time_ticks(from, to, 5, 0)[0].0 - day("2026-03-05T00:00Z")).abs() < 1e-9);
+    }
+
+    #[test]
+    fn offsets_are_read_as_minutes() {
+        for (text, minutes) in [
+            ("Z", 0),
+            ("+01:00", 60),
+            ("-0500", -300),
+            ("+05:30", 330),
+            ("+09", 540),
+            (" -03:30 ", -210),
+        ] {
+            assert_eq!(parse_offset(text), Some(minutes), "{text}");
+        }
+        for not_an_offset in [
+            "", "01:00", "+1", "+1:00", "+01:0", "+24:00", "+01:60", "UTC", "+0100Z",
+        ] {
+            assert_eq!(parse_offset(not_an_offset), None, "{not_an_offset}");
+        }
+
+        assert_eq!(written_offset("2026-03-05T14:30+01:00"), 60);
+        assert_eq!(written_offset("2026-03-05 14:30-0500"), -300);
+        assert_eq!(written_offset("05.03.2026 14:30+05:30"), 330);
+        for utc in [
+            "2026-03-05T14:30Z",
+            "2026-03-05T14:30",
+            "2026-03-05",
+            "5 Mar 2026",
+        ] {
+            assert_eq!(written_offset(utc), 0, "{utc}");
         }
     }
 
