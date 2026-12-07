@@ -40,7 +40,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 
 - Typed inputs returning a `Field<T>`, bound both ways to a `Signal<T>`:
   `text_input` and `textarea` (`String`), `number` and `slider` (`f64`, with
-  `min`/`max`/`step`), `checkbox` and `switch` (`bool`), and `select` and
+  `min`/`max`/`step`), `integer` and `integer_slider` (`i64`, the same
+  without decimals; [#22]), `checkbox` and `switch` (`bool`), and `select` and
   `radio` (the chosen option itself, for any `Display + Clone + PartialEq`
   type).
 - `Signal::map` and `Signal::zip` derive values from inputs; `computed!`
@@ -259,3 +260,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#19]: https://github.com/davidedelpapa/dappr/pull/19
 [#20]: https://github.com/davidedelpapa/dappr/pull/20
 [#21]: https://github.com/davidedelpapa/dappr/pull/21
+[#22]: https://github.com/davidedelpapa/dappr/pull/22

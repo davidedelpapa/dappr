@@ -51,7 +51,7 @@ pub fn run() {
         let name = form.text_input("Name").placeholder("Who is it for?");
         let size = form.radio("Size", &[Size::Small, Size::Medium, Size::Large]);
         let topping = form.select("Topping", &["Margherita", "Funghi", "Diavola"]);
-        let quantity = form.slider("How many", 1.0, 10.0, 2.0);
+        let quantity = form.integer_slider("How many", 1, 10, 2);
         let extra_cheese = form.checkbox("Extra cheese (+1.50 each)", false);
         let tip = form.number("Tip", 0.0).min(0.0).step(0.5);
         let delivery = form.switch("Deliver it (+3.00)", true);
@@ -65,7 +65,7 @@ pub fn run() {
             .map(|(size, cheese)| size.price() + if *cheese { 1.5 } else { 0.0 });
         let subtotal = unit_price
             .zip(&quantity.value())
-            .map(|(unit, quantity)| unit * quantity);
+            .map(|(unit, quantity)| unit * *quantity as f64);
         let total = subtotal
             .zip(&tip.value())
             .zip(&delivery.value())
@@ -113,7 +113,7 @@ pub fn run() {
             name.set(String::new());
             size.set(Size::Small);
             topping.set("Margherita");
-            quantity.set(2.0);
+            quantity.set(2);
             extra_cheese.set(false);
             tip.set(0.0);
             delivery.set(true);

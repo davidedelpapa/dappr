@@ -147,6 +147,81 @@ fn test_slider_value_and_control_agree_with_fractional_ranges() {
 }
 
 #[wasm_bindgen_test]
+fn test_integer_gives_i64_and_keeps_its_value_on_anything_else() {
+    let dapp = Dapp::new();
+    let copies: Field<i64> = dapp.integer("Copies", 3).min(1).max(99);
+    assert_eq!(copies.get(), 3);
+    assert_eq!(as_input(copies.control()).value(), "3");
+    assert_eq!(copies.control().get_attribute("step").unwrap(), "1");
+    assert_eq!(copies.control().get_attribute("min").unwrap(), "1");
+    assert_eq!(copies.control().get_attribute("max").unwrap(), "99");
+    assert_eq!(
+        copies.control().get_attribute("inputmode").unwrap(),
+        "numeric"
+    );
+
+    user_types(copies.control(), "12");
+    assert_eq!(copies.get(), 12);
+
+    // Not whole, empty, or too large to hold exactly: the last good value
+    // stays.
+    for text in ["2.5", "", "1e20"] {
+        user_types(copies.control(), text);
+        assert_eq!(copies.get(), 12, "after typing {text:?}");
+    }
+
+    copies.set(-4);
+    assert_eq!(as_input(copies.control()).value(), "-4");
+
+    // Counting in fives.
+    let fives = dapp.integer("Fives", 10).step(5);
+    assert_eq!(fives.control().get_attribute("step").unwrap(), "5");
+    assert!(as_input(fives.control()).check_validity());
+}
+
+#[wasm_bindgen_test]
+fn test_integer_slider_shows_whole_numbers() {
+    let dapp = Dapp::new();
+    // Outside the browser's default 0..100 range: must survive.
+    let rooms: Field<i64> = dapp.integer_slider("Rooms", 100, 200, 150);
+    assert_eq!(rooms.get(), 150);
+    assert_eq!(as_input(rooms.control()).value(), "150");
+    assert_eq!(rooms.control().get_attribute("step").unwrap(), "1");
+
+    let shown = || {
+        rooms
+            .get_element()
+            .query_selector(".dappr-field-value")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .unwrap()
+    };
+    assert_eq!(shown(), "150");
+
+    user_types(rooms.control(), "175");
+    assert_eq!(rooms.get(), 175);
+    assert_eq!(shown(), "175");
+
+    rooms.set(120);
+    assert_eq!(as_input(rooms.control()).value(), "120");
+    assert_eq!(shown(), "120");
+
+    // A step the start does not sit on: the value follows the control.
+    let even = dapp.integer_slider("Even", 0, 10, 3).step(2);
+    assert_eq!(even.get() % 2, 0);
+    assert_eq!(
+        as_input(even.control()).value_as_number(),
+        even.get() as f64
+    );
+
+    // Narrowing the range clamps both.
+    let capped = dapp.integer_slider("Capped", 0, 100, 80).max(50);
+    assert_eq!(capped.get(), 50);
+    assert_eq!(as_input(capped.control()).value(), "50");
+}
+
+#[wasm_bindgen_test]
 fn test_checkbox_and_switch_give_bool() {
     let dapp = Dapp::new();
     let agree = dapp.checkbox("I agree", false);

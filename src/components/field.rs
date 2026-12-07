@@ -2,8 +2,9 @@
 //!
 //! A [`Field<T>`] is a form control together with its label and a
 //! [`Signal<T>`] holding its current value, already converted to the right
-//! type: `f64` for numbers and sliders, `bool` for checkboxes and switches,
-//! `String` for text, and your own type for selects and radios.
+//! type: `f64` for numbers and sliders, `i64` for their whole-number forms,
+//! `bool` for checkboxes and switches, `String` for text, and your own type
+//! for selects and radios.
 //!
 //! The binding goes both ways: when the user changes the control the Signal
 //! is set, and when your code sets the Signal the control shows the new value.
@@ -323,6 +324,128 @@ impl Field<f64> {
     /// Distance between allowed values: `1.0` for whole numbers, `0.01` for
     /// cents. Chainable.
     pub fn step(self, step: f64) -> Self {
+        self.range_attribute("step", step)
+    }
+}
+
+// ---- Whole numbers ----------------------------------------------------------
+
+/// Largest whole number a browser number holds exactly (2^53 - 1).
+const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+
+/// `value` as a whole number, if it is one a browser can hold exactly.
+fn whole(value: f64) -> Option<i64> {
+    (value.fract() == 0.0 && value.abs() <= MAX_SAFE_INTEGER).then_some(value as i64)
+}
+
+impl Field<i64> {
+    /// Shared by `integer` and `integer_slider`: an `<input>` whose value is
+    /// a whole number.
+    fn whole_number(input: &HtmlInputElement, initial: i64) -> Signal<i64> {
+        input.set_value_as_number(initial as f64);
+        let signal = Signal::new(initial);
+
+        let (input_in, signal_in) = (input.clone(), signal.clone());
+        listen(input, "input", move || {
+            // Empty, half-typed ("-") or not whole ("2.5"): keep the last
+            // good value until the text is a whole number again. (NaN is
+            // not whole either.)
+            if let Some(value) = whole(input_in.value_as_number()) {
+                signal_in.set(value);
+            }
+        });
+        let input_out = input.clone();
+        crate::framework::dom::bind(
+            input,
+            signal.subscribe(move |value| {
+                if input_out.value_as_number() != *value as f64 {
+                    input_out.set_value_as_number(*value as f64);
+                }
+            }),
+        );
+        signal
+    }
+
+    /// A number input for whole numbers. The arrows add 1; use
+    /// [`step`](Field::step) to change that, and [`min`](Field::min) /
+    /// [`max`](Field::max) for the allowed range.
+    ///
+    /// While the box is empty, or holds something that is not a whole
+    /// number, the value stays what it last was.
+    pub fn integer(label: &str, initial: i64) -> Self {
+        let input = input_el("number");
+        input.set_step("1");
+        // Phones show a keypad of digits.
+        input
+            .set_attribute("inputmode", "numeric")
+            .expect("Failed to build field");
+        let signal = Self::whole_number(&input, initial);
+        let (el, _) = labelled(label, &input, false);
+        Field {
+            el,
+            control: input.into(),
+            signal,
+        }
+    }
+
+    /// A slider over the whole numbers from `min` to `max`. The current value
+    /// is shown next to the label. It moves in steps of 1; use
+    /// [`step`](Field::step) for others.
+    pub fn integer_slider(label: &str, min: i64, max: i64, initial: i64) -> Self {
+        let input = input_el("range");
+        // Range before value: the browser clamps the value to the range it
+        // knows about at the time.
+        input.set_min(&min.to_string());
+        input.set_max(&max.to_string());
+        input.set_step("1");
+        let signal = Self::whole_number(&input, initial);
+
+        let (el, text) = labelled(label, &input, false);
+        // A <span>, not an <output>: see `slider`.
+        let output = dom::create_element("span");
+        output.set_class_name("dappr-field-value");
+        output.set_text_content(Some(&initial.to_string()));
+        text.after_with_node_1(&output)
+            .expect("Failed to build slider");
+        crate::framework::dom::bind(
+            &input,
+            signal.subscribe(move |value| output.set_text_content(Some(&value.to_string()))),
+        );
+
+        Field {
+            el,
+            control: input.into(),
+            signal,
+        }
+    }
+
+    /// Sets a range attribute, then makes the control and the value agree
+    /// again, as for numbers.
+    fn range_attribute(self, name: &str, value: i64) -> Self {
+        let field = self.control_attribute(name, &value.to_string());
+        let input: &HtmlInputElement = field.control.unchecked_ref();
+        let wanted = field.signal.get();
+        input.set_value_as_number(wanted as f64);
+        if let Some(shown) = whole(input.value_as_number()) {
+            if shown != wanted {
+                field.signal.set(shown);
+            }
+        }
+        field
+    }
+
+    /// Smallest allowed value. Chainable.
+    pub fn min(self, min: i64) -> Self {
+        self.range_attribute("min", min)
+    }
+
+    /// Largest allowed value. Chainable.
+    pub fn max(self, max: i64) -> Self {
+        self.range_attribute("max", max)
+    }
+
+    /// Distance between allowed values: `5` to count in fives. Chainable.
+    pub fn step(self, step: i64) -> Self {
         self.range_attribute("step", step)
     }
 }
