@@ -210,6 +210,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - A scatter chart whose largest value was a round number ended its axis on
   that value, so the dot sat on the top edge, cut in half. The axis now
   leaves a little room past the extremes, without crossing zero. ([#20])
+- A histogram's count axis could step by 2.5 (0, 2.5, 5…), with ticks
+  between two counts. Its steps are now whole numbers. ([#20])
 
 ### Removed
 

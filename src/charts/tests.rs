@@ -576,6 +576,20 @@ fn histogram_counts_use_whole_number_ticks() {
     );
     assert!(!plot.svg.contains(">0.5</text>"));
     assert!(plot.svg.contains(">1</text>"));
+
+    // A tallest bar of 12 rows: steps of 5, not 2.5.
+    let mut table = DTable::with_columns(&["v"]);
+    for _ in 0..12 {
+        table.push_row([1.0]);
+    }
+    table.push_row([9.0]);
+    let plot = render(
+        &ChartSpec::new(ChartKind::Histogram, "v", &[]),
+        &table,
+        600.0,
+    );
+    assert!(!plot.svg.contains(">2.5</text>"), "{}", plot.svg);
+    assert!(plot.svg.contains(">5</text>") && plot.svg.contains(">10</text>"));
 }
 
 #[test]
