@@ -4,7 +4,7 @@ Data that arrives while the app runs: fetched from a URL, or read from a file th
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
-  <img alt="Loading data: a sidebar to fetch from a URL or upload a file, and the fetched table of bike-share numbers" src="screenshot-light.png">
+  <img alt="Loading data: a sidebar to choose a URL or a file, showing the URL box and a Fetch button, and the fetched table of bike-share numbers" src="screenshot-light.png">
 </picture>
 
 ## What it shows
@@ -12,6 +12,7 @@ Data that arrives while the app runs: fetched from a URL, or read from a file th
 - `fetch_table(url)` downloads CSV, TSV or JSON; it fetches again whenever the URL Signal changes.
 - `dapp.file_upload(..).table()` reads a file the user picks. The file never leaves the browser.
 - Both give a `Signal<Loadable<DTable>>`: `dapp.load_status` shows the spinner or the error, and `dapp.table` shows the table once it is there.
+- The sidebar shows only the controls for the source selected: each group is a container with `.visible(..)` following the choice.
 - The bundled `sample.json` holds made-up bike-share numbers; try a URL of your own, or a CSV from your disk.
 
 ## The heart of it
@@ -19,13 +20,18 @@ Data that arrives while the app runs: fetched from a URL, or read from a file th
 From [`src/lib.rs`](src/lib.rs):
 
 ```rust
+// Each source's controls show only while it is selected.
+let shown_for = |choice: &'static str| source.map(move |s| *s == choice);
+
+let url_group = sidebar.container().visible(shown_for(FROM_URL));
+let url_box = url_group
+    .text_input("URL (CSV, TSV or JSON)")
+    .with_value("sample.json".to_string());
 let url = Signal::new(url_box.get());
 let fetched = fetch_table(&url);
 
-let upload = sidebar
-    .file_upload("File (CSV, TSV or JSON)")
-    .accept(".csv,.tsv,.tab,.json,.txt");
-let uploaded = upload.table();
+let file_group = sidebar.container().visible(shown_for(FROM_FILE));
+let uploaded = file_group.file_upload("File (CSV, TSV or JSON)").table();
 
 // Whichever source is selected.
 let data = computed!(source, fetched, uploaded => {

@@ -156,18 +156,14 @@ impl Dapp {
     pub fn columns_weighted<const N: usize>(&self, weights: [u32; N]) -> [Container; N] {
         let row = self.child_container("div");
         row.add_class(crate::DAPPR_STYLE::dappr_columns);
-        let tracks: Vec<String> = weights
-            .iter()
-            .map(|weight| format!("minmax(0, {}fr)", (*weight).max(1)))
-            .collect();
-        row.get_element()
-            .style()
-            .set_property("--dappr-columns", &tracks.join(" "))
-            .expect("Failed to set the column widths");
-
-        std::array::from_fn(|_| {
+        weights.map(|weight| {
             let column = row.child_container("div");
             column.add_class(crate::DAPPR_STYLE::dappr_column);
+            column
+                .get_element()
+                .style()
+                .set_property("--dappr-weight", &weight.max(1).to_string())
+                .expect("Failed to set the column width");
             column
         })
     }

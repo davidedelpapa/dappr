@@ -35,6 +35,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `Dapp::with` runs a block with a container as the target of `text!` and
   `dapp!`, the counterpart of Streamlit's `with` block. Containers nest to any
   depth.
+- `visible(..)` on every component shows or hides it, from a `bool` or by
+  following a `Signal<bool>`: `sidebar.container().visible(source.map(..))`.
+  A hidden component keeps its state and takes no room; a hidden sidebar
+  gives its width to the page, and a hidden column its share to the other
+  columns. Calling it again replaces the previous condition. ([#25])
 
 #### Inputs and derived values ([#3])
 
@@ -52,6 +57,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   metric's value, Markdown, SVG), and `Signal::display()` does the same for
   your own types. `Metric::delta` also takes whole numbers and Signals of
   them, such as an `integer` input's. ([#23])
+- `disabled(..)` and `set_disabled(..)` on fields, and now on buttons, take
+  a `bool` or a `Signal<bool>` to follow: `.disabled(agree.map(|ok| !ok))`.
+  A plain `bool` works as before. ([#25])
 
 #### Data ([#3], [#4])
 
@@ -190,6 +198,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   longer public, because a macro crate can export only macros ([#18]).
   `scan_dir`, `bundle`, `DiscoveredStyle` and the `StyleError` variants
   `Io`, `RustParse` and `Conflicts` were removed before that ([#14]).
+- Columns are laid out with flexbox instead of a grid, so a hidden column
+  leaves no gap. They look the same; each column's share of the width is
+  now its `--dappr-weight` CSS property, replacing the row's
+  `--dappr-columns`. ([#25])
 - The source is reorganised by topic: `app/mod.rs` into `text`, `inputs`,
   `data`, `layout` and `prose` ([#11]), and `charts/mod.rs` into `render`,
   `bars`, `scale`, `dates`, `histogram` and `format` ([#13]). No public path
@@ -285,3 +297,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#21]: https://github.com/davidedelpapa/dappr/pull/21
 [#22]: https://github.com/davidedelpapa/dappr/pull/22
 [#23]: https://github.com/davidedelpapa/dappr/pull/23
+[#25]: https://github.com/davidedelpapa/dappr/pull/25

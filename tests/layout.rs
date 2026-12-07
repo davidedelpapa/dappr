@@ -67,7 +67,7 @@ fn test_columns_count_comes_from_the_pattern() {
     let row = a.get_element().parent_element().unwrap();
     assert_eq!(row.child_element_count(), 3);
     assert_eq!(row.class_name(), "dappr-columns");
-    assert_eq!(computed(&row, "display"), "grid");
+    assert_eq!(computed(&row, "display"), "flex");
     assert_eq!(row.text_content().unwrap(), "ABC");
 }
 
