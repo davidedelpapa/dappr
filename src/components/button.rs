@@ -1,5 +1,6 @@
 use crate::communication::dispatcher::Dispatcher;
 use crate::communication::signals::Signal;
+use crate::communication::IntoSignal;
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use web_sys::HtmlElement;
@@ -64,6 +65,33 @@ impl Button {
 
         button
     }
+    /// Disables the button while `disabled` is `true`, and enables it while
+    /// it is `false`. Give a Signal of `bool` to follow it. A disabled
+    /// button cannot be pressed. Chainable.
+    ///
+    /// Calling it (or [`set_disabled`](Button::set_disabled)) again replaces
+    /// the previous condition.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let agree = dapp.checkbox("I agree to the terms", false);
+    /// let send = dapp.button("Send").disabled(agree.value().map(|ok| !ok));
+    /// ```
+    pub fn disabled(self, disabled: impl IntoSignal<bool>) -> Self {
+        self.set_disabled(disabled);
+        self
+    }
+
+    /// Disables or enables the button, e.g. from a callback: the same as
+    /// [`disabled`](Button::disabled), without taking the button.
+    pub fn set_disabled(&self, disabled: impl IntoSignal<bool>) {
+        let el = self.el.clone();
+        dom::follow(&self.el, "disabled", disabled.into_signal(), move |off| {
+            dom::toggle_attribute(&el, "disabled", *off)
+        });
+    }
+
     /// Button pressed callback.
     ///
     /// The callback stays subscribed for the button's whole lifetime, and is

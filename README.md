@@ -264,6 +264,22 @@ dapp!(dapp, {
 Available: `container`, `section`, `columns`, `columns_weighted`, `card`,
 `card_titled`, `expander`, `expander_open`, `sidebar`. See `just example-layout`.
 
+Any component, a container included, can be shown or hidden by a condition
+with `visible`, and fields and buttons can be disabled by one with
+`disabled`. Both take a `bool` or a `Signal<bool>` to follow:
+
+```rust
+let custom = sidebar.switch("Custom range", false);
+let range = sidebar.container().visible(custom.value());
+range.number("From", 0.0);
+range.number("To", 100.0);
+
+let agree = dapp.checkbox("I agree", false);
+dapp.button("Send").disabled(agree.value().map(|ok| !ok));
+```
+
+A hidden component keeps its state, and takes no room on the page.
+
 ## Styling
 
 Apps are styled out of the box. [Pico CSS](https://picocss.com) comes with

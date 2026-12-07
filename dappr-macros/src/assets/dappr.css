@@ -2,18 +2,23 @@
    Everything here is prefixed `dappr-` so it cannot clash with app CSS. */
 
 /* Columns: stacked on small screens, side by side from 768px up (the same
-   breakpoint as Pico's .grid). The track sizes come from --dappr-columns,
-   which Dapp::columns / Dapp::columns_weighted set on the element. */
+   breakpoint as Pico's .grid). Each column's share of the width is its
+   --dappr-weight, which Dapp::columns / Dapp::columns_weighted set. A
+   flexbox rather than a grid, so that a hidden column gives its share to
+   the others instead of leaving a gap. */
 .dappr-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   column-gap: var(--pico-grid-column-gap);
   row-gap: var(--pico-grid-row-gap);
   margin-bottom: var(--pico-spacing);
 }
 @media (min-width: 768px) {
   .dappr-columns {
-    grid-template-columns: var(--dappr-columns, minmax(0, 1fr));
+    flex-direction: row;
+  }
+  .dappr-columns > .dappr-column {
+    flex: var(--dappr-weight, 1) 1 0;
   }
 }
 .dappr-column {
@@ -34,6 +39,10 @@
   }
   /* Pico sizes .container for a full-width page. Next to the sidebar it
      fills its column instead (up to a readable width) and keeps a gutter. */
+  /* A hidden sidebar gives its column to the page. */
+  .dappr-has-sidebar:has(> .dappr-sidebar[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .dappr-has-sidebar > .container {
     max-width: 75rem;
     padding-right: calc(var(--pico-spacing) * 2);

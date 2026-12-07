@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 use crate::communication::signals::Signal;
 use crate::communication::subscription::Subscription;
+use crate::communication::IntoSignal;
 use std::fmt::Display;
 use wasm_bindgen::JsCast;
 use web_sys::{Event, HtmlElement};
@@ -68,6 +69,36 @@ pub trait Component {
             let _ = element
                 .remove_event_listener_with_callback(&event_type, closure.as_ref().unchecked_ref());
         })
+    }
+
+    /// Shows or hides the component: `true` shows it, `false` hides it. Give
+    /// a Signal of `bool` to follow it. Chainable.
+    ///
+    /// A hidden component keeps its state (what was typed, what was drawn)
+    /// and keeps following its own Signals, ready to be shown again. It
+    /// takes no room on the page and is skipped by the keyboard and screen
+    /// readers. A hidden [`sidebar`](crate::app::Dapp::sidebar) gives its
+    /// width to the page, a hidden column its share to the other columns.
+    ///
+    /// Calling it again replaces the previous condition.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let details = dapp.switch("Show details", false);
+    /// let more = dapp.container().visible(details.value());
+    /// more.p_static("Only while the switch is on.");
+    /// ```
+    fn visible(self, visible: impl IntoSignal<bool>) -> Self
+    where
+        Self: Sized,
+    {
+        let element = self.get_element().clone();
+        let target = element.clone();
+        crate::framework::dom::follow(&element, "hidden", visible.into_signal(), move |shown| {
+            crate::framework::dom::toggle_attribute(&target, "hidden", !*shown)
+        });
+        self
     }
 
     /// Removes this component from the page, and ends what was tied to it.

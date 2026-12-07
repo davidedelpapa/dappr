@@ -9,6 +9,7 @@
 //! The binding goes both ways: when the user changes the control the Signal
 //! is set, and when your code sets the Signal the control shows the new value.
 use crate::communication::signals::Signal;
+use crate::communication::IntoSignal;
 use crate::data::load::{parse_table, Loadable};
 use crate::data::table::DTable;
 use crate::data::DataError;
@@ -99,25 +100,32 @@ impl<T: Clone + 'static> Field<T> {
         self
     }
 
-    /// Disables (or re-enables) the control. Chainable.
-    pub fn disabled(self, disabled: bool) -> Self {
+    /// Disables the control while `disabled` is `true`, and enables it
+    /// while it is `false`. Give a Signal of `bool` to follow it. Chainable.
+    ///
+    /// Calling it (or [`set_disabled`](Field::set_disabled)) again replaces
+    /// the previous condition.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let custom = dapp.checkbox("Custom amount", false);
+    /// let amount = dapp.number("Amount", 10.0).disabled(custom.value().map(|on| !on));
+    /// ```
+    pub fn disabled(self, disabled: impl IntoSignal<bool>) -> Self {
         self.set_disabled(disabled);
         self
     }
 
-    /// Disables (or re-enables) the control, e.g. from a callback.
-    pub fn set_disabled(&self, disabled: bool) {
+    /// Disables or enables the control, e.g. from a callback: the same as
+    /// [`disabled`](Field::disabled), without taking the field.
+    pub fn set_disabled(&self, disabled: impl IntoSignal<bool>) {
         // On a radio group the control is the <fieldset>, which disables
         // every radio inside it.
-        if disabled {
-            self.control
-                .set_attribute("disabled", "")
-                .expect("Failed to disable the field");
-        } else {
-            self.control
-                .remove_attribute("disabled")
-                .expect("Failed to enable the field");
-        }
+        let control = self.control.clone();
+        dom::follow(&self.el, "disabled", disabled.into_signal(), move |off| {
+            dom::toggle_attribute(&control, "disabled", *off)
+        });
     }
 
     /// The control itself (`<input>`, `<select>`, `<textarea>`, or the

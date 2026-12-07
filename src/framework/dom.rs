@@ -113,7 +113,9 @@ pub fn on(
 /// One element and what is tied to it.
 struct Bound {
     element: web_sys::Element,
-    subscriptions: Vec<Subscription>,
+    /// What is tied to the element. A keyed one (see [`bind_keyed`]) is
+    /// replaced by the next one with the same key.
+    subscriptions: Vec<(Option<&'static str>, Subscription)>,
     /// Whether the element has been seen on the page. Until it has, not
     /// being on the page only means "not added yet".
     seen_on_page: bool,
@@ -147,27 +149,85 @@ thread_local! {
 /// An element that is taken out and put back within the same turn of the
 /// event loop (moved, in other words) keeps its bindings.
 pub fn bind(element: &HtmlElement, subscription: Subscription) {
+    add_binding(element, None, subscription);
+}
+
+/// Like [`bind`], but at most one binding per `key` on each element: a new
+/// one with the same key replaces the old one, which ends.
+///
+/// Setters that can follow a Signal use it, so the last call wins:
+/// `.visible(a).visible(b)` follows `b` only, with no two subscriptions
+/// fighting over the element.
+pub fn bind_keyed(element: &HtmlElement, key: &'static str, subscription: Subscription) {
+    add_binding(element, Some(key), subscription);
+}
+
+fn add_binding(element: &HtmlElement, key: Option<&'static str>, subscription: Subscription) {
     watch_for_removals();
-    BOUND.with(|bound| {
+    // Handed back rather than dropped here, so that ending it -- which runs
+    // code -- never happens while the list is borrowed.
+    let replaced = BOUND.with(|bound| {
         let mut bound = bound.borrow_mut();
         let element: &web_sys::Element = element;
         match bound.iter_mut().find(|entry| entry.element == *element) {
-            Some(entry) => entry.subscriptions.push(subscription),
-            None => bound.push(Bound {
-                element: element.clone(),
-                subscriptions: vec![subscription],
-                seen_on_page: element.is_connected(),
-                #[cfg(debug_assertions)]
-                bound_at: js_sys::Date::now(),
-                #[cfg(debug_assertions)]
-                warned: false,
-            }),
+            Some(entry) => {
+                let same_key = key.and_then(|key| {
+                    entry
+                        .subscriptions
+                        .iter_mut()
+                        .find(|(existing, _)| *existing == Some(key))
+                });
+                match same_key {
+                    Some((_, old)) => Some(std::mem::replace(old, subscription)),
+                    None => {
+                        entry.subscriptions.push((key, subscription));
+                        None
+                    }
+                }
+            }
+            None => {
+                bound.push(Bound {
+                    element: element.clone(),
+                    subscriptions: vec![(key, subscription)],
+                    seen_on_page: element.is_connected(),
+                    #[cfg(debug_assertions)]
+                    bound_at: js_sys::Date::now(),
+                    #[cfg(debug_assertions)]
+                    warned: false,
+                });
+                None
+            }
         }
     });
+    drop(replaced);
     #[cfg(debug_assertions)]
     if !element.is_connected() {
         check_unseen_later();
     }
+}
+
+/// Makes `element` follow `source`, now and whenever it changes, by calling
+/// `apply` with the value; for as long as the element is on the page.
+///
+/// Keyed like [`bind_keyed`]: a later call with the same key takes over.
+pub(crate) fn follow<T: Clone + 'static>(
+    element: &HtmlElement,
+    key: &'static str,
+    source: crate::communication::signals::Signal<T>,
+    apply: impl Fn(&T) + 'static,
+) {
+    apply(&source.get());
+    bind_keyed(element, key, source.subscribe(move |value| apply(value)));
+}
+
+/// Sets or removes a boolean attribute (`hidden`, `disabled`, ...).
+pub(crate) fn toggle_attribute(element: &web_sys::Element, name: &str, on: bool) {
+    let done = if on {
+        element.set_attribute(name, "")
+    } else {
+        element.remove_attribute(name)
+    };
+    done.unwrap_or_else(|_| panic!("Cannot change the attribute: {name}"));
 }
 
 /// Ends everything bound to `element` and to the elements inside it, now.
