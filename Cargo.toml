@@ -16,7 +16,6 @@ crate-type = ["cdylib", "rlib"]
 resolver = "2"
 members = [
     "dappr-macros",
-    "dappr-styles",
     "examples/*",
 ]
 
@@ -29,7 +28,6 @@ repository = "https://github.com/davidedelpapa/dappr"
 [workspace.dependencies]
 # Internal crates
 dappr-macros = { path = "dappr-macros", version = "0.1.0" }
-dappr-styles = { path = "dappr-styles", version = "0.1.0" }
 
 # External crates
 wasm-bindgen = "0.2"

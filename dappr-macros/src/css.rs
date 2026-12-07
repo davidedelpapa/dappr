@@ -1,7 +1,5 @@
-//! CSS scoping for Dappr's `style!` and `style_file!` macros, and the
-//! stylesheets Dappr ships.
-//!
-//! An ordinary library, used by `dappr-macros`:
+//! The CSS work behind `style!` and `style_file!`, and the stylesheets Dappr
+//! ships. The macros in [`crate::styles`] use it:
 //!
 //! - [`extract_class_names`] gives the class names a block of CSS uses; the
 //!   macros generate one `pub const` per name.
@@ -23,7 +21,7 @@ use lightningcss::stylesheet::{ParserOptions, PrinterOptions, StyleSheet};
 
 /// CSS that could not be parsed or printed, with where it was declared.
 #[derive(Debug, thiserror::Error)]
-pub enum StyleError {
+pub(crate) enum StyleError {
     #[error("failed to parse CSS for scope '{scope}' (declared in {declared_in}): {message}")]
     CssParse {
         scope: String,
@@ -38,12 +36,12 @@ pub enum StyleError {
 /// embeds it into the `dappr` crate as a string constant, and `Dapp::new()`
 /// injects that into the page, so apps get the baseline look with no
 /// stylesheet link and no build step.
-pub fn pico_css() -> &'static str {
+pub(crate) fn pico_css() -> &'static str {
     include_str!("assets/vendor/pico.min.css")
 }
 
 /// Dappr's own layout CSS (columns, sidebar), added to the page after Pico.
-pub fn dappr_css() -> &'static str {
+pub(crate) fn dappr_css() -> &'static str {
     include_str!("assets/dappr.css")
 }
 
@@ -53,7 +51,7 @@ pub fn dappr_css() -> &'static str {
 /// Returns a proper error instead of silently swallowing a parse failure
 /// into an empty `Vec` -- a CSS typo surfaces where it happened, not as a
 /// confusing "no such constant" error somewhere unrelated.
-pub fn extract_class_names(
+pub(crate) fn extract_class_names(
     scope: &str,
     source: &Path,
     css: &str,
@@ -102,7 +100,7 @@ fn collect_class_names(rules: &CssRuleList, out: &mut Vec<String>) {
 /// Only selectors are renamed. Animation names, grid areas, container names
 /// and custom properties are left alone, so a scoped rule can still refer to
 /// things defined elsewhere (for instance one of Pico's `--pico-*` variables).
-pub fn scope_css(scope: &str, source: &Path, css: &str) -> Result<String, StyleError> {
+pub(crate) fn scope_css(scope: &str, source: &Path, css: &str) -> Result<String, StyleError> {
     let err = |message: String| StyleError::CssParse {
         scope: scope.to_string(),
         declared_in: source.to_path_buf(),
@@ -133,7 +131,7 @@ pub fn scope_css(scope: &str, source: &Path, css: &str) -> Result<String, StyleE
 }
 
 /// Minifies `css` without renaming anything.
-pub fn minify_css(css: &str) -> Result<String, StyleError> {
+pub(crate) fn minify_css(css: &str) -> Result<String, StyleError> {
     let err = |message: String| StyleError::CssParse {
         scope: "<minify>".to_string(),
         declared_in: PathBuf::from("<in-memory css>"),

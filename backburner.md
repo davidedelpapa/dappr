@@ -14,7 +14,7 @@ organise a page rather than enable one. Typed inputs came first.
 
 **Decision (Nov 2026): do not patch `pico.css` for this.** Pico has no tab
 component, and editing the vendored file would mean re-applying the patch on
-every Pico upgrade. Put the rules in `dappr-styles/src/assets/dappr.css`,
+every Pico upgrade. Put the rules in `dappr-macros/src/assets/dappr.css`,
 next to the columns and sidebar rules, using Pico's variables
 (`--pico-primary`, `--pico-muted-border-color`, ...) so tabs follow the theme.
 
