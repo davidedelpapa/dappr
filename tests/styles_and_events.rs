@@ -62,6 +62,38 @@ fn test_style_macro_constant_matches_injected_css() {
     assert_eq!(radius, "999px");
 }
 
+/// A heading right after a field gets Pico's room above a heading, so it
+/// starts a group. One that opens a container, or comes right after
+/// another heading, gets none.
+#[wasm_bindgen_test]
+fn test_a_heading_after_a_field_gets_room_above_it() {
+    let dapp = Dapp::new();
+    let group = dapp.container();
+    let opening = group.header("Filters");
+    let right_after = group.subheader("Region");
+    group.checkbox("Hide returned orders", false);
+    let after_field = group.subheader("Order");
+
+    let px = |el: &web_sys::Element, property: &str| -> f64 {
+        let value = window()
+            .unwrap()
+            .get_computed_style(el)
+            .unwrap()
+            .unwrap()
+            .get_property_value(property)
+            .unwrap();
+        value.trim_end_matches("px").parse().unwrap()
+    };
+    // Pico's root font size grows with the window, so compare in rem.
+    let rem = px(&document().document_element().unwrap(), "font-size");
+    let top = |heading: &HtmlElement| px(heading, "margin-top");
+
+    assert_eq!(top(opening.get_element()), 0.0);
+    assert_eq!(top(right_after.get_element()), 0.0);
+    // An <h3>'s --pico-typography-spacing-top.
+    assert!((top(after_field.get_element()) - 2.25 * rem).abs() < 0.5);
+}
+
 /// A button keeps working after its internal listener is `.detach()`ed:
 /// every click runs the `pressed` callback and sets the signal.
 #[wasm_bindgen_test]
