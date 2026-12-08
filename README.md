@@ -292,6 +292,10 @@ Available: `text_input`, `textarea`, `number`, `slider`, `integer`,
 `Display + Clone + PartialEq`, including your own enums. `Signal::map` and
 `Signal::zip` derive new values from inputs. See `just example-inputs`.
 
+A button runs code on each press with `pressed(..)`, and counts the presses
+with `clicks()`, a `Signal<u32>`: `text!("Pressed {} times", add.clicks())`.
+See `just example-button`.
+
 What a component shows can be a fixed value or a Signal to follow, and the
 same method takes either: `dapp.table(&orders)` or `dapp.table(&shown)`,
 `dapp.metric("Rows", 42)` or `dapp.metric("Rows", shown.map(|t| t.n_rows()))`.

@@ -1,17 +1,17 @@
 # Buttons
 
-A button, a click handler, and text that reacts to the click.
+A button, the count of its presses, and a callback that adds to the page.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
-  <img alt="Dappr buttons: a &quot;Press me!&quot; button and two lines saying it was pressed" src="screenshot-light.png">
+  <img alt="Dappr buttons: a &quot;Press me!&quot; button, the line &quot;Pressed 2 times&quot;, and the lines &quot;Press number 1&quot; and &quot;Press number 2&quot;" src="screenshot-light.png">
 </picture>
 
 ## What it shows
 
-- `button.pressed(..)` runs your code on each click.
-- A component can be added from inside a handler: each click writes a new line.
-- The button's own Signal fires on every click, so text can follow it.
+- `button.clicks()` counts the presses: a `Signal<u32>`, from 0. Text follows it, through `map`.
+- `button.pressed(..)` runs your code on each click, after the count has gone up.
+- A component can be added from inside a callback: each click writes a new line.
 
 ## The heart of it
 
@@ -19,16 +19,21 @@ From [`src/lib.rs`](src/lib.rs):
 
 ```rust
 let button = dapp.button("Press me!");
-button.pressed(move || {
-    text!("Button pressed"); // a new line on every press
-});
-text!(button.get_signal().map(|pressed| {
-    if *pressed {
-        "Button has been pressed"
-    } else {
-        "Button not pressed yet"
-    }
+
+// How many times it has been pressed: a Signal to follow.
+text!(button.clicks().map(|count| match count {
+    0 => "Not pressed yet".to_string(),
+    1 => "Pressed once".to_string(),
+    n => format!("Pressed {n} times"),
 }));
+
+// A callback runs on every press, after the count has gone up, and can
+// add to the page: a new line each time.
+let clicks = button.clicks();
+button.pressed(move || {
+    let n = clicks.get();
+    text!("Press number {n}");
+});
 ```
 
 ## Run it

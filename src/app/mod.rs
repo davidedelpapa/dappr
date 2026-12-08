@@ -280,11 +280,8 @@ pub fn start<R: MainReturn>(app: impl FnOnce(&Dapp) -> R) {
 /// /// A counter, added to the page or to the container being filled.
 /// fn counter() {
 ///     dapp!(dapp, {
-///         let count = Signal::new(0);
 ///         let add = dapp.button("Add one");
-///         let count_for_button = count.clone();
-///         add.pressed(move || count_for_button.set(count_for_button.get() + 1));
-///         text!("Count: {}", count);
+///         text!("Count: {}", add.clicks());
 ///     });
 /// }
 ///

@@ -66,11 +66,12 @@ listener -- it isn't just hidden.",
     // same container, as a clone of `count` is the same Signal.
     // `board.with(..)` makes the board the current container, so inside
     // it `text!` and `container()` add to the board.
-    let posted = Signal::new(0usize);
+    // The button counts its own presses, which numbers the notifications.
+    let posted = post_button.clicks();
     let (count_for_post, board_for_post) = (count.clone(), board.clone());
     post_button.pressed(move || {
-        let number = posted.get() + 1;
-        posted.set(number);
+        // The count has already gone up for this press.
+        let number = posted.get();
         count_for_post.set(count_for_post.get() + 1);
 
         board_for_post.with(|board| {

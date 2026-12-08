@@ -38,6 +38,9 @@ dapp.text(live!("Score: {}", score));
 This "clone it before the closure" dance comes up all the time. Name the clone
 after where it goes (`score_for_button`) and it stays readable.
 
+(To count a button's presses, you need no Signal of your own: the button has
+one, [`clicks()`](buttons.md#counting-clicks).)
+
 ## Deriving one Signal from another: `map`
 
 `map` makes a new Signal that is always a function of another:

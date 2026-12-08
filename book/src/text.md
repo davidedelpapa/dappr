@@ -56,11 +56,9 @@ one of them changes:
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-let count = Signal::new(0);
-dapp.subheader(live!("Clicked {} times", count));
-
 let plus = dapp.button("Click me");
-plus.pressed(move || count.set(count.get() + 1));
+// clicks() counts the presses: a Signal, see Buttons and events.
+dapp.subheader(live!("Clicked {} times", plus.clicks()));
 # }
 ```
 

@@ -42,7 +42,7 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 | `checkbox(label, start)`, `switch(label, start)` | `bool` |
 | `select(label, &options)`, `radio(label, &options)` | the option |
 | `file_upload(label)` | `Option<UploadedFile>` |
-| `button(label)` | a `Button`: `.pressed(..)`, `.get_signal()`, `.disabled(..)` |
+| `button(label)` | a `Button`: `.pressed(..)`, `.clicks()` (a `Signal<u32>`), `.disabled(..)` |
 
 `Field` methods: `value()`, `get()`, `set(v)`, `with_value(v)`,
 `disabled(..)`, `set_disabled(..)` (a `bool` or a `Signal<bool>`), `control()`; plus `placeholder`, `rows`,

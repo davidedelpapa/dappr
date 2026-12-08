@@ -27,7 +27,7 @@ Content
 
 - Links
 
-- Buttons (outside forms)
+- Buttons (outside forms) -- OK (`button`, with `pressed`, `clicks` and `disabled`; spaced like inputs, with no `<form>` around them)
 
 - Tables -- OK (`dapp.table`, static or from a `Signal<DTable>`)
 

@@ -80,6 +80,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `disabled(..)` and `set_disabled(..)` on fields, and now on buttons, take
   a `bool` or a `Signal<bool>` to follow: `.disabled(agree.map(|ok| !ok))`.
   A plain `bool` works as before. ([#25])
+- `button.clicks()`: a `Signal<u32>` counting the presses, from 0, for text
+  and other components to follow. It goes up before the `pressed` callbacks
+  run, so they see the new count; a disabled button does not count; setting
+  the Signal starts again; clones of a button share it. The book, the docs
+  and the examples use it instead of a counter Signal of their own. ([#31])
 
 #### Data ([#3], [#4])
 
@@ -288,6 +293,13 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   lacks the `Component` methods. A variable, field or argument typed `Dapp`
   that was given one takes `(*container).clone()`, or becomes a `Container`.
   ([#29])
+- **Breaking:** `Button::get_signal()`, a `Signal<bool>` that became `true`
+  on the first press and stayed so, is replaced by `clicks()`. ([#31])
+
+  | Before | After |
+  |---|---|
+  | `button.get_signal()` | `button.clicks().map(\|count\| *count > 0)` |
+
 - `dapp.load_status` shows a failure as an error notice, the box and icon of
   `dapp.error`, instead of a line of red text; a screen reader now announces
   it at once. "Loading…" and the spinner are unchanged. The
@@ -368,6 +380,7 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - The unused `gloo-events` dependency. ([#11])
 - `dapp.input` and `SimpleInput`, the unlabelled text box from before typed
   inputs: `text_input` replaces them (see *Changed*). ([#27])
+- `Button::get_signal`: `clicks()` replaces it (see *Changed*). ([#31])
 - The `push`, `push-macros` and `push-all` recipes from the justfile: they
   pushed version bumps straight to `main`, skipping pull requests and CI, and
   published nothing. Until a release recipe arrives with 0.1.0, a release
