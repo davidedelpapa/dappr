@@ -44,3 +44,4 @@ not obvious. -->
 - [ ] Browser tests: `wasm-pack test --headless --firefox --features all`
 - [ ] The examples build for `wasm32-unknown-unknown`
 - [ ] `mdbook build book`
+- [ ] When the packages or the documentation's setup change: `just release-check`

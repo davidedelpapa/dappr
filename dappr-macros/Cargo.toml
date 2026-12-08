@@ -3,9 +3,16 @@ name = "dappr-macros"
 version = "0.1.0"
 description = "Procedural macros for Dappr: style! and style_file!, which scope and minify CSS at compile time, and the built-in stylesheets"
 edition.workspace = true
+rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/dappr-macros"
+readme = "README.md"
+keywords = ["dappr", "css", "proc-macro"]
+categories = ["wasm", "web-programming"]
+include = ["/src", "/README.md", "/LICENSE"]
 
 [lib]
 proc-macro = true

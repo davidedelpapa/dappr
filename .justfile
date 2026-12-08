@@ -22,6 +22,14 @@ clean:
 book:
     mdbook serve book --open
 
+# Everything a release needs, without publishing (see CONTRIBUTING.md): both
+# crates packaged as crates.io will see them, each built from its package,
+# and the documentation built as docs.rs builds it. Needs a nightly
+# toolchain for the last step. Refuses uncommitted changes.
+release-check:
+    cargo package -p dappr-macros -p dappr
+    RUSTDOCFLAGS="--cfg docsrs -D warnings" cargo +nightly doc --no-deps -p dappr -p dappr-macros --all-features
+
 [working-directory: 'examples/hello_dappr']
 @example-hello:
     trunk serve --release

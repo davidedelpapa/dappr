@@ -38,12 +38,21 @@
 //! script to write: Dappr's baseline style ([Pico CSS](https://picocss.com))
 //! ships inside the crate and is added to the page when the app starts.
 //!
-//! More examples in the [examples](../examples/) directory
+//! # Where to go next
 //!
-//! # Info
-//! For more information and lots of examples, start with:
-//! - [`Dapp`](crate::app::Dapp) struct
-//! - [`text!`](crate::text) macro
+//! - [The Dappr book](https://github.com/davidedelpapa/dappr/blob/main/book/src/introduction.md):
+//!   a guide with an example for every component, from the first app to a
+//!   complete one.
+//! - [Twelve example apps](https://github.com/davidedelpapa/dappr/tree/main/examples),
+//!   each a single file, with screenshots.
+//! - Here: [`Dapp`](crate::app::Dapp), the page and everything it can add,
+//!   and the [`prelude`], which an app imports whole.
+//!
+//! # Cargo features
+//!
+//! `csv`, `json`, `markdown` and `latex` are on by default; `ndarray` and
+//! `sanitizehtml` are off. Items that need a feature say so.
+#![cfg_attr(docsrs, feature(doc_cfg))]
 pub use dappr_macros::*;
 
 /// The main Dappr app, the entry point for all the components: the

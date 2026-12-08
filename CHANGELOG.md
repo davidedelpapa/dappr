@@ -217,6 +217,19 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   example in it as a doc test (and runs those that can run), and checks that
   every link leads to a chapter, a heading or an image; CI also builds it with
   mdBook. ([#26])
+- Ready for crates.io and docs.rs ([#32]):
+  - docs.rs builds the documentation with every feature, and marks each item
+    that needs one;
+  - the oldest supported Rust, 1.85, is declared as `rust-version`; CI builds
+    both crates with it, with the dependency versions that support it;
+  - each package holds only what it needs (`include`), and `dappr-macros` has
+    a README of its own;
+  - the README is written for crates.io, with absolute links, and the
+    contributor's part moves to `CONTRIBUTING.md`: tools, tests, the minimum
+    Rust version and how a release is made;
+  - `just release-check` packages both crates as crates.io will see them,
+    builds each from its package, and builds the documentation as docs.rs
+    does. CI runs the same on every pull request.
 
 ### Changed
 
@@ -388,9 +401,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `Button::get_signal`: `clicks()` replaces it (see *Changed*). ([#31])
 - The `push`, `push-macros` and `push-all` recipes from the justfile: they
   pushed version bumps straight to `main`, skipping pull requests and CI, and
-  published nothing. Until a release recipe arrives with 0.1.0, a release
-  means bumping the versions in a pull request, merging it once CI passes, and
-  publishing from `main`: `dappr-macros` first, then `dappr`. ([#14], [#18])
+  published nothing. A release now bumps the versions in a pull request,
+  merges it once CI passes, and publishes from `main`, `dappr-macros` first;
+  `CONTRIBUTING.md` has the steps. ([#14], [#18], [#32])
 
 [Unreleased]: https://github.com/davidedelpapa/dappr/commits/main
 [rustream]: https://codeberg.org/davidedelpapa/rustream
@@ -422,3 +435,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#29]: https://github.com/davidedelpapa/dappr/pull/29
 [#30]: https://github.com/davidedelpapa/dappr/pull/30
 [#31]: https://github.com/davidedelpapa/dappr/pull/31
+[#32]: https://github.com/davidedelpapa/dappr/pull/32

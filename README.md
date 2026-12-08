@@ -30,35 +30,40 @@ Each comes with screenshots and a walk-through of the code that matters.
 <table>
 <tr>
 <td width="33%" align="center">
-<a href="examples/data/"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/data/screenshot-dark.png"><img alt="An orders explorer: filters in the sidebar, headline figures and the table" src="examples/data/screenshot-light.png" width="280"></picture></a><br>
-<a href="examples/data/">Orders explorer</a>
+<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/data"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/data/screenshot-dark.png"><img alt="An orders explorer: filters in the sidebar, headline figures and the table" src="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/data/screenshot-light.png" width="280"></picture></a><br>
+<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/data">Orders explorer</a>
 </td>
 <td width="33%" align="center">
-<a href="examples/charts/"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/charts/screenshot-dark.png"><img alt="Charts: a line chart with its read-out open, above a stacked bar chart" src="examples/charts/screenshot-light.png" width="280"></picture></a><br>
-<a href="examples/charts/">Charts</a>
+<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/charts"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/charts/screenshot-dark.png"><img alt="Charts: a line chart with its read-out open, above a stacked bar chart" src="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/charts/screenshot-light.png" width="280"></picture></a><br>
+<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/charts">Charts</a>
 </td>
 <td width="33%" align="center">
-<a href="examples/prose/"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/prose/screenshot-dark.png"><img alt="Markdown and LaTeX: a compound-interest report with live equations" src="examples/prose/screenshot-light.png" width="280"></picture></a><br>
-<a href="examples/prose/">Markdown and LaTeX</a>
+<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/prose"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/prose/screenshot-dark.png"><img alt="Markdown and LaTeX: a compound-interest report with live equations" src="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/prose/screenshot-light.png" width="280"></picture></a><br>
+<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/prose">Markdown and LaTeX</a>
 </td>
 </tr>
 </table>
 
-**[Browse all the examples →](examples/README.md)**
+**[Browse all the examples →](https://github.com/davidedelpapa/dappr/tree/main/examples)**
 
 ## The Dappr book
 
 A guide with an example for every component, from the first app to a complete
-one, step by step. It lives in [`book/`](book/src/introduction.md); to read it
-in the browser, with search and a dark theme, install
-[mdBook](https://rust-lang.github.io/mdBook/) and run:
-
-```bash
-just book
-```
+one, step by step: [read it on GitHub](https://github.com/davidedelpapa/dappr/blob/main/book/src/introduction.md).
 
 Every code example in it is compiled, and run where it can be, by
 `cargo test`, and its links are checked, so the book keeps up with the crate.
+
+## Getting started
+
+An app is a Rust library compiled to WebAssembly and served with
+[Trunk](https://trunkrs.dev/). You need the `wasm32-unknown-unknown` target
+(`rustup target add wasm32-unknown-unknown`) and Trunk
+(`cargo install trunk`); then a `Cargo.toml`, an `index.html` of a few lines,
+and the app function above. The book's chapter [Installation and your first
+app](https://github.com/davidedelpapa/dappr/blob/main/book/src/getting-started.md) goes through it, and
+[How a Dappr app works](https://github.com/davidedelpapa/dappr/blob/main/book/src/how-it-works.md) explains what
+happens when the page loads.
 
 ## Text
 
@@ -84,7 +89,7 @@ The kinds are `title`, `subtitle`, `header`, `subheader`, `text` and
 `caption`, plus `markdown`, `latex` and `html` below. A Signal shows its
 current value at once, then each new one. For the methods, `live!` writes a
 `Signal<String>` from a template: `card.text(live!("{} orders", count))`.
-See `just example-text`.
+See the [`text` example](https://github.com/davidedelpapa/dappr/tree/main/examples/text).
 
 ## Data
 
@@ -125,13 +130,13 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
   `dapp.load_status(&data)` shows a spinner while it loads, or an error
   notice if it fails, and `dapp.table(&data)` shows the table once it is
   there. Pass `fetch_table` a `Signal<String>` to fetch again whenever the
-  URL changes. See `just example-loading`.
+  URL changes. See the [`loading` example](https://github.com/davidedelpapa/dappr/tree/main/examples/loading).
 - **Cargo features:** `csv` and `json` are on by default; `ndarray` adds
   `DTable::from_ndarray`. Use `default-features = false` to drop the parsers
   you do not need (they cost nothing in an app that never calls them, but
   they do take time to compile).
 
-See `just example-data`.
+See the [`data` example](https://github.com/davidedelpapa/dappr/tree/main/examples/data).
 
 ## Notices and errors
 
@@ -147,7 +152,7 @@ dapp.warning("No order matches: lower the minimum.")
 The app function can return a `Result`, as above: `?` then works in it, and an
 error is shown on the page in an error notice, below what the app had built,
 instead of leaving the page blank. Data that fails to load later gets the same
-notice from `dapp.load_status`. See `just example-text`.
+notice from `dapp.load_status`. See the [`text` example](https://github.com/davidedelpapa/dappr/tree/main/examples/text).
 
 ## Charts
 
@@ -204,12 +209,12 @@ the offset the times share, or in UTC when they differ; choose with
 `.time_in_utc()` or `.time_offset("+05:30")`. The read-out shows each time as
 written. For anything else, such as
 `03/05/2026`, say how it is written: `.date_format("%m/%d/%Y")`. The last
-section of `just example-charts` reads each of these.
+section of the [`charts` example](https://github.com/davidedelpapa/dappr/tree/main/examples/charts) reads each of these.
 
 For anything these do not cover, use a plotting crate: `dapp.svg(text)` shows
 SVG output (for example from `poloto`), and `dapp.canvas(w, h)` gives you a
-canvas to draw on (for example with `plotters`). See `just example-charts` and
-`just example-chart-crates`.
+canvas to draw on (for example with `plotters`). See the [`charts`](https://github.com/davidedelpapa/dappr/tree/main/examples/charts) and
+[`chart_crates`](https://github.com/davidedelpapa/dappr/tree/main/examples/chart_crates) examples.
 
 ## Adding and removing things while the app runs
 
@@ -236,7 +241,7 @@ You do not manage subscriptions. Rebuilding a region a thousand times leaves
 nothing behind.
 
 A signal lives while something uses it: a handle you hold, a component showing
-it, or a `Subscription` you kept. See `just example-lifecycle`.
+it, or a `Subscription` you kept. See the [`lifecycle` example](https://github.com/davidedelpapa/dappr/tree/main/examples/lifecycle).
 
 ## Markdown and LaTeX
 
@@ -265,7 +270,7 @@ markdown!("Total: **{:.2}**", total);
   they add roughly 300 KB to the wasm of an app that uses them, and nothing to
   one that does not.
 
-See `just example-prose`.
+See the [`prose` example](https://github.com/davidedelpapa/dappr/tree/main/examples/prose).
 
 ## Inputs
 
@@ -295,11 +300,11 @@ Available: `text_input`, `textarea`, `number`, `slider`, `integer`,
 `Display + Clone + PartialEq`, including your own enums. `Signal::map` and
 `Signal::zip` derive new values from inputs, and `computed!` from any number
 of them: list Signals by name, or name an expression as above. See
-`just example-inputs`.
+the [`inputs` example](https://github.com/davidedelpapa/dappr/tree/main/examples/inputs).
 
 A button runs code on each press with `pressed(..)`, and counts the presses
 with `clicks()`, a `Signal<u32>`: `text!("Pressed {} times", add.clicks())`.
-See `just example-button`.
+See the [`button` example](https://github.com/davidedelpapa/dappr/tree/main/examples/button).
 
 What a component shows can be a fixed value or a Signal to follow, and the
 same method takes either: `dapp.table(&orders)` or `dapp.table(&shown)`,
@@ -329,7 +334,7 @@ dapp.expander("Details").text("Hidden until opened.");
 ```
 
 Available: `container`, `section`, `columns`, `columns_weighted`, `card`,
-`card_titled`, `expander`, `expander_open`, `sidebar`. See `just example-layout`.
+`card_titled`, `expander`, `expander_open`, `sidebar`. See the [`layout` example](https://github.com/davidedelpapa/dappr/tree/main/examples/layout).
 
 Any component, a container included, can be shown or hidden by a condition
 with `visible`, and fields and buttons can be disabled by one with
@@ -363,83 +368,19 @@ dapp.style(badge::CSS);
 dapp.button("New").add_class(badge::pill);
 ```
 
-## Dependencies and useful tools
+## How big is an app?
 
-Dappr's workflow employs the following tools:
+`hello_dappr` is about 35 KiB of WebAssembly, gzipped. The largest Cargo
+feature is `sanitizehtml`: its sanitizer is a full HTML parser, so the `html`
+example grows from 24 to 575 KiB gzipped by sanitizing. Turning the feature on
+costs nothing until the app sanitizes, and HTML that is part of your app needs
+no sanitizing: `dapp.html` shows it as it is.
 
-- the `wasm32-unknown-unknown` Rust target (`rustup target add wasm32-unknown-unknown`)
-- [wasm-pack](https://rustwasm.github.io/wasm-pack/) ([repo](https://github.com/rustwasm/wasm-pack)) to build the library and run the browser tests
-- [trunk](https://trunkrs.dev/) ([repo](https://github.com/trunk-rs/trunk)) to run examples and dapps locally
-- [just](https://just.systems/) ([repo](https://github.com/casey/just) to automate builds
-- [mdBook](https://rust-lang.github.io/mdBook/) (`cargo install mdbook`) to read the book
+## Contributing
 
-## Build
-
-Dappr ships wih a .justfile, so you just run `just` as *build* is the default recipe:
-
-```bash
-just
-```
-
-## Run examples
-
-[The examples](examples/README.md) each have a README with screenshots. Using
-`just`, all example recipes start with *example-* and use `trunk` to run.
-List all recipes and select the example you want
-
-```bash
-just --list
-```
-
-For example:
-
-```bash
-just example-hello
-```
-
-## Test
-
-```bash
-just test
-```
-
-This runs the native tests (the book's code examples and links among them)
-and then the browser tests in headless Firefox.
-The browser tests need Firefox, and `geckodriver` to drive it: `wasm-pack`
-uses the `geckodriver` on your `PATH`, or downloads one on the first run.
-Firefox runs headless on its own, so no virtual display is needed.
-
-On Ubuntu, where Firefox usually comes as a snap, a downloaded `geckodriver`
-often cannot start it. Use the `geckodriver` that comes with the snap, passing
-its path to `wasm-pack test` with `--geckodriver <path>`, or install Firefox
-from Mozilla's `.deb` package instead.
-
-To use Chrome instead (`chromedriver` is found or downloaded the same way):
-
-```bash
-wasm-pack test --headless --chrome --features all
-```
-
-CI runs the browser tests in both headless Chrome and headless Firefox.
-
-## Size
-
-```bash
-just sizes
-```
-
-This builds every example the way an app ships (`trunk build --release`) and
-prints the size of its WebAssembly, as built and gzipped. For scale,
-`hello_dappr` is about 35 KiB gzipped. CI does the same on every pull request
-and puts the table, with the change from the base branch, in the run's
-summary.
-
-The largest Cargo feature is `sanitizehtml`. Its sanitizer is a full HTML
-parser, so the `html` example grows from 24 to 575 KiB gzipped by
-sanitizing. Turning the feature on costs nothing until the app sanitizes, and
-HTML that is part of your app needs no sanitizing: `dapp.html` shows it as it
-is.
+How to build, test and measure Dappr, and how a change gets in, is in
+[CONTRIBUTING.md](https://github.com/davidedelpapa/dappr/blob/main/CONTRIBUTING.md).
 
 ## License
 
-Copyright (c) 2024-2026 Davide Del Papa under the terms of the MIT License (see LICENSE file attached).
+Copyright (c) 2024-2026 Davide Del Papa under the terms of the MIT License (see the [LICENSE](https://github.com/davidedelpapa/dappr/blob/main/LICENSE) file).
