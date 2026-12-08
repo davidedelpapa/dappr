@@ -187,14 +187,12 @@ file_group.file_upload("File");
 
 ```rust
 # use dappr::prelude::*;
-# use std::rc::Rc;
 # fn demo(dapp: &Dapp) {
-let results = Rc::new(dapp.container());
-let results_for_button = Rc::clone(&results);
+let results = dapp.container();
 
 dapp.button("Refresh").pressed(move || {
-    results_for_button.clear();                          // empty it…
-    results_for_button.text("Fresh results.");           // …and fill it again
+    results.clear();                    // empty it…
+    results.text("Fresh results.");     // …and fill it again
 });
 # }
 ```

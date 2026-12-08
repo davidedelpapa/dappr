@@ -9,8 +9,8 @@
 //!    `dapp.style(notification::CSS)` adds that CSS to the page.
 //!
 //! 2. **Building components after startup**: new components are created
-//!    from inside a button's click handler, by opening a `dapp!` block in
-//!    the handler (see the comment on `post_button.pressed` for why).
+//!    from inside a button's click handler, in a container the handler
+//!    keeps a handle to (see the comment on `post_button.pressed`).
 //!
 //! 3. **Removing components**: clicking a notification calls `unmount()`
 //!    on it. That takes it off the page *and* ends everything that was
@@ -61,20 +61,15 @@ listener -- it isn't just hidden.",
         let clear_button = dapp.button("Clear all");
         // Notifications go in their own container, so they can be cleared
         // together.
-        let board = Rc::new(dapp.container());
+        let board = dapp.container();
 
-        // NOTE on why this closure opens its own `dapp!` block, instead of
-        // capturing `dapp`:
-        //
-        // `dapp` here is borrowed from the global Dapp for the *duration of
-        // this `dapp!` block only* -- it can't be moved into a `'static`
-        // closure that outlives the block (which this one does: it keeps
-        // creating new notifications every time the button is clicked, long
-        // after this block has finished running). A container, on the other
-        // hand, is a handle you can keep: `board.with(..)` targets it, and
-        // inside it `text!` and `dapp!` add to the board.
+        // The closure below runs on every click, long after this block has
+        // ended, so it keeps handles of its own: a clone of `board` is the
+        // same container, as a clone of `count` is the same Signal.
+        // `board.with(..)` makes the board the current container, so inside
+        // it `text!` and `container()` add to the board.
         let posted = Signal::new(0usize);
-        let (count_for_post, board_for_post) = (count.clone(), Rc::clone(&board));
+        let (count_for_post, board_for_post) = (count.clone(), board.clone());
         post_button.pressed(move || {
             let number = posted.get() + 1;
             posted.set(number);

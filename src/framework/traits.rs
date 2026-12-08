@@ -4,7 +4,28 @@ use crate::communication::IntoSignal;
 use wasm_bindgen::JsCast;
 use web_sys::{Event, HtmlElement};
 
-/// This is the `Component` trait, which is the base for all subsequent components for this library
+/// What every component on the page can do: its element, id, classes and
+/// attributes, events, showing and hiding, text, and removal.
+///
+/// A component is a handle to its element, as a
+/// [`Signal`](crate::communication::signals::Signal) is a handle to its
+/// value: cloning one gives another handle to the same component, not a
+/// copy. Clone it to use it in a callback and keep using it outside.
+/// Dropping a handle leaves the component on the page;
+/// [`unmount`](Component::unmount), through any handle, removes it.
+///
+/// ```no_run
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// let log = dapp.container();
+/// let add = dapp.button("Add a line");
+///
+/// let log_for_button = log.clone(); // the same container
+/// add.pressed(move || {
+///     log_for_button.text("Another line");
+/// });
+/// log.add_class("log"); // still usable here
+/// ```
 pub trait Component {
     /// Returns the inner `web_sys::HtmlElement`
     fn get_element(&self) -> &HtmlElement;

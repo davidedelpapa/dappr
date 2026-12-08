@@ -39,25 +39,21 @@ let shown = region.map(move |r| {
 
 ## Show something only when a box is ticked
 
-An expander is the simplest answer. When the choice must be a checkbox, clear
-and refill a container:
+Give a container the checkbox's Signal with `visible(..)`: it shows while the
+box is ticked.
 
 ```rust
 # use dappr::prelude::*;
-# use std::rc::Rc;
 # fn demo(dapp: &Dapp, orders: DTable) {
 let show_raw = dapp.checkbox("Show the raw data", false).value();
-let raw = Rc::new(dapp.container());
-
-let raw_for_box = Rc::clone(&raw);
-show_raw.subscribe(move |show| {
-    raw_for_box.clear();
-    if *show {
-        raw_for_box.table(&orders);
-    }
-}).detach();
+let raw = dapp.container().visible(show_raw);
+raw.table(&orders);
 # }
 ```
+
+The table is built once and only hidden. To build it only when the box is
+ticked, clear and refill the container instead, as in [Rebuilding a
+section](dynamic.md#rebuilding-a-section-clear-then-fill).
 
 ## Keep state of your own in a Signal
 

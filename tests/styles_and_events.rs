@@ -141,10 +141,10 @@ fn test_event_listener_subscription_drop_and_detach() {
 #[wasm_bindgen_test]
 fn test_pressed_callback_can_use_dapp_and_resubscribe() {
     dapp!(dapp, {
-        let button = Rc::new(dapp.button("Outer"));
+        let button = dapp.button("Outer");
         let inner_hits = Signal::new(0);
 
-        let (button_in, hits) = (Rc::clone(&button), inner_hits.clone());
+        let (button_in, hits) = (button.clone(), inner_hits.clone());
         button.pressed(move || {
             text!("added from a callback");
             let hits = hits.clone();

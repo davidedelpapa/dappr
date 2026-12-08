@@ -71,6 +71,7 @@ impl Sanitize {
 /// let clicks = Signal::new(0usize);
 /// let heading = RawHtml::new(live!("<h1>Clicked <em>{}</em> times</h1>", clicks));
 /// ```
+#[derive(Clone)]
 pub struct RawHtml {
     el: HtmlElement,
 }

@@ -156,6 +156,14 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   may still be added; `unmount()` lets it go. In debug builds, the browser
   console warns about one still off the page after 10 seconds. ([#21])
 
+#### Components are handles ([#29])
+
+- Every component is `Clone`: `Container`, `Field`, `Button`, `Text`,
+  `Table`, `Chart` and the rest. As with a Signal, a clone is another handle
+  to the same component, not a copy, so a callback can keep one without an
+  `Rc`. Dropping a handle leaves the component on the page; `unmount()`
+  through any handle removes it.
+
 #### Project
 
 - A CI workflow that checks formatting, runs the native and browser tests,
@@ -251,6 +259,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 
   A string literal given alone to a text macro is now a template, as in
   `println!`: `text!("{{}}")` shows `{}`.
+- **Breaking:** `container.clone()` gives a `Container`. It used to give the
+  `Dapp` the container dereferences to, which can add the same things but
+  lacks the `Component` methods. A variable, field or argument typed `Dapp`
+  that was given one takes `(*container).clone()`, or becomes a `Container`.
+  ([#29])
 - Columns are laid out with flexbox instead of a grid, so a hidden column
   leaves no gap. They look the same; each column's share of the width is
   now its `--dappr-weight` CSS property, replacing the row's
@@ -359,3 +372,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#26]: https://github.com/davidedelpapa/dappr/pull/26
 [#27]: https://github.com/davidedelpapa/dappr/pull/27
 [#28]: https://github.com/davidedelpapa/dappr/pull/28
+[#29]: https://github.com/davidedelpapa/dappr/pull/29

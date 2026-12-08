@@ -42,7 +42,8 @@ write to the current container. They read their text as `println!` does:
 `card()`, `card_titled(title)`, `expander(label)`, `expander_open(label)`,
 `sidebar()`. On a container: `with(|c| ..)`, `clear()`, `unmount()`.
 On any component, containers included: `visible(..)`, a `bool` or a
-`Signal<bool>`.
+`Signal<bool>`. Every component is `Clone`: a clone is another handle to the
+same component.
 
 ## Data
 

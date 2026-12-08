@@ -8,6 +8,7 @@ use web_sys::HtmlElement;
 /// A line that tells the user about a [`Loadable`]: a spinner and
 /// "Loading..." while it loads, the reason if it failed, and nothing at all
 /// (it is hidden) otherwise.
+#[derive(Clone)]
 pub struct LoadStatus {
     el: HtmlElement,
 }

@@ -22,6 +22,7 @@ use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, HtmlElement};
 /// The text is inserted as markup, so it must come from code you trust (a
 /// plotting crate, your own drawing code) -- never from a user or a file
 /// they uploaded.
+#[derive(Clone)]
 pub struct Svg {
     el: HtmlElement,
     source: Signal<String>,
@@ -66,6 +67,7 @@ thread_local! {
 ///     context.fill_rect(10.0, 10.0, 100.0, 60.0);
 /// });
 /// ```
+#[derive(Clone)]
 pub struct Canvas {
     el: HtmlElement,
     canvas: HtmlCanvasElement,

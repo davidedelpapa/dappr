@@ -76,6 +76,18 @@ pub struct Field<T> {
     signal: Signal<T>,
 }
 
+// By hand, not derived: a derive would ask for `T: Clone`, and another
+// handle to the field needs no copy of its value.
+impl<T> Clone for Field<T> {
+    fn clone(&self) -> Self {
+        Field {
+            el: self.el.clone(),
+            control: self.control.clone(),
+            signal: self.signal.clone(),
+        }
+    }
+}
+
 impl<T: Clone + 'static> Field<T> {
     /// The reactive value of the field. Pass it to `text!`, `map` it, or
     /// `subscribe` to it.

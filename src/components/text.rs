@@ -11,6 +11,7 @@ use web_sys::HtmlElement;
 ///
 /// It shows a fixed text, or follows a Signal: the current value from the
 /// start, and each new one as it comes.
+#[derive(Clone)]
 pub struct Text {
     el: HtmlElement,
 }

@@ -31,6 +31,7 @@ use web_sys::HtmlElement;
 ///     });
 /// }
 /// ```
+#[derive(Clone)]
 pub struct Button {
     el: HtmlElement,
     dsp: Dispatcher,
