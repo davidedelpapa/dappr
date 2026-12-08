@@ -12,6 +12,8 @@ pub mod inputs;
 
 pub mod layout;
 
+pub mod notices;
+
 #[cfg(any(feature = "markdown", feature = "latex"))]
 pub mod prose;
 
@@ -19,26 +21,23 @@ pub mod text;
 
 /// Dapp is the main hub to create data apps in a structured way.
 ///
-/// For a more ergonomic usage, see the following macros:
-/// - [`dapp!`](crate::dapp) macro: Creates an environment for your app.
-/// - [`text!`](crate::text) macro: displays text on the page.
+/// An app is a function marked [`#[dappr::main]`](crate::main): it is
+/// handed the page, a `&Dapp`, and fills it. Text macros such as
+/// [`text!`](crate::text) write to the page too, without naming it.
 ///
 /// # Example
 /// ```no_run
 /// use dappr::prelude::*;
-/// use wasm_bindgen::prelude::*;
 ///
-/// #[wasm_bindgen(main)]
-/// pub fn main() {
-///     dapp!(dapp, {
-///         title!("Hello Dappr!");
-///         subtitle!("Data apps in Rust made easy.");
-///         let input = dapp.text_input("What's your name?");
-///         text!("Hello, {}!", input.value());
-///         let button = dapp.button("Press me!");
-///         button.pressed(move || {
-///             text!("Button pressed");
-///         });
+/// #[dappr::main]
+/// fn app(dapp: &Dapp) {
+///     title!("Hello Dappr!");
+///     subtitle!("Data apps in Rust made easy.");
+///     let input = dapp.text_input("What's your name?");
+///     text!("Hello, {}!", input.value());
+///     let button = dapp.button("Press me!");
+///     button.pressed(move || {
+///         text!("Button pressed");
 ///     });
 /// }
 /// ```
@@ -54,18 +53,18 @@ impl Default for Dapp {
 }
 
 impl Dapp {
-    /// [`Dapp`] main constructor.
+    /// The page, built by hand.
     ///
-    /// To use the Dapp without [`dapp!`](crate::dapp) macro, you need to first build your own Dapp.
-    ///
-    /// # Example
+    /// Most apps never call this: [`#[dappr::main]`](crate::main) hands the
+    /// app function the page. It is for an app that starts itself, from its
+    /// own `#[wasm_bindgen(start)]` function:
     ///
     /// ```no_run
     /// use dappr::prelude::*;
     /// use wasm_bindgen::prelude::*;
     ///
-    /// #[wasm_bindgen(main)]
-    /// fn main() {
+    /// #[wasm_bindgen(start)]
+    /// pub fn run() {
     ///     let dapp = Dapp::new();
     ///     dapp.title("Hello, Dapp!");
     /// }
@@ -103,17 +102,14 @@ impl Dapp {
     ///
     /// ```no_run
     /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
     ///
     /// style!("badge", ".pill { border-radius: 999px; padding: 0 0.5rem; }");
     ///
-    /// #[wasm_bindgen(main)]
-    /// pub fn main() {
-    ///     dapp!(dapp, {
-    ///         dapp.style(badge::CSS);
-    ///         let button = dapp.button("New");
-    ///         button.add_class(badge::pill);
-    ///     });
+    /// #[dappr::main]
+    /// fn app(dapp: &Dapp) {
+    ///     dapp.style(badge::CSS);
+    ///     let button = dapp.button("New");
+    ///     button.add_class(badge::pill);
     /// }
     /// ```
     pub fn style(&self, css: &str) {
@@ -133,19 +129,16 @@ impl Dapp {
     ///
     /// ```no_run
     /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
     ///
-    /// #[wasm_bindgen(main)]
-    /// pub fn main() {
-    ///     dapp!(dapp, {
-    ///         let [left, right] = dapp.columns();
-    ///         left.with(|col| {
-    ///             subheader!("In the left column");
-    ///             col.button("Also in the left column");
-    ///         });
-    ///         right.with(|_| text!("In the right column"));
-    ///         text!("Back in the page, below both columns");
+    /// #[dappr::main]
+    /// fn app(dapp: &Dapp) {
+    ///     let [left, right] = dapp.columns();
+    ///     left.with(|col| {
+    ///         subheader!("In the left column");
+    ///         col.button("Also in the left column");
     ///     });
+    ///     right.with(|_| text!("In the right column"));
+    ///     text!("Back in the page, below both columns");
     /// }
     /// ```
     ///
@@ -192,21 +185,113 @@ pub fn with_current<R>(f: impl FnOnce(&Dapp) -> R) -> R {
     f(&current)
 }
 
-/// The dapp! macro open a context to use the global Dapp for reactive purposes.
+/// What an app function marked [`#[dappr::main]`](crate::main) may return:
+/// nothing, or a `Result<(), E>` whose error implements `Display`.
 ///
-/// Inside a [`Dapp::with`] block it gives the container being filled instead.
+/// An `Err` is shown at the end of the page as an
+/// [error notice](Dapp::error), written with `{:#}`: for an
+/// `anyhow::Error`, that is its whole chain of causes.
+#[diagnostic::on_unimplemented(
+    message = "a `#[dappr::main]` function cannot return `{Self}`",
+    label = "return nothing, or a `Result<(), E>`",
+    note = "the error `E` must implement `Display`: it is shown on the page"
+)]
+pub trait MainReturn {
+    /// Shows the outcome on `dapp`: nothing for `()` or `Ok`, an error
+    /// notice for `Err`.
+    fn show_on(self, dapp: &Dapp);
+}
+
+impl MainReturn for () {
+    fn show_on(self, _dapp: &Dapp) {}
+}
+
+impl<E: std::fmt::Display> MainReturn for Result<(), E> {
+    fn show_on(self, dapp: &Dapp) {
+        if let Err(error) = self {
+            dapp.error(format!("{error:#}"));
+        }
+    }
+}
+
+/// The shapes `#[dappr::main]` turns away, each with its own message.
 ///
-/// # Example
+/// ```compile_fail
+/// # use dappr::prelude::*;
+/// #[dappr::main]
+/// async fn app(dapp: &Dapp) {} // cannot be async
+/// ```
+///
+/// ```compile_fail
+/// # use dappr::prelude::*;
+/// #[dappr::main]
+/// fn app() {} // takes the page
+/// ```
+///
+/// ```compile_fail
+/// # use dappr::prelude::*;
+/// #[dappr::main]
+/// fn app(dapp: Dapp) {} // borrows it
+/// ```
+///
+/// ```compile_fail
+/// # use dappr::prelude::*;
+/// #[dappr::main]
+/// fn app(dapp: &Dapp) -> i32 { 0 } // returns nothing or a Result
+/// ```
+///
+/// ```compile_fail
+/// # use dappr::prelude::*;
+/// struct NotDisplay;
+/// #[dappr::main]
+/// fn app(dapp: &Dapp) -> Result<(), NotDisplay> { Ok(()) } // the error is shown
+/// ```
+///
+/// And the ones it takes:
+///
+/// ```no_run
+/// # use dappr::prelude::*;
+/// #[dappr::main]
+/// fn app(dapp: &Dapp) -> Result<(), Box<dyn std::error::Error>> {
+///     dapp.title("Any name, any error that implements Display");
+///     Ok(())
+/// }
+/// ```
+#[cfg(doctest)]
+pub struct MainShapes;
+
+/// What `#[dappr::main]` runs when the page loads: `app` with the page, then
+/// its outcome shown on the page.
+#[doc(hidden)]
+pub fn start<R: MainReturn>(app: impl FnOnce(&Dapp) -> R) {
+    let dapp = DAPP_INSTANCE.with(|dapp| dapp.borrow().clone());
+    app(&dapp).show_on(&dapp);
+}
+
+/// Names the place where macros such as [`text!`](crate::text) write: the
+/// container being filled by [`Dapp::with`], or else the page.
+///
+/// For code that is not handed the page: a helper function that adds the
+/// same group of components wherever it is called, say.
+///
 /// ```no_run
 /// use dappr::prelude::*;
-/// use wasm_bindgen::prelude::*;
 ///
-/// #[wasm_bindgen(main)]
-/// pub fn main() {
+/// /// A counter, added to the page or to the container being filled.
+/// fn counter() {
 ///     dapp!(dapp, {
-///         let input = dapp.text_input("What's your name?");
-///         text!("Hello, {}!", input.value());
+///         let count = Signal::new(0);
+///         let add = dapp.button("Add one");
+///         let count_for_button = count.clone();
+///         add.pressed(move || count_for_button.set(count_for_button.get() + 1));
+///         text!("Count: {}", count);
 ///     });
+/// }
+///
+/// #[dappr::main]
+/// fn app(dapp: &Dapp) {
+///     counter(); // on the page
+///     dapp.card().with(|_| counter()); // in a card
 /// }
 /// ```
 #[macro_export]

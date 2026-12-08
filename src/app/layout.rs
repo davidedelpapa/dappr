@@ -6,21 +6,18 @@
 //!
 //! ```no_run
 //! use dappr::prelude::*;
-//! use wasm_bindgen::prelude::*;
 //!
-//! #[wasm_bindgen(main)]
-//! pub fn main() {
-//!     dapp!(dapp, {
-//!         let sidebar = dapp.sidebar();
-//!         let name = sidebar.text_input("Your name");
+//! #[dappr::main]
+//! fn app(dapp: &Dapp) {
+//!     let sidebar = dapp.sidebar();
+//!     let name = sidebar.text_input("Your name");
 //!
-//!         let [left, right] = dapp.columns();
-//!         left.subheader("Left");
-//!         right.with(|_| text!("Hello, {}!", name.value()));
+//!     let [left, right] = dapp.columns();
+//!     left.subheader("Left");
+//!     right.with(|_| text!("Hello, {}!", name.value()));
 //!
-//!         let details = dapp.expander("More");
-//!         details.text("Hidden until opened.");
-//!     });
+//!     let details = dapp.expander("More");
+//!     details.text("Hidden until opened.");
 //! }
 //! ```
 use crate::app::Dapp;

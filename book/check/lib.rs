@@ -30,6 +30,7 @@ chapters! {
     Signals: "signals.md",
     Inputs: "inputs.md",
     Buttons: "buttons.md",
+    Notices: "notices.md",
     Layout: "layout.md",
     Data: "data.md",
     Loading: "loading.md",

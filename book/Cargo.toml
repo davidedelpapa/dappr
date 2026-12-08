@@ -14,7 +14,6 @@ path = "check/lib.rs"
 # What the chapters' code uses, beyond Dappr itself.
 [dev-dependencies]
 dappr = { path = "..", features = ["all"] }
-wasm-bindgen.workspace = true
 poloto = "19"
 plotters = { version = "0.3", default-features = false, features = ["line_series"] }
 plotters-canvas = "0.3"

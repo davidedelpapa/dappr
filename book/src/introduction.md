@@ -9,16 +9,15 @@ is no HTML to write, no state to wire by hand, no server: the app compiles to
 WebAssembly and runs entirely in the browser.
 
 ```rust
-# use dappr::prelude::*;
-# use wasm_bindgen::prelude::*;
-#[wasm_bindgen(start)]
-pub fn run() {
-    dapp!(dapp, {
-        title!("Hello Dappr!");
-        let name = dapp.text_input("What's your name?");
-        text!("Hello, {}!", name.value());
-    });
+use dappr::prelude::*;
+
+#[dappr::main]
+fn app(dapp: &Dapp) {
+    title!("Hello Dappr!");
+    let name = dapp.text_input("What's your name?");
+    text!("Hello, {}!", name.value());
 }
+# fn main() {}
 ```
 
 That is a complete app. Type in the box, and the greeting follows.
@@ -32,6 +31,8 @@ That is a complete app. Type in the box, and the greeting follows.
   sorts and sums.
 - **Charts**: line, area, bar, scatter and histogram, plus headline figures.
 - **Text**: Markdown and LaTeX, safe to use with text from anywhere.
+- **Errors on the page**: notices for errors, warnings, notes and successes,
+  and `?` in the app function.
 - **A look out of the box**: [Pico CSS](https://picocss.com) is built in, in
   light and dark.
 
@@ -42,6 +43,6 @@ reference for one part of Dappr. Every code example in this book is compiled,
 and run where it can be, by Dappr's test suite, so it stays in step with the
 crate.
 
-Most examples are *fragments*: they show what goes inside the `dapp!` block
-of an app like the one above. Lines that are the same in every app are hidden;
+Most examples are *fragments*: they show what goes inside the app function of
+an app like the one above, where `dapp` is the page. Lines that are the same in every app are hidden;
 the eye icon at the top right of a code block shows them.

@@ -19,16 +19,13 @@
 //!
 //! ```no_run
 //! use dappr::prelude::*;
-//! use wasm_bindgen::prelude::*;
 //!
-//! #[wasm_bindgen(main)]
-//! pub fn main() {
-//!     dapp!(dapp, {
-//!         let price = dapp.number("Price", 9.5).min(0.0).step(0.5);
-//!         let quantity = dapp.slider("Quantity", 1.0, 20.0, 3.0);
-//!         let total = price.value().zip(&quantity.value()).map(|(p, q)| p * q);
-//!         text!("Total: {}", total);
-//!     });
+//! #[dappr::main]
+//! fn app(dapp: &Dapp) {
+//!     let price = dapp.number("Price", 9.5).min(0.0).step(0.5);
+//!     let quantity = dapp.slider("Quantity", 1.0, 20.0, 3.0);
+//!     let total = price.value().zip(&quantity.value()).map(|(p, q)| p * q);
+//!     text!("Total: {}", total);
 //! }
 //! ```
 use crate::app::Dapp;
@@ -183,11 +180,9 @@ impl Dapp {
     ///
     /// ```no_run
     /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
     ///
-    /// #[wasm_bindgen(main)]
-    /// fn main() {
-    ///     let dapp = Dapp::new();
+    /// #[dappr::main]
+    /// fn app(dapp: &Dapp) {
     ///     let button = dapp.button("Press me!");
     ///     button.pressed(move || {
     ///         text!("Button pressed");

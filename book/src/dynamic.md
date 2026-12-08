@@ -7,7 +7,7 @@ and why you never have to clean up after yourself.
 
 ## Adding from a callback
 
-A callback runs after `dapp!` has finished, so it cannot borrow the block's
+A callback runs after the app function has returned, so it cannot borrow its
 `dapp`, and what it added to the page would land at the very bottom anyway.
 Give it a container, made where its additions should appear:
 

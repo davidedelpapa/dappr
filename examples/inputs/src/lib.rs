@@ -8,7 +8,6 @@
 //! signals up so `map` can use both.
 use dappr::prelude::*;
 use std::fmt;
-use wasm_bindgen::prelude::*;
 
 /// Options of a select or radio can be your own type: it needs `Display`
 /// (what the user sees), `Clone` and `PartialEq`.
@@ -39,74 +38,72 @@ impl fmt::Display for Size {
     }
 }
 
-#[wasm_bindgen(start)]
-pub fn run() {
-    dapp!(dapp, {
-        title!("Pizza order");
-        subtitle!("Typed inputs driving computed values");
+#[dappr::main]
+fn app(dapp: &Dapp) {
+    title!("Pizza order");
+    subtitle!("Typed inputs driving computed values");
 
-        let [form, summary] = dapp.columns_weighted([3, 2]);
+    let [form, summary] = dapp.columns_weighted([3, 2]);
 
-        // ---- The inputs -------------------------------------------------
-        let name = form.text_input("Name").placeholder("Who is it for?");
-        let size = form.radio("Size", &[Size::Small, Size::Medium, Size::Large]);
-        let topping = form.select("Topping", &["Margherita", "Funghi", "Diavola"]);
-        let quantity = form.integer_slider("How many", 1, 10, 2);
-        let extra_cheese = form.checkbox("Extra cheese (+1.50 each)", false);
-        let tip = form.number("Tip", 0.0).min(0.0).step(0.5);
-        let delivery = form.switch("Deliver it (+3.00)", true);
-        let notes = form.textarea("Notes").rows(2);
+    // ---- The inputs -------------------------------------------------
+    let name = form.text_input("Name").placeholder("Who is it for?");
+    let size = form.radio("Size", &[Size::Small, Size::Medium, Size::Large]);
+    let topping = form.select("Topping", &["Margherita", "Funghi", "Diavola"]);
+    let quantity = form.integer_slider("How many", 1, 10, 2);
+    let extra_cheese = form.checkbox("Extra cheese (+1.50 each)", false);
+    let tip = form.number("Tip", 0.0).min(0.0).step(0.5);
+    let delivery = form.switch("Deliver it (+3.00)", true);
+    let notes = form.textarea("Notes").rows(2);
 
-        // ---- Computed values --------------------------------------------
-        // Each pizza: the size's price, plus cheese if ticked.
-        let unit_price = size
+    // ---- Computed values --------------------------------------------
+    // Each pizza: the size's price, plus cheese if ticked.
+    let unit_price = size
+        .value()
+        .zip(&extra_cheese.value())
+        .map(|(size, cheese)| size.price() + if *cheese { 1.5 } else { 0.0 });
+    let subtotal = unit_price
+        .zip(&quantity.value())
+        .map(|(unit, quantity)| unit * *quantity as f64);
+    let total = subtotal
+        .zip(&tip.value())
+        .zip(&delivery.value())
+        .map(|((subtotal, tip), delivery)| subtotal + tip + if *delivery { 3.0 } else { 0.0 });
+
+    // ---- The summary ------------------------------------------------
+    let card = summary.card_titled("Your order");
+    card.with(|card| {
+        let who = name.value().map(|name| {
+            if name.trim().is_empty() {
+                "someone hungry".to_string()
+            } else {
+                name.trim().to_string()
+            }
+        });
+        card.text(live!("For {}", who));
+
+        let what = quantity
             .value()
-            .zip(&extra_cheese.value())
-            .map(|(size, cheese)| size.price() + if *cheese { 1.5 } else { 0.0 });
-        let subtotal = unit_price
-            .zip(&quantity.value())
-            .map(|(unit, quantity)| unit * *quantity as f64);
-        let total = subtotal
-            .zip(&tip.value())
-            .zip(&delivery.value())
-            .map(|((subtotal, tip), delivery)| subtotal + tip + if *delivery { 3.0 } else { 0.0 });
+            .zip(&size.value())
+            .zip(&topping.value())
+            .map(|((quantity, size), topping)| format!("{quantity} x {size} {topping}"));
+        card.text(what);
 
-        // ---- The summary ------------------------------------------------
-        let card = summary.card_titled("Your order");
-        card.with(|card| {
-            let who = name.value().map(|name| {
-                if name.trim().is_empty() {
-                    "someone hungry".to_string()
-                } else {
-                    name.trim().to_string()
-                }
-            });
-            card.text(live!("For {}", who));
+        card.text(live!("Pizzas: {:.2}", subtotal));
+        card.subheader(live!("Total: {:.2}", total));
 
-            let what = quantity
-                .value()
-                .zip(&size.value())
-                .zip(&topping.value())
-                .map(|((quantity, size), topping)| format!("{quantity} x {size} {topping}"));
-            card.text(what);
+        card.text(notes.value());
+    });
 
-            card.text(live!("Pizzas: {:.2}", subtotal));
-            card.subheader(live!("Total: {:.2}", total));
-
-            card.text(notes.value());
-        });
-
-        // Inputs can be driven from code too: the controls follow.
-        let reset = summary.button("Start over");
-        reset.pressed(move || {
-            name.set(String::new());
-            size.set(Size::Small);
-            topping.set("Margherita");
-            quantity.set(2);
-            extra_cheese.set(false);
-            tip.set(0.0);
-            delivery.set(true);
-            notes.set(String::new());
-        });
+    // Inputs can be driven from code too: the controls follow.
+    let reset = summary.button("Start over");
+    reset.pressed(move || {
+        name.set(String::new());
+        size.set(Size::Small);
+        topping.set("Margherita");
+        quantity.set(2);
+        extra_cheese.set(false);
+        tip.set(0.0);
+        delivery.set(true);
+        notes.set(String::new());
     });
 }

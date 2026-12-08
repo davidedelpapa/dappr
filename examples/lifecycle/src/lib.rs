@@ -23,7 +23,6 @@
 //! long as the component is on the page.
 
 use dappr::prelude::*;
-use wasm_bindgen::prelude::*;
 
 // Generates `notification::chip` (the class name) and `notification::CSS`
 // (the CSS below, with `.chip` rewritten to `.notification-chip`).
@@ -43,70 +42,68 @@ border: none;
 "#
 );
 
-#[wasm_bindgen(start)]
-pub fn run() {
-    dapp!(dapp, {
-        dapp.style(notification::CSS);
-        dapp.title("Component lifecycle");
-        dapp.text(
-            "Click \"Post notification\" a few times, then click a notification \
+#[dappr::main]
+fn app(dapp: &Dapp) {
+    dapp.style(notification::CSS);
+    dapp.title("Component lifecycle");
+    dapp.text(
+        "Click \"Post notification\" a few times, then click a notification \
 to dismiss it. Each dismiss really removes the element and its \
 listener -- it isn't just hidden.",
-        );
+    );
 
-        let count = Signal::new(0usize);
-        text!("Active notifications: {}", count);
+    let count = Signal::new(0usize);
+    text!("Active notifications: {}", count);
 
-        let post_button = dapp.button("Post notification");
-        let clear_button = dapp.button("Clear all");
-        // Notifications go in their own container, so they can be cleared
-        // together.
-        let board = dapp.container();
+    let post_button = dapp.button("Post notification");
+    let clear_button = dapp.button("Clear all");
+    // Notifications go in their own container, so they can be cleared
+    // together.
+    let board = dapp.container();
 
-        // The closure below runs on every click, long after this block has
-        // ended, so it keeps handles of its own: a clone of `board` is the
-        // same container, as a clone of `count` is the same Signal.
-        // `board.with(..)` makes the board the current container, so inside
-        // it `text!` and `container()` add to the board.
-        let posted = Signal::new(0usize);
-        let (count_for_post, board_for_post) = (count.clone(), board.clone());
-        post_button.pressed(move || {
-            let number = posted.get() + 1;
-            posted.set(number);
-            count_for_post.set(count_for_post.get() + 1);
+    // The closure below runs on every click, long after this block has
+    // ended, so it keeps handles of its own: a clone of `board` is the
+    // same container, as a clone of `count` is the same Signal.
+    // `board.with(..)` makes the board the current container, so inside
+    // it `text!` and `container()` add to the board.
+    let posted = Signal::new(0usize);
+    let (count_for_post, board_for_post) = (count.clone(), board.clone());
+    post_button.pressed(move || {
+        let number = posted.get() + 1;
+        posted.set(number);
+        count_for_post.set(count_for_post.get() + 1);
 
-            board_for_post.with(|board| {
-                // Each notification is a small container holding a button.
-                let chip = board.container();
-                // A signal derived only for this label: live! fills in
-                // `number` once and follows `count` while the notification
-                // is shown, and the signal is freed with it.
-                // "#4 · 3 active", not "#4 of 3": once one is dismissed, the
-                // numbers no longer count the same thing.
-                let label = live!(
-                    "Notification #{number} \u{b7} {} active \u{2014} click to dismiss",
-                    count_for_post
-                );
-                let button = chip.button("");
-                button.add_class(notification::chip);
-                // The label shows the current text at once, then follows it.
-                button.bind_text(label);
+        board_for_post.with(|board| {
+            // Each notification is a small container holding a button.
+            let chip = board.container();
+            // A signal derived only for this label: live! fills in
+            // `number` once and follows `count` while the notification
+            // is shown, and the signal is freed with it.
+            // "#4 · 3 active", not "#4 of 3": once one is dismissed, the
+            // numbers no longer count the same thing.
+            let label = live!(
+                "Notification #{number} \u{b7} {} active \u{2014} click to dismiss",
+                count_for_post
+            );
+            let button = chip.button("");
+            button.add_class(notification::chip);
+            // The label shows the current text at once, then follows it.
+            button.bind_text(label);
 
-                // Clicking removes the whole notification. `unmount` ends
-                // its listener and its link to `count` as well -- and it is
-                // fine to do that from inside the very click being handled.
-                let count_for_dismiss = count_for_post.clone();
-                button.pressed(move || {
-                    chip.unmount();
-                    count_for_dismiss.set(count_for_dismiss.get().saturating_sub(1));
-                });
+            // Clicking removes the whole notification. `unmount` ends
+            // its listener and its link to `count` as well -- and it is
+            // fine to do that from inside the very click being handled.
+            let count_for_dismiss = count_for_post.clone();
+            button.pressed(move || {
+                chip.unmount();
+                count_for_dismiss.set(count_for_dismiss.get().saturating_sub(1));
             });
         });
+    });
 
-        let count_for_clear = count.clone();
-        clear_button.pressed(move || {
-            board.clear();
-            count_for_clear.set(0);
-        });
+    let count_for_clear = count.clone();
+    clear_button.pressed(move || {
+        board.clear();
+        count_for_clear.set(0);
     });
 }

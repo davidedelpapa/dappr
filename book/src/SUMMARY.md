@@ -13,6 +13,7 @@
 - [Signals: values that change](signals.md)
 - [Inputs](inputs.md)
 - [Buttons and events](buttons.md)
+- [Notices and errors](notices.md)
 - [Layout](layout.md)
 
 # Working with data

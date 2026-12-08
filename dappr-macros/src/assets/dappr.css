@@ -132,6 +132,98 @@
   color: var(--pico-del-color);
 }
 
+/* ---- Notices --------------------------------------------------------------
+   Dapp::error, warning, info and success: a tinted box with a coloured edge
+   and an icon. Colour is never the only sign: each kind has its own icon,
+   and a screen reader hears the kind ("Warning:") before the text. Each
+   accent was checked against the tint it makes on every Pico background, in
+   both themes: at least 4.2:1 for the icon, 7.5:1 for the text. */
+:root {
+  --dappr-notice-error: #c52f2f;
+  --dappr-notice-warning: #a35f00;
+  --dappr-notice-info: #1f6fc9;
+  --dappr-notice-success: #18794e;
+  --dappr-notice-tint: 10%;
+}
+@media only screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --dappr-notice-error: #f07070;
+    --dappr-notice-warning: #e9a23b;
+    --dappr-notice-info: #5ea2ef;
+    --dappr-notice-success: #3fbf86;
+    --dappr-notice-tint: 14%;
+  }
+}
+[data-theme="dark"] {
+  --dappr-notice-error: #f07070;
+  --dappr-notice-warning: #e9a23b;
+  --dappr-notice-info: #5ea2ef;
+  --dappr-notice-success: #3fbf86;
+  --dappr-notice-tint: 14%;
+}
+.dappr-notice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: var(--pico-spacing);
+  padding: calc(var(--pico-spacing) * 0.75) var(--pico-spacing);
+  border-left: 0.25rem solid var(--dappr-notice-accent);
+  border-radius: var(--pico-border-radius);
+  /* A see-through tint, so it works on the page, in a card and in the
+     sidebar alike. */
+  background-color: color-mix(
+    in srgb,
+    var(--dappr-notice-accent) var(--dappr-notice-tint),
+    transparent
+  );
+  color: var(--pico-color);
+  /* Line breaks in the text are kept; a long word or URL in an error
+     message wraps instead of widening the page. */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* The icon: the kind's shape, painted in its colour. As tall as one line of
+   text, so it sits level with the first line. */
+.dappr-notice::before {
+  content: "";
+  flex: none;
+  width: 1.25em;
+  height: calc(var(--pico-line-height) * 1em);
+  background-color: var(--dappr-notice-accent);
+  -webkit-mask: var(--dappr-notice-icon) center / contain no-repeat;
+  mask: var(--dappr-notice-icon) center / contain no-repeat;
+}
+.dappr-notice-error {
+  --dappr-notice-accent: var(--dappr-notice-error);
+  --dappr-notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M15 9l-6 6M9 9l6 6'/%3E%3C/svg%3E");
+}
+.dappr-notice-warning {
+  --dappr-notice-accent: var(--dappr-notice-warning);
+  --dappr-notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 21.5 20h-19z'/%3E%3Cpath d='M12 9.5V14M12 17h.01'/%3E%3C/svg%3E");
+}
+.dappr-notice-info {
+  --dappr-notice-accent: var(--dappr-notice-info);
+  --dappr-notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v5.5M12 7.5h.01'/%3E%3C/svg%3E");
+}
+.dappr-notice-success {
+  --dappr-notice-accent: var(--dappr-notice-success);
+  --dappr-notice-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M8 12.5l2.75 2.75L16 9.5'/%3E%3C/svg%3E");
+}
+/* What a screen reader says before the text. A browser that does not know
+   this form of `content` keeps the plain `content: ""` above. */
+.dappr-notice-error::before {
+  content: "" / "Error: ";
+}
+.dappr-notice-warning::before {
+  content: "" / "Warning: ";
+}
+.dappr-notice-info::before {
+  content: "" / "Note: ";
+}
+.dappr-notice-success::before {
+  content: "" / "Success: ";
+}
+
 /* Pico only spaces buttons inside a <form>. Dappr apps have no form, so a
    button gets the same room below it as an input, wherever it is. */
 .dappr-sidebar > button,

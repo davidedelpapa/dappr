@@ -73,8 +73,11 @@ a dataset with it:
 
 ```rust,ignore
 const ORDERS: &str = include_str!("../orders.csv");
-let orders = DTable::from_csv(ORDERS).unwrap();
+let orders = DTable::from_csv(ORDERS)?;
 ```
+
+In an app function that returns a `Result`, `?` shows a broken file's error on
+the page: see [Notices and errors](notices.md#errors-from-the-app-function).
 
 ### CSV that is not quite standard
 

@@ -32,28 +32,23 @@ fn load_orders() -> Result<DTable, DataError> {
 }
 ```
 
-Keeping the loading in its own function lets it use `?`. In `run`, a failure
-becomes a message on the page instead of a blank screen:
+Keeping the loading in its own function lets it use `?` at each step. The
+app function returns a `Result` too, so a failure there becomes an [error
+notice](notices.md#errors-from-the-app-function) on the page instead of a
+blank screen:
 
 ```rust
 # use dappr::prelude::*;
-# use wasm_bindgen::prelude::*;
 # fn load_orders() -> Result<DTable, DataError> { Ok(DTable::new()) }
-#[wasm_bindgen(start)]
-pub fn run() {
-    dapp!(dapp, {
-        title!("Orders explorer");
-        let orders = match load_orders() {
-            Ok(orders) => orders,
-            Err(error) => {
-                text!("Could not load the orders: {error}");
-                return;
-            }
-        };
-        # let _ = orders;
-        // … the rest of the app
-    });
+#[dappr::main]
+fn app(dapp: &Dapp) -> Result<(), DataError> {
+    title!("Orders explorer");
+    let orders = load_orders()?;
+    # let _ = (dapp, orders);
+    // … the rest of the app
+    Ok(())
 }
+# fn main() {}
 ```
 
 ## Step 2: the inputs, in the sidebar
@@ -161,7 +156,6 @@ dapp.table(&sorted);
 
 ```rust
 use dappr::prelude::*;
-use wasm_bindgen::prelude::*;
 
 const ORDERS_CSV: &str = include_str!("../orders.csv");
 const ALL: &str = "All regions";
@@ -176,76 +170,69 @@ fn load_orders() -> Result<DTable, DataError> {
     Ok(orders)
 }
 
-#[wasm_bindgen(start)]
-pub fn run() {
-    dapp!(dapp, {
-        title!("Orders explorer");
-        let orders = match load_orders() {
-            Ok(orders) => orders,
-            Err(error) => {
-                text!("Could not load the orders: {error}");
-                return;
-            }
-        };
+#[dappr::main]
+fn app(dapp: &Dapp) -> Result<(), DataError> {
+    title!("Orders explorer");
+    let orders = load_orders()?;
 
-        // Inputs
-        let sidebar = dapp.sidebar();
-        sidebar.subheader("Filters");
-        let mut regions = vec![ALL.to_string()];
-        if let Some(column) = orders.column("region") {
-            regions.extend(column.unique().iter().map(|cell| cell.to_string()));
-        }
-        let region = sidebar.select("Region", &regions).value();
-        let search = sidebar.text_input("Product contains").placeholder("e.g. coffee").value();
-        let min_units = sidebar.slider("At least this many units", 1.0, 12.0, 1.0).value();
-        let hide_returned = sidebar.checkbox("Hide returned orders", false).value();
-        sidebar.subheader("Order");
-        let sort_by = sidebar.select("Sort by", &orders.headers()).value();
-        let descending = sidebar.switch("Largest first", false).value();
+    // Inputs
+    let sidebar = dapp.sidebar();
+    sidebar.subheader("Filters");
+    let mut regions = vec![ALL.to_string()];
+    if let Some(column) = orders.column("region") {
+        regions.extend(column.unique().iter().map(|cell| cell.to_string()));
+    }
+    let region = sidebar.select("Region", &regions).value();
+    let search = sidebar.text_input("Product contains").placeholder("e.g. coffee").value();
+    let min_units = sidebar.slider("At least this many units", 1.0, 12.0, 1.0).value();
+    let hide_returned = sidebar.checkbox("Hide returned orders", false).value();
+    sidebar.subheader("Order");
+    let sort_by = sidebar.select("Sort by", &orders.headers()).value();
+    let descending = sidebar.switch("Largest first", false).value();
 
-        // The selection
-        let shown = computed!(region, search, min_units, hide_returned => {
-            let search = search.trim().to_lowercase();
-            orders.filter(|row| {
-                (region == ALL || row.text("region") == Some(region.as_str()))
-                    && row.text("product").is_some_and(|p| p.to_lowercase().contains(&search))
-                    && row.number("units") >= Some(min_units)
-                    && !(hide_returned && row.bool("returned") == Some(true))
-            })
-        });
-
-        // Figures
-        let [orders_col, units_col, revenue_col] = dapp.columns();
-        orders_col.metric("Orders", shown.map(|t| t.n_rows().to_string()));
-        units_col.metric(
-            "Units",
-            shown.map(|t| format_compact(t.column("units").map_or(0.0, DColumn::sum))),
-        );
-        revenue_col.metric(
-            "Revenue",
-            shown.map(|t| format_compact(t.column("revenue").map_or(0.0, DColumn::sum))),
-        );
-
-        // Charts
-        let per_day = shown.map(|t| t.sum_by("date", &["revenue"]).sort_by("date", false));
-        dapp.area_chart(per_day, "date", &["revenue"]).title("Revenue per day").height(240);
-        let [left, right] = dapp.columns();
-        let per_product = shown.map(|t| t.sum_by("product", &["revenue"]).sort_by("revenue", true));
-        left.bar_chart(per_product, "product", &["revenue"])
-            .horizontal()
-            .title("Revenue by product");
-        right.histogram(&shown, "revenue")
-            .title("Order sizes")
-            .x_label("Revenue of the order");
-
-        // Table
-        let sorted = computed!(shown, sort_by, descending => shown.sort_by(&sort_by, descending));
-        dapp.table(&sorted);
+    // The selection
+    let shown = computed!(region, search, min_units, hide_returned => {
+        let search = search.trim().to_lowercase();
+        orders.filter(|row| {
+            (region == ALL || row.text("region") == Some(region.as_str()))
+                && row.text("product").is_some_and(|p| p.to_lowercase().contains(&search))
+                && row.number("units") >= Some(min_units)
+                && !(hide_returned && row.bool("returned") == Some(true))
+        })
     });
+
+    // Figures
+    let [orders_col, units_col, revenue_col] = dapp.columns();
+    orders_col.metric("Orders", shown.map(|t| t.n_rows().to_string()));
+    units_col.metric(
+        "Units",
+        shown.map(|t| format_compact(t.column("units").map_or(0.0, DColumn::sum))),
+    );
+    revenue_col.metric(
+        "Revenue",
+        shown.map(|t| format_compact(t.column("revenue").map_or(0.0, DColumn::sum))),
+    );
+
+    // Charts
+    let per_day = shown.map(|t| t.sum_by("date", &["revenue"]).sort_by("date", false));
+    dapp.area_chart(per_day, "date", &["revenue"]).title("Revenue per day").height(240);
+    let [left, right] = dapp.columns();
+    let per_product = shown.map(|t| t.sum_by("product", &["revenue"]).sort_by("revenue", true));
+    left.bar_chart(per_product, "product", &["revenue"])
+        .horizontal()
+        .title("Revenue by product");
+    right.histogram(&shown, "revenue")
+        .title("Order sizes")
+        .x_label("Revenue of the order");
+
+    // Table
+    let sorted = computed!(shown, sort_by, descending => shown.sort_by(&sort_by, descending));
+    dapp.table(&sorted);
+    Ok(())
 }
 ```
 
-About 80 lines for a filterable dashboard. Things to try next:
+About 75 lines for a filterable dashboard. Things to try next:
 
 - a "Reset filters" button that `set`s each input back (keep the fields, not
   just their values, for that);

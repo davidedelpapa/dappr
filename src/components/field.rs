@@ -60,14 +60,11 @@ fn labelled(label: &str, control: &HtmlElement, control_first: bool) -> (HtmlEle
 /// # Example
 /// ```ignore
 /// use dappr::prelude::*;
-/// use wasm_bindgen::prelude::*;
 ///
-/// #[wasm_bindgen(main)]
-/// pub fn main() {
-///     dapp!(dapp, {
-///         let age = dapp.number("Age", 30.0).min(0.0).max(120.0);
-///         text!("In ten years you will be {}", age.value().map(|a| a + 10.0));
-///     });
+/// #[dappr::main]
+/// fn app(dapp: &Dapp) {
+///     let age = dapp.number("Age", 30.0).min(0.0).max(120.0);
+///     text!("In ten years you will be {}", age.value().map(|a| a + 10.0));
 /// }
 /// ```
 pub struct Field<T> {

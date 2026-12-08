@@ -39,8 +39,9 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 dappr = { git = "https://github.com/davidedelpapa/dappr" }
-wasm-bindgen = "0.2"
 ```
+
+Dappr is the only dependency.
 
 > Until Dappr is published on crates.io, use the git repository (or a `path`
 > to your checkout).
@@ -72,22 +73,22 @@ one.
 
 ```rust
 use dappr::prelude::*;
-use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen(start)]
-pub fn run() {
-    dapp!(dapp, {
-        title!("My first Dapp");
-        subtitle!("Data apps in Rust, made easy.");
+#[dappr::main]
+fn app(dapp: &Dapp) {
+    title!("My first Dapp");
+    subtitle!("Data apps in Rust, made easy.");
 
-        let name = dapp.text_input("Your name");
-        text!("Hello, {}!", name.value());
-    });
+    let name = dapp.text_input("Your name");
+    text!("Hello, {}!", name.value());
 }
+# fn main() {}
 ```
 
-`#[wasm_bindgen(start)]` marks the function the browser runs when the page
-loads.
+`#[dappr::main]` makes the function the app: the browser runs it when the
+page loads, and hands it the page, `dapp`. Name it as you like. It can also
+return a `Result`, so that `?` works in it and an error shows on the page:
+see [Notices and errors](notices.md#errors-from-the-app-function).
 
 ### Run it
 

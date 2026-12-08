@@ -11,7 +11,6 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 dappr = { path = "../../" }
-wasm-bindgen.workspace = true
 poloto = "19"
 plotters = { version = "0.3", default-features = false, features = ["line_series"] }
 plotters-canvas = "0.3"

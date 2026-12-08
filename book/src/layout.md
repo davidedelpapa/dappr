@@ -140,7 +140,9 @@ let name = dapp.card().with(|card| card.text_input("Name"));
 # }
 ```
 
-Inside a `with` block, `dapp!` also gives the container being filled.
+Inside a `with` block, the text macros write to the container being filled,
+and `dapp!(dapp, { .. })` names it, for a helper function that is not handed
+it.
 
 ## Showing and hiding
 

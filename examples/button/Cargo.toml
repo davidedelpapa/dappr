@@ -11,5 +11,4 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 dappr = { path = "../../" }
-wasm-bindgen.workspace = true
 

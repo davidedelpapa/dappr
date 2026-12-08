@@ -66,8 +66,8 @@ instance. The last call wins.
 
 ## Adding to the page from a button
 
-A callback runs *after* the `dapp!` block has finished, so it cannot borrow
-that block's `dapp`. Keep a container instead, and fill it from the callback:
+A callback runs *after* the app function has returned, so it cannot borrow
+its `dapp`. Keep a container instead, and fill it from the callback:
 
 ```rust
 # use dappr::prelude::*;
