@@ -71,6 +71,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   type).
 - `Signal::map` and `Signal::zip` derive values from inputs; `computed!`
   derives one from any number of signals.
+- `computed!` also takes `name = expression` in its list, for a Signal that
+  is not in a variable of its own, such as a field's `.value()`, mixed freely
+  with plain names: `computed!(price, units = quantity.value() => ..)`. The
+  expression runs once; a plain name is not moved. The README and the
+  `inputs` example use it in place of nested `zip`s. ([#31])
 - One trait, `IntoSignal<T>`, for every argument that can follow a Signal:
   each takes a fixed value or a Signal, by value or by reference. Numbers,
   booleans and characters, and Signals of them, can be shown as text (a

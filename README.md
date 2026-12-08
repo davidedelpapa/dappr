@@ -278,10 +278,13 @@ let quantity = dapp.integer_slider("Quantity", 1, 20, 3);     // i64
 let gift = dapp.checkbox("Gift wrap (+2)", false);            // bool
 let unit = dapp.select("Currency", &["EUR", "USD"]);          // &str
 
-let total = price.value()
-    .zip(&quantity.value())
-    .zip(&gift.value())
-    .map(|((p, q), gift)| p * *q as f64 + if *gift { 2.0 } else { 0.0 });
+// Recomputed whenever one of them changes; each name is the current value.
+let total = computed!(
+    p = price.value(),
+    q = quantity.value(),
+    wrap = gift.value()
+    => p * q as f64 + if wrap { 2.0 } else { 0.0 }
+);
 text!("Total: {:.2} {}", total, unit.value());
 ```
 
@@ -290,7 +293,9 @@ Available: `text_input`, `textarea`, `number`, `slider`, `integer`,
 `slider` give an `f64`; `integer` and `integer_slider` give an `i64`, step by
 1 and show no decimals. Options of `select` and `radio` can be any type that is
 `Display + Clone + PartialEq`, including your own enums. `Signal::map` and
-`Signal::zip` derive new values from inputs. See `just example-inputs`.
+`Signal::zip` derive new values from inputs, and `computed!` from any number
+of them: list Signals by name, or name an expression as above. See
+`just example-inputs`.
 
 A button runs code on each press with `pressed(..)`, and counts the presses
 with `clicks()`, a `Signal<u32>`: `text!("Pressed {} times", add.clicks())`.

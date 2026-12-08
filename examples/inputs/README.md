@@ -11,7 +11,7 @@ Typed inputs driving computed values: every control hands you a Signal of the ri
 
 - Every kind of input: text, textarea, number, a whole-number slider, checkbox, switch, select and radio.
 - Inputs are typed: a slider gives an `f64`, `integer_slider` an `i64`, a checkbox a `bool`, and a radio over your own enum gives that enum.
-- `Signal::zip` and `map` compute the prices; the summary card updates as you change anything.
+- `Signal::zip` and `map` compute the prices from two Signals at a time, and `computed!` from three, naming each `.value()`; the summary card updates as you change anything.
 - Inputs can be driven from code too: "Start over" sets every one back, and the controls follow.
 
 ## The heart of it
@@ -23,6 +23,8 @@ let size = form.radio("Size", &[Size::Small, Size::Medium, Size::Large]);
 let topping = form.select("Topping", &["Margherita", "Funghi", "Diavola"]);
 let quantity = form.integer_slider("How many", 1, 10, 2);
 let extra_cheese = form.checkbox("Extra cheese (+1.50 each)", false);
+let tip = form.number("Tip", 0.0).min(0.0).step(0.5);
+let delivery = form.switch("Deliver it (+3.00)", true);
 
 // Each pizza: the size's price, plus cheese if ticked.
 let unit_price = size
@@ -32,6 +34,16 @@ let unit_price = size
 let subtotal = unit_price
     .zip(&quantity.value())
     .map(|(unit, quantity)| unit * *quantity as f64);
+
+// More than two at once: computed! lists the Signals, a variable by
+// name or an expression with a name, and each name in the body is the
+// current value. The fields stay ours, for the "Start over" button.
+let total = computed!(
+    subtotal,
+    tip = tip.value(),
+    delivery = delivery.value()
+    => subtotal + tip + if delivery { 3.0 } else { 0.0 }
+);
 ```
 
 ## Run it

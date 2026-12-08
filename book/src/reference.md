@@ -39,8 +39,10 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 | `text_input(label)`, `textarea(label)` | `String` |
 | `number(label, start)` | `f64` |
 | `slider(label, min, max, start)` | `f64` |
+| `integer(label, start)` | `i64` |
+| `integer_slider(label, min, max, start)` | `i64` |
 | `checkbox(label, start)`, `switch(label, start)` | `bool` |
-| `select(label, &options)`, `radio(label, &options)` | the option |
+| `select(label, &options)`, `radio(label, &options)` | the option (`&str` for string options) |
 | `file_upload(label)` | `Option<UploadedFile>` |
 | `button(label)` | a `Button`: `.pressed(..)`, `.clicks()` (a `Signal<u32>`), `.disabled(..)` |
 
@@ -88,7 +90,8 @@ Rows: `number`, `text`, `bool`, `get`, `cells`.
 
 `Signal::new`, `get`, `set`, `map`, `zip`, `subscribe` (→ `Subscription`:
 keep it or `.detach()`), `update_after_delay`, `subscriber_count`,
-`computed!(a, b => expr)`, `live!("template", a, b)`.
+`computed!(a, b => expr)` (or `computed!(a, n = field.value() => expr)`),
+`live!("template", a, b)`.
 Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`.
 
 ## Other

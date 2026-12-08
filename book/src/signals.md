@@ -113,6 +113,33 @@ dapp.table(&shown);
 # }
 ```
 
+### Naming a Signal in the list
+
+A Signal that is not in a variable of its own, such as an input's `.value()`
+or a `map`, can be named in the list: `name = expression`. The expression runs
+once, to get the Signal; in the body, `name` is its current value. Plain names
+and named expressions mix:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let price = dapp.number("Price", 9.5).value();
+let quantity = dapp.integer("Quantity", 3);       // the field itself
+let discount = dapp.slider("Discount (%)", 0.0, 50.0, 0.0);
+
+let total = computed!(
+    price,
+    units = quantity.value(),
+    off = discount.value().map(|percent| percent / 100.0)
+    => price * units as f64 * (1.0 - off)
+);
+dapp.text(live!("Total: {:.2}", total));
+
+// The field is still here, for a button to reset it.
+dapp.button("Just one").pressed(move || quantity.set(1));
+# }
+```
+
 ## Text from a template: `live!`
 
 `live!` writes a `Signal<String>` from a template, as `format!` writes a
