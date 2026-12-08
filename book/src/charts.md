@@ -15,7 +15,7 @@ dapp.line_chart(&sales, "month", &["north", "south"])
 # }
 ```
 
-![Line, stacked bar, area, bar, scatter and histogram charts](images/charts.png)
+![Line, stacked bar, area, bar, scatter and histogram charts, and dates on a time axis](images/charts.png)
 
 ## Which chart
 
