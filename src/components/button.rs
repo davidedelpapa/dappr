@@ -5,57 +5,58 @@ use crate::framework::dom;
 use crate::framework::traits::Component;
 use web_sys::HtmlElement;
 
-/// The `Button` component creates a responsive Button
+/// A button to press: run code on each press, or follow how many times it
+/// has been pressed.
 ///
-/// A button can be used in two ways: with a callback to execute when pressed,
-/// and in addition to get a signal that can be used to trigger other components.
-///
-/// The Signal wraps a bool that is set to true when the button is pressed.
+/// - [`pressed`](Button::pressed) runs a callback on every press.
+/// - [`clicks`](Button::clicks) is a `Signal<u32>` counting the presses, for
+///   text and other components to follow.
 ///
 /// # Example
-/// ```ignore
+/// ```no_run
 /// use dappr::prelude::*;
 ///
 /// #[dappr::main]
 /// fn app(dapp: &Dapp) {
-///     title!("Dappr buttons");
-///     let button = dapp.button("Press me!");
-///     button.pressed(move || {
-///         text!("Button pressed"); // a new line on every press
+///     let add = dapp.button("Add one");
+///     text!("Pressed {} times", add.clicks());
+///
+///     // A callback runs on every press, and can add to the page.
+///     add.pressed(|| {
+///         text!("Pressed!"); // a new line each time
 ///     });
-///     text!(button.get_signal().map(|pressed| {
-///         if *pressed { "Button has been pressed" } else { "Button not pressed yet" }
-///     }));
 /// }
 /// ```
+///
+/// A clone is another handle to the same button: it shares the callbacks
+/// and the count.
 #[derive(Clone)]
 pub struct Button {
     el: HtmlElement,
     dsp: Dispatcher,
-    signal: Signal<bool>,
+    clicks: Signal<u32>,
 }
 impl Button {
-    /// Button constructor
+    /// A button showing `label`. [`Dapp::button`](crate::app::Dapp::button)
+    /// makes one and adds it to the page.
     pub fn new(label: &str) -> Self {
-        let dispatcher = Dispatcher::new();
-        let signal = Signal::new(false);
-        let button_element = dom::create_element("button");
-        button_element.set_text_content(Some(label));
-
+        let el = dom::create_element("button");
+        el.set_text_content(Some(label));
         let button = Button {
-            el: button_element,
-            dsp: dispatcher,
-            signal,
+            el,
+            dsp: Dispatcher::new(),
+            clicks: Signal::new(0),
         };
 
-        let dispatcher_clone = button.dsp.clone();
-        let signal_clone = button.signal.clone();
-        // The listener lasts while the button is on the page.
-        crate::framework::dom::bind(
+        let dispatcher = button.dsp.clone();
+        let clicks = button.clicks.clone();
+        // The listener lasts while the button is on the page. The count goes
+        // up first, so the callbacks see the new one.
+        dom::bind(
             &button.el,
             button.add_event_listener("click", move |_event| {
-                dispatcher_clone.dispatch();
-                signal_clone.set(true);
+                clicks.set(clicks.get().saturating_add(1));
+                dispatcher.dispatch();
             }),
         );
 
@@ -88,17 +89,40 @@ impl Button {
         });
     }
 
-    /// Button pressed callback.
+    /// Runs `callback` on every press.
     ///
-    /// The callback stays subscribed for the button's whole lifetime, and is
-    /// freed with the button once it has been removed from the page. It may
-    /// freely create components or call `pressed` again on the same button.
+    /// Call it more than once and every callback runs, in the order they
+    /// were added. A callback may do anything: change Signals, add or remove
+    /// components, even call `pressed` again. It stays for the button's
+    /// whole life, and is freed with the button once it has been removed
+    /// from the page.
     pub fn pressed(&self, callback: impl Fn() + 'static) {
         self.dsp.subscribe(callback).detach();
     }
-    /// Get the signal when the button is pressed
-    pub fn get_signal(&self) -> Signal<bool> {
-        self.signal.clone()
+
+    /// How many times the button has been pressed, from 0: a Signal to
+    /// follow.
+    ///
+    /// The count goes up before the [`pressed`](Button::pressed) callbacks
+    /// run, so they see the new one. A disabled button cannot be pressed, so
+    /// it does not count. Set the Signal to start again: `clicks().set(0)`.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let add = dapp.button("Add one");
+    /// dapp.text(live!("Pressed {} times", add.clicks()));
+    ///
+    /// // Whether it has been pressed at all:
+    /// let started = add.clicks().map(|count| *count > 0);
+    /// dapp.info("Off you go!").visible(started);
+    ///
+    /// // Back to 0 from another button:
+    /// let presses = add.clicks();
+    /// dapp.button("Reset").pressed(move || presses.set(0));
+    /// ```
+    pub fn clicks(&self) -> Signal<u32> {
+        self.clicks.clone()
     }
 }
 

@@ -21,6 +21,27 @@ use crate::communication::signals::Signal;
 /// dapp.text(live!("Total: {}", total));
 /// ```
 ///
+/// A Signal that is not in a variable of its own, such as an input's
+/// `.value()` or a `map`, takes a name in the list: `name = expression`.
+/// The expression is run once, for the Signal; in the body, `name` is the
+/// Signal's current value. Plain names and named expressions mix freely:
+///
+/// ```no_run
+/// use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// let price = dapp.number("Price", 10.0).value();
+/// let quantity = dapp.integer("Quantity", 2);
+/// let discount = dapp.slider("Discount (%)", 0.0, 50.0, 0.0);
+///
+/// let total = computed!(
+///     price,
+///     units = quantity.value(),
+///     off = discount.value().map(|percent| percent / 100.0)
+///     => price * units as f64 * (1.0 - off)
+/// );
+/// # let _ = total;
+/// ```
+///
 /// It does the same job as chaining [`Signal::zip`](crate::prelude::Signal::zip)
 /// and [`Signal::map`](crate::prelude::Signal::map), without the nested
 /// tuples. Like them, the result listens to its sources only while it is in
@@ -28,6 +49,7 @@ use crate::communication::signals::Signal;
 /// moved into it.
 #[macro_export]
 macro_rules! computed {
+    // Only names: the Signals are variables already.
     ($($signal:ident),+ $(,)? => $body:expr) => {{
         let compute = {
             $(let $signal = $signal.clone();)+
@@ -49,6 +71,39 @@ macro_rules! computed {
         })+
         output
     }};
+
+    // Some `name = expression`: gather the list one item at a time, then
+    // give each expression its name and go on as above. A plain name is
+    // not bound again, so the variable is not moved.
+    (@items [$($done:tt)*] => $body:expr) => {
+        $crate::computed!(@bind [$($done)*] $body)
+    };
+    (@items [$($done:tt)*] $name:ident = $source:expr, $($rest:tt)*) => {
+        $crate::computed!(@items [$($done)* ($name = $source)] $($rest)*)
+    };
+    (@items [$($done:tt)*] $name:ident = $source:expr => $body:expr) => {
+        $crate::computed!(@bind [$($done)* ($name = $source)] $body)
+    };
+    (@items [$($done:tt)*] $name:ident, $($rest:tt)*) => {
+        $crate::computed!(@items [$($done)* ($name)] $($rest)*)
+    };
+    (@items [$($done:tt)*] $name:ident => $body:expr) => {
+        $crate::computed!(@bind [$($done)* ($name)] $body)
+    };
+    (@items [$($done:tt)*] $($rest:tt)*) => {
+        ::std::compile_error!(
+            "computed! lists Signals by name, or as `name = expression`, then `=>` and the \
+             value: `computed!(price, units = quantity.value() => price * units as f64)`"
+        )
+    };
+    (@bind [$(($signal:ident $(= $source:expr)?))+] $body:expr) => {{
+        $($(let $signal = $source;)?)+
+        $crate::computed!($($signal),+ => $body)
+    }};
+
+    ($($items:tt)+) => {
+        $crate::computed!(@items [] $($items)+)
+    };
 }
 
 /// A `Signal<String>` written from a template, kept up to date: `format!`
@@ -242,5 +297,55 @@ mod tests {
             let _product = computed!(a, b => a * b);
         }
         assert_eq!((a.subscriber_count(), b.subscriber_count()), (0, 0));
+    }
+
+    /// Plain names and `name = expression` mix, in any order, with or
+    /// without a trailing comma.
+    #[test]
+    fn computed_names_expressions_in_its_list() {
+        let price = Signal::new(10.0);
+        let quantity = Signal::new(2i64);
+        let percent = Signal::new(0.0);
+
+        let total = computed!(
+            price,
+            units = quantity.clone(),
+            off = percent.map(|p| p / 100.0)
+            => price * units as f64 * (1.0 - off)
+        );
+        assert_eq!(total.get(), 20.0);
+        quantity.set(3);
+        assert_eq!(total.get(), 30.0);
+        percent.set(50.0);
+        assert_eq!(total.get(), 15.0);
+        price.set(2.0);
+        assert_eq!(total.get(), 3.0);
+
+        // Named first, a reference, a trailing comma.
+        let first = computed!(n = &quantity, price, => n as f64 + price);
+        assert_eq!(first.get(), 5.0);
+        // Only named expressions.
+        let doubled = computed!(twice = quantity.map(|q| q * 2) => twice + 1);
+        assert_eq!(doubled.get(), 7);
+        quantity.set(5);
+        assert_eq!((first.get(), doubled.get()), (7.0, 11));
+
+        // A plain name is not moved: still usable here.
+        price.set(1.0);
+        assert_eq!(total.get(), 2.5); // 1.0 * 5 * (1 - 0.5)
+    }
+
+    /// A Signal made by a named expression lives as long as the result,
+    /// and is freed with it.
+    #[test]
+    fn computed_keeps_a_named_expression_while_in_use() {
+        let source = Signal::new(1);
+        let result = computed!(half = source.map(|n| n * 10) => half + 1);
+        // The `map` is held by `result` alone, and still follows `source`.
+        source.set(2);
+        assert_eq!(result.get(), 21);
+        assert_eq!(source.subscriber_count(), 1);
+        drop(result);
+        assert_eq!(source.subscriber_count(), 0);
     }
 }

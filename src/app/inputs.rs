@@ -174,9 +174,8 @@ impl Dapp {
 
 /// Buttons
 impl Dapp {
-    /// Returns a button
-    ///
-    /// # Example
+    /// Adds a button showing `label`. [`pressed`](Button::pressed) runs a
+    /// callback on each press; [`clicks`](Button::clicks) counts them.
     ///
     /// ```no_run
     /// use dappr::prelude::*;
@@ -184,8 +183,9 @@ impl Dapp {
     /// #[dappr::main]
     /// fn app(dapp: &Dapp) {
     ///     let button = dapp.button("Press me!");
-    ///     button.pressed(move || {
-    ///         text!("Button pressed");
+    ///     text!("Pressed {} times", button.clicks());
+    ///     button.pressed(|| {
+    ///         text!("Button pressed"); // a new line on every press
     ///     });
     /// }
     /// ```

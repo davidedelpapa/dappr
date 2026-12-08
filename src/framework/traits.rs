@@ -154,9 +154,9 @@ pub trait Component {
     /// ```no_run
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
-    /// let clicks = Signal::new(0);
     /// let button = dapp.button("Count");
-    /// button.bind_text(live!("Clicked {} times", clicks));
+    /// // A button's label is its text: here, how many times it was pressed.
+    /// button.bind_text(live!("Clicked {} times", button.clicks()));
     /// ```
     fn bind_text(&self, text: impl IntoSignal<String>) {
         let target = self.get_element().clone();

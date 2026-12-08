@@ -52,7 +52,11 @@ impl Dapp {
     }
 
     /// A line that reports on data being loaded: a spinner while it loads,
-    /// the reason if it failed, nothing once it is there.
+    /// an error notice with the reason if it failed, nothing once it is
+    /// there.
+    ///
+    /// The failure looks like [`error`](Dapp::error)'s notice, and a screen
+    /// reader announces it at once.
     ///
     /// ```no_run
     /// # use dappr::prelude::*;

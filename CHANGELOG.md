@@ -71,6 +71,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   type).
 - `Signal::map` and `Signal::zip` derive values from inputs; `computed!`
   derives one from any number of signals.
+- `computed!` also takes `name = expression` in its list, for a Signal that
+  is not in a variable of its own, such as a field's `.value()`, mixed freely
+  with plain names: `computed!(price, units = quantity.value() => ..)`. The
+  expression runs once; a plain name is not moved. The README and the
+  `inputs` example use it in place of nested `zip`s. ([#31])
 - One trait, `IntoSignal<T>`, for every argument that can follow a Signal:
   each takes a fixed value or a Signal, by value or by reference. Numbers,
   booleans and characters, and Signals of them, can be shown as text (a
@@ -80,6 +85,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `disabled(..)` and `set_disabled(..)` on fields, and now on buttons, take
   a `bool` or a `Signal<bool>` to follow: `.disabled(agree.map(|ok| !ok))`.
   A plain `bool` works as before. ([#25])
+- `button.clicks()`: a `Signal<u32>` counting the presses, from 0, for text
+  and other components to follow. It goes up before the `pressed` callbacks
+  run, so they see the new count; a disabled button does not count; setting
+  the Signal starts again; clones of a button share it. The book, the docs
+  and the examples use it instead of a counter Signal of their own. ([#31])
 
 #### Data ([#3], [#4])
 
@@ -99,7 +109,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   URL signal changes and never let a slow old response overwrite a newer one;
   `dapp.file_upload`, whose file stays in the browser; `parse_table`, which
   picks JSON, TSV or CSV from the file name or type; and `dapp.load_status`,
-  a spinner while loading and the reason on failure.
+  a spinner while loading and an error notice with the reason on failure
+  ([#31]).
 
 #### Charts ([#5], [#6], [#7])
 
@@ -287,6 +298,18 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   lacks the `Component` methods. A variable, field or argument typed `Dapp`
   that was given one takes `(*container).clone()`, or becomes a `Container`.
   ([#29])
+- **Breaking:** `Button::get_signal()`, a `Signal<bool>` that became `true`
+  on the first press and stayed so, is replaced by `clicks()`. ([#31])
+
+  | Before | After |
+  |---|---|
+  | `button.get_signal()` | `button.clicks().map(\|count\| *count > 0)` |
+
+- `dapp.load_status` shows a failure as an error notice, the box and icon of
+  `dapp.error`, instead of a line of red text; a screen reader now announces
+  it at once. "Loading…" and the spinner are unchanged. The
+  `dappr-load-failed` CSS class is gone: style `.dappr-load-status.dappr-notice`
+  instead. ([#31])
 - Columns are laid out with flexbox instead of a grid, so a hidden column
   leaves no gap. They look the same; each column's share of the width is
   now its `--dappr-weight` CSS property, replacing the row's
@@ -362,6 +385,7 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - The unused `gloo-events` dependency. ([#11])
 - `dapp.input` and `SimpleInput`, the unlabelled text box from before typed
   inputs: `text_input` replaces them (see *Changed*). ([#27])
+- `Button::get_signal`: `clicks()` replaces it (see *Changed*). ([#31])
 - The `push`, `push-macros` and `push-all` recipes from the justfile: they
   pushed version bumps straight to `main`, skipping pull requests and CI, and
   published nothing. Until a release recipe arrives with 0.1.0, a release
@@ -397,3 +421,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#28]: https://github.com/davidedelpapa/dappr/pull/28
 [#29]: https://github.com/davidedelpapa/dappr/pull/29
 [#30]: https://github.com/davidedelpapa/dappr/pull/30
+[#31]: https://github.com/davidedelpapa/dappr/pull/31

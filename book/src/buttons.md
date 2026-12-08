@@ -2,22 +2,56 @@
 
 ## Buttons
 
+A button does two things: it runs your code when it is pressed, and it counts
+the presses.
+
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-let clicks = Signal::new(0);
-
 let button = dapp.button("Click me");
-let clicks_for_button = clicks.clone();
-button.pressed(move || clicks_for_button.set(clicks_for_button.get() + 1));
+dapp.text(live!("Clicked {} times", button.clicks()));
 
-dapp.text(live!("Clicked {} times", clicks));
+button.pressed(|| {
+    // runs on every click
+});
 # }
 ```
 
-`pressed` can be called more than once; every callback runs on each click. A
-callback may do anything: change Signals, add or remove components, even call
-`pressed` again.
+### Counting: `clicks`
+
+`clicks()` is a `Signal<u32>`: 0 to start with, one more on each press. Follow
+it like any other Signal, or `map` it to what you need:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let start = dapp.button("Start");
+
+// Whether it has been pressed at all.
+let started = start.clicks().map(|count| *count > 0);
+dapp.text(started.map(|s| if *s { "Running" } else { "Waiting" }));
+
+// On or off, changing on each press.
+let light = dapp.button("Light");
+let on = light.clicks().map(|count| count % 2 == 1);
+dapp.text(on.map(|on| if *on { "The light is on" } else { "The light is off" }));
+# }
+```
+
+A disabled button cannot be pressed, so it does not count. The Signal is the
+button's own, so setting it starts the count again, from a callback for
+instance:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let add = dapp.button("Add one");
+dapp.text(live!("Total: {}", add.clicks()));
+
+let total = add.clicks();
+dapp.button("Reset").pressed(move || total.set(0));
+# }
+```
 
 A button's label is its text, so it can follow a Signal too: `bind_text`
 gives any component text, fixed or following a Signal.
@@ -25,29 +59,34 @@ gives any component text, fixed or following a Signal.
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-let clicks = Signal::new(0);
-
 let button = dapp.button("");
-button.bind_text(live!("Clicked {} times", clicks));    // shown at once
-let clicks_for_button = clicks.clone();
-button.pressed(move || clicks_for_button.set(clicks_for_button.get() + 1));
+button.bind_text(live!("Clicked {} times", button.clicks()));    // shown at once
 # }
 ```
 
-A button also has a `Signal<bool>` that becomes `true` the first time it is
-pressed:
+### Running code: `pressed`
+
+`pressed` can be called more than once; every callback runs on each click, in
+the order they were added. A callback may do anything: change Signals, add or
+remove components, even call `pressed` again.
+
+The count goes up *before* the callbacks run, so a callback that reads it gets
+the new one:
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-let start = dapp.button("Start");
-let started = start.get_signal().map(|s| if *s { "Running" } else { "Waiting" });
-dapp.text(live!("Status: {}", started));
+let send = dapp.button("Send");
+let sent = send.clicks();
+send.pressed(move || {
+    if sent.get() == 3 {
+        // the third press
+    }
+});
 # }
 ```
 
-It never goes back to `false`. To count presses, or to toggle, keep your own
-Signal as in the first example.
+### Turning it off: `disabled`
 
 `disabled` greys a button out; a disabled button cannot be pressed. Give it a
 `bool`, or a `Signal<bool>` to follow:
@@ -73,10 +112,10 @@ its `dapp`. Keep a container instead, and fill it from the callback:
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let log = dapp.container();
-let entries = Signal::new(0);
+let add = dapp.button("Add an entry");
 
-dapp.button("Add an entry").pressed(move || {
-    entries.set(entries.get() + 1);
+let entries = add.clicks();
+add.pressed(move || {
     log.text(format!("Entry number {}", entries.get()));
 });
 # }

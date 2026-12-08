@@ -124,6 +124,9 @@ async fn test_upload_table_picks_the_parser_and_reports_bad_files() {
         .text_content()
         .unwrap()
         .starts_with("Could not load the data: invalid JSON"));
+    // A failure is an error notice, announced at once.
+    assert!(is_error_notice(&status));
+    assert_eq!(status.get_element().get_attribute("role").unwrap(), "alert");
 
     // Clearing from code empties the picker and goes back to idle.
     upload.set(None);
@@ -133,6 +136,20 @@ async fn test_upload_table_picks_the_parser_and_reports_bad_files() {
         ""
     );
     assert!(status.get_element().hidden());
+    assert!(!is_error_notice(&status));
+    assert_eq!(
+        status.get_element().get_attribute("role").unwrap(),
+        "status"
+    );
+}
+
+/// Whether the status line has the error notice's classes.
+#[cfg(all(feature = "csv", feature = "json"))]
+fn is_error_notice(status: &LoadStatus) -> bool {
+    let classes = status.get_element().class_list();
+    classes.contains("dappr-load-status")
+        && classes.contains("dappr-notice")
+        && classes.contains("dappr-notice-error")
 }
 
 // ---- Fetch ------------------------------------------------------------------
@@ -235,6 +252,12 @@ async fn test_fetch_follows_a_url_signal_and_drives_the_page() {
     assert_eq!(
         status.get_element().get_attribute("aria-busy").unwrap(),
         "true"
+    );
+    // Loading is not a notice; a screen reader hears it when idle.
+    assert!(!status.get_element().class_list().contains("dappr-notice"));
+    assert_eq!(
+        status.get_element().get_attribute("role").unwrap(),
+        "status"
     );
     settled(&data).await;
     assert_eq!(cells(), vec!["1", "2"]);

@@ -140,10 +140,10 @@ Click handlers, and components that come and go while the app runs.
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="button/"><picture><source media="(prefers-color-scheme: dark)" srcset="button/screenshot-dark.png"><img alt="Dappr buttons: a &quot;Press me!&quot; button and two lines saying it was pressed" src="button/screenshot-light.png" width="400"></picture></a>
+<a href="button/"><picture><source media="(prefers-color-scheme: dark)" srcset="button/screenshot-dark.png"><img alt="Dappr buttons: a &quot;Press me!&quot; button, the line &quot;Pressed 2 times&quot;, and the lines &quot;Press number 1&quot; and &quot;Press number 2&quot;" src="button/screenshot-light.png" width="400"></picture></a>
 
 <b><a href="button/">Buttons</a></b><br>
-A button, a click handler, and text that reacts.<br>
+A button, the count of its presses, and a callback.<br>
 <code>just example-button</code>
 </td>
 <td width="50%" valign="top">

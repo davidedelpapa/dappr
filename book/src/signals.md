@@ -38,6 +38,9 @@ dapp.text(live!("Score: {}", score));
 This "clone it before the closure" dance comes up all the time. Name the clone
 after where it goes (`score_for_button`) and it stays readable.
 
+(To count a button's presses, you need no Signal of your own: the button has
+one, [`clicks()`](buttons.md#counting-clicks).)
+
 ## Deriving one Signal from another: `map`
 
 `map` makes a new Signal that is always a function of another:
@@ -107,6 +110,33 @@ let shown = computed!(region, minimum => {
     })
 });
 dapp.table(&shown);
+# }
+```
+
+### Naming a Signal in the list
+
+A Signal that is not in a variable of its own, such as an input's `.value()`
+or a `map`, can be named in the list: `name = expression`. The expression runs
+once, to get the Signal; in the body, `name` is its current value. Plain names
+and named expressions mix:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let price = dapp.number("Price", 9.5).value();
+let quantity = dapp.integer("Quantity", 3);       // the field itself
+let discount = dapp.slider("Discount (%)", 0.0, 50.0, 0.0);
+
+let total = computed!(
+    price,
+    units = quantity.value(),
+    off = discount.value().map(|percent| percent / 100.0)
+    => price * units as f64 * (1.0 - off)
+);
+dapp.text(live!("Total: {:.2}", total));
+
+// The field is still here, for a button to reset it.
+dapp.button("Just one").pressed(move || quantity.set(1));
 # }
 ```
 

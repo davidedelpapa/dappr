@@ -5,7 +5,8 @@
 //! app computes with values, not with strings.
 //!
 //! `Signal::map` derives one value from another, and `Signal::zip` pairs two
-//! signals up so `map` can use both.
+//! signals up so `map` can use both. `computed!` takes any number at once:
+//! each listed by name, or named as `name = expression`.
 use dappr::prelude::*;
 use std::fmt;
 
@@ -64,10 +65,15 @@ fn app(dapp: &Dapp) {
     let subtotal = unit_price
         .zip(&quantity.value())
         .map(|(unit, quantity)| unit * *quantity as f64);
-    let total = subtotal
-        .zip(&tip.value())
-        .zip(&delivery.value())
-        .map(|((subtotal, tip), delivery)| subtotal + tip + if *delivery { 3.0 } else { 0.0 });
+    // More than two at once: computed! lists the Signals, a variable by
+    // name or an expression with a name, and each name in the body is the
+    // current value. The fields stay ours, for "Start over" below.
+    let total = computed!(
+        subtotal,
+        tip = tip.value(),
+        delivery = delivery.value()
+        => subtotal + tip + if delivery { 3.0 } else { 0.0 }
+    );
 
     // ---- The summary ------------------------------------------------
     let card = summary.card_titled("Your order");
@@ -81,11 +87,12 @@ fn app(dapp: &Dapp) {
         });
         card.text(live!("For {}", who));
 
-        let what = quantity
-            .value()
-            .zip(&size.value())
-            .zip(&topping.value())
-            .map(|((quantity, size), topping)| format!("{quantity} x {size} {topping}"));
+        let what = computed!(
+            quantity = quantity.value(),
+            size = size.value(),
+            topping = topping.value()
+            => format!("{quantity} x {size} {topping}")
+        );
         card.text(what);
 
         card.text(live!("Pizzas: {:.2}", subtotal));

@@ -9,6 +9,8 @@ Its `.value()` is a `Signal<T>` of the right type: no parsing strings.
 | `textarea` | multi-line text | `String` |
 | `number` | number box | `f64` |
 | `slider` | slider | `f64` |
+| `integer` | number box for whole numbers | `i64` |
+| `integer_slider` | slider over whole numbers | `i64` |
 | `checkbox` | checkbox | `bool` |
 | `switch` | on/off toggle | `bool` |
 | `select` | dropdown | the option you picked |
@@ -48,13 +50,39 @@ let opacity = dapp.slider("Opacity", 0.0, 1.0, 0.8).step(0.05);
 # }
 ```
 
-- Both give an `f64`. Convert where you need another type:
-  `quantity.value().map(|q| *q as usize)`.
+- Both give an `f64`. For counts and other whole numbers, use `integer` and
+  `integer_slider`, below.
 - A number box accepts decimals unless you set a `step`.
 - While the box is empty or half-typed (`-`, `1e`), the value stays what it last
   was, rather than becoming `NaN` or zero.
 - A slider shows its current value at the right of its label. Between whole
   numbers it moves in steps of 1, otherwise freely, unless you set `step`.
+
+## Whole numbers: `integer` and `integer_slider`
+
+The same two controls for whole numbers. They give an `i64`, step by 1, and
+never show decimals:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+// integer(label, starting value), then optional limits
+let copies = dapp.integer("Copies", 1).min(1).max(99);
+
+// integer_slider(label, min, max, starting value)
+let rooms = dapp.integer_slider("Rooms", 1, 10, 2);
+let every_other = dapp.integer_slider("Floor", 0, 20, 4).step(2);
+
+dapp.text(live!("{} copies, {} rooms", copies.value(), rooms.value()));
+# let _ = every_other;
+# }
+```
+
+- `min`, `max` and `step` take whole numbers too.
+- To mix with `f64` values, convert with `as`: `*rooms as f64`, as in
+  `rooms.value().map(|rooms| 80.0 * *rooms as f64)`.
+- While the box is empty, half-typed (`-`) or holds a decimal (`2.5`), the
+  value stays the last whole number it had.
 
 ## Yes or no: `checkbox` and `switch`
 
@@ -86,6 +114,20 @@ let size = dapp.radio("Size", &["S", "M", "L"]);
 ```
 
 `radio` suits a handful of options; `select` scales to many.
+
+With string options the value is a `&str`, so a closure given to `map` receives
+a reference to it, a `&&str`. Compare through one `*`:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let unit = dapp.select("Unit", &["km", "miles"]).value();      // Signal<&str>
+let per_km = unit.map(|unit| if *unit == "km" { 1.0 } else { 1.609 });
+# let _ = per_km;
+# }
+```
+
+Inside `computed!` the name is the value itself, a plain `&str`: `unit == "km"`.
 
 ### Your own types as options
 
@@ -192,12 +234,12 @@ dapp.button("Reset").pressed(move || {
 ```
 
 Note that the closure *takes* the fields. If you need a field in two places,
-keep its `.value()` Signal instead, which can be cloned:
+clone it: a clone is another handle to the same field, as a Signal's clone is.
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-let quantity = dapp.slider("Quantity", 1.0, 20.0, 3.0).value();   // keep the Signal
+let quantity = dapp.slider("Quantity", 1.0, 20.0, 3.0);
 
 let quantity_for_reset = quantity.clone();
 dapp.button("Reset").pressed(move || quantity_for_reset.set(3.0));
@@ -206,6 +248,8 @@ let quantity_for_double = quantity.clone();
 dapp.button("Double").pressed(move || {
     quantity_for_double.set((quantity_for_double.get() * 2.0).min(20.0))
 });
+
+dapp.text(live!("Quantity: {}", quantity.value()));   // still yours
 # }
 ```
 

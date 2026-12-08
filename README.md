@@ -122,10 +122,10 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
 - **At runtime:** `fetch_table(url)` downloads a table, and
   `dapp.file_upload("Your data").table()` reads a file the user picks (it
   stays in the browser). Both give a `Signal<Loadable<DTable>>`:
-  `dapp.load_status(&data)` shows a spinner or the error, and
-  `dapp.table(&data)` shows the table once it is there. Pass `fetch_table` a
-  `Signal<String>` to fetch again whenever the URL changes. See
-  `just example-loading`.
+  `dapp.load_status(&data)` shows a spinner while it loads, or an error
+  notice if it fails, and `dapp.table(&data)` shows the table once it is
+  there. Pass `fetch_table` a `Signal<String>` to fetch again whenever the
+  URL changes. See `just example-loading`.
 - **Cargo features:** `csv` and `json` are on by default; `ndarray` adds
   `DTable::from_ndarray`. Use `default-features = false` to drop the parsers
   you do not need (they cost nothing in an app that never calls them, but
@@ -146,7 +146,8 @@ dapp.warning("No order matches: lower the minimum.")
 
 The app function can return a `Result`, as above: `?` then works in it, and an
 error is shown on the page in an error notice, below what the app had built,
-instead of leaving the page blank. See `just example-text`.
+instead of leaving the page blank. Data that fails to load later gets the same
+notice from `dapp.load_status`. See `just example-text`.
 
 ## Charts
 
@@ -277,10 +278,13 @@ let quantity = dapp.integer_slider("Quantity", 1, 20, 3);     // i64
 let gift = dapp.checkbox("Gift wrap (+2)", false);            // bool
 let unit = dapp.select("Currency", &["EUR", "USD"]);          // &str
 
-let total = price.value()
-    .zip(&quantity.value())
-    .zip(&gift.value())
-    .map(|((p, q), gift)| p * *q as f64 + if *gift { 2.0 } else { 0.0 });
+// Recomputed whenever one of them changes; each name is the current value.
+let total = computed!(
+    p = price.value(),
+    q = quantity.value(),
+    wrap = gift.value()
+    => p * q as f64 + if wrap { 2.0 } else { 0.0 }
+);
 text!("Total: {:.2} {}", total, unit.value());
 ```
 
@@ -289,7 +293,13 @@ Available: `text_input`, `textarea`, `number`, `slider`, `integer`,
 `slider` give an `f64`; `integer` and `integer_slider` give an `i64`, step by
 1 and show no decimals. Options of `select` and `radio` can be any type that is
 `Display + Clone + PartialEq`, including your own enums. `Signal::map` and
-`Signal::zip` derive new values from inputs. See `just example-inputs`.
+`Signal::zip` derive new values from inputs, and `computed!` from any number
+of them: list Signals by name, or name an expression as above. See
+`just example-inputs`.
+
+A button runs code on each press with `pressed(..)`, and counts the presses
+with `clicks()`, a `Signal<u32>`: `text!("Pressed {} times", add.clicks())`.
+See `just example-button`.
 
 What a component shows can be a fixed value or a Signal to follow, and the
 same method takes either: `dapp.table(&orders)` or `dapp.table(&shown)`,

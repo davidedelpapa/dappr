@@ -123,13 +123,10 @@
   margin-top: calc(var(--pico-spacing) * 0.5);
 }
 
-/* The load status line: Pico supplies the spinner (aria-busy); a failure is
-   shown in Pico's "invalid" colour. */
-.dappr-load-status {
+/* The load status line: Pico supplies the spinner (aria-busy). A failure
+   takes the error notice's classes, below, and its look. */
+.dappr-load-status:not(.dappr-notice) {
   color: var(--pico-muted-color);
-}
-.dappr-load-status.dappr-load-failed {
-  color: var(--pico-del-color);
 }
 
 /* ---- Notices --------------------------------------------------------------

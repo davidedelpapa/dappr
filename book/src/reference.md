@@ -39,10 +39,12 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 | `text_input(label)`, `textarea(label)` | `String` |
 | `number(label, start)` | `f64` |
 | `slider(label, min, max, start)` | `f64` |
+| `integer(label, start)` | `i64` |
+| `integer_slider(label, min, max, start)` | `i64` |
 | `checkbox(label, start)`, `switch(label, start)` | `bool` |
-| `select(label, &options)`, `radio(label, &options)` | the option |
+| `select(label, &options)`, `radio(label, &options)` | the option (`&str` for string options) |
 | `file_upload(label)` | `Option<UploadedFile>` |
-| `button(label)` | a `Button`: `.pressed(..)`, `.get_signal()`, `.disabled(..)` |
+| `button(label)` | a `Button`: `.pressed(..)`, `.clicks()` (a `Signal<u32>`), `.disabled(..)` |
 
 `Field` methods: `value()`, `get()`, `set(v)`, `with_value(v)`,
 `disabled(..)`, `set_disabled(..)` (a `bool` or a `Signal<bool>`), `control()`; plus `placeholder`, `rows`,
@@ -65,7 +67,7 @@ same component.
 | `line_chart`, `area_chart`, `bar_chart`, `scatter_chart` `(source, x, &[y..])` | charts |
 | `histogram(source, column)` | a histogram; `.bins(n)` |
 | `metric(label, value)` | a headline figure; `.delta(change, suffix)`, `.lower_is_better()` |
-| `load_status(&signal)` | loading / failure messages |
+| `load_status(&signal)` | a spinner while loading; an error notice if it fails |
 | `svg(text)`, `canvas(w, h)` | your own drawing |
 
 Chart options: `title`, `x_label`, `y_label`, `height`, `stacked`,
@@ -88,7 +90,8 @@ Rows: `number`, `text`, `bool`, `get`, `cells`.
 
 `Signal::new`, `get`, `set`, `map`, `zip`, `subscribe` (→ `Subscription`:
 keep it or `.detach()`), `update_after_delay`, `subscriber_count`,
-`computed!(a, b => expr)`, `live!("template", a, b)`.
+`computed!(a, b => expr)` (or `computed!(a, n = field.value() => expr)`),
+`live!("template", a, b)`.
 Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`.
 
 ## Other

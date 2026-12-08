@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 use dappr::prelude::*;
+use std::cell::RefCell;
+use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 use web_sys::{window, Document, HtmlElement};
@@ -95,20 +97,93 @@ fn test_a_heading_after_a_field_gets_room_above_it() {
 }
 
 /// A button keeps working after its internal listener is `.detach()`ed:
-/// every click runs the `pressed` callback and sets the signal.
+/// every click runs the `pressed` callback and counts.
 #[wasm_bindgen_test]
 fn test_button_click_runs_callback_every_time() {
     let dapp = Dapp::new();
     let button = dapp.button("Click me");
-    let clicks = Signal::new(0usize);
-    let clicks_in_callback = clicks.clone();
-    button.pressed(move || clicks_in_callback.set(clicks_in_callback.get() + 1));
+    let runs = Signal::new(0usize);
+    let runs_in_callback = runs.clone();
+    button.pressed(move || runs_in_callback.set(runs_in_callback.get() + 1));
 
     button.get_element().click();
     button.get_element().click();
 
-    assert_eq!(clicks.get(), 2);
-    assert!(button.get_signal().get());
+    assert_eq!(runs.get(), 2);
+    assert_eq!(button.clicks().get(), 2);
+}
+
+#[wasm_bindgen_test]
+fn test_button_clicks_count_from_zero_and_text_follows() {
+    let dapp = Dapp::new();
+    let button = dapp.button("Add one");
+    let line = dapp.text(live!("Pressed {} times", button.clicks()));
+    let shown = || line.get_element().text_content().unwrap();
+
+    assert_eq!(button.clicks().get(), 0);
+    assert_eq!(shown(), "Pressed 0 times");
+    for _ in 0..3 {
+        button.get_element().click();
+    }
+    assert_eq!(button.clicks().get(), 3);
+    assert_eq!(shown(), "Pressed 3 times");
+}
+
+#[wasm_bindgen_test]
+fn test_button_callbacks_see_the_new_count_in_order() {
+    let dapp = Dapp::new();
+    let button = dapp.button("Send");
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    for name in ["first", "second"] {
+        let (clicks, seen) = (button.clicks(), seen.clone());
+        button.pressed(move || seen.borrow_mut().push((name, clicks.get())));
+    }
+
+    button.get_element().click();
+    button.get_element().click();
+    assert_eq!(
+        *seen.borrow(),
+        vec![("first", 1), ("second", 1), ("first", 2), ("second", 2)]
+    );
+}
+
+#[wasm_bindgen_test]
+fn test_a_disabled_button_does_not_count() {
+    let dapp = Dapp::new();
+    let off = Signal::new(true);
+    let button = dapp.button("Send").disabled(&off);
+    let runs = Signal::new(0);
+    let runs_in_callback = runs.clone();
+    button.pressed(move || runs_in_callback.set(runs_in_callback.get() + 1));
+
+    button.get_element().click();
+    assert_eq!(button.clicks().get(), 0);
+    assert_eq!(runs.get(), 0);
+
+    off.set(false);
+    button.get_element().click();
+    assert_eq!(button.clicks().get(), 1);
+    assert_eq!(runs.get(), 1);
+}
+
+#[wasm_bindgen_test]
+fn test_button_clicks_can_start_again_and_clones_share_them() {
+    let dapp = Dapp::new();
+    let button = dapp.button("Add one");
+    let other = button.clone();
+    let started = button.clicks().map(|count| *count > 0);
+
+    other.get_element().click();
+    other.get_element().click();
+    assert_eq!(button.clicks().get(), 2);
+    assert!(started.get());
+
+    // Setting the Signal starts the count again, for every handle.
+    other.clicks().set(0);
+    assert_eq!(button.clicks().get(), 0);
+    assert!(!started.get());
+    button.get_element().click();
+    assert_eq!(other.clicks().get(), 1);
 }
 
 /// Dropping the `Subscription` from `add_event_listener` removes the

@@ -44,10 +44,8 @@ fn app(dapp: &Dapp) {
         });
     });
     narrow.subheader("A narrow one");
-    let counter = Signal::new(0u32);
     let add = narrow.button("Add one");
-    narrow.text(live!("Clicked {} times", counter));
-    add.pressed(move || counter.set(counter.get() + 1));
+    narrow.text(live!("Clicked {} times", add.clicks()));
 
     let help = dapp.expander("What is going on here?");
     help.text(

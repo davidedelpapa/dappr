@@ -105,9 +105,10 @@ dapp.table(orders);
 The app function runs once, when the page loads. What fails after that has
 no `?` to reach the page:
 
-- **Data loaded while the app runs** (`fetch_table`, `fetch_text`) has
-  `dapp.load_status`, which shows the reason when loading fails: see
-  [Loading data while the app runs](loading.md).
+- **Data loaded while the app runs** (`fetch_table`, `fetch_text`, a file
+  the user picks) has `dapp.load_status`: when loading fails, it becomes an
+  error notice with the reason. See [Loading data while the app
+  runs](loading.md).
 - **In a callback**, show a notice in a container made for it, as for
   anything a callback adds ([Pages that change while the app
   runs](dynamic.md)):

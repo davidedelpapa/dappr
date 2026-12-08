@@ -8,9 +8,10 @@
 //!   never leaves the browser).
 //!
 //! A `Loadable` is `Idle`, `Loading`, `Ready(table)` or `Failed(reason)`.
-//! `dapp.load_status` tells the user which, and `dapp.table` shows the table
-//! once it is there. The sidebar shows only the controls for the source
-//! selected, with `.visible(..)`.
+//! `dapp.load_status` tells the user which (a spinner while it loads, an
+//! error notice if it fails), and `dapp.table` shows the table once it is
+//! there. The sidebar shows only the controls for the source selected, with
+//! `.visible(..)`.
 //!
 //! `sample.json` (made-up bike-share numbers) is copied next to the app by
 //! Trunk; see `index.html`.
