@@ -6,7 +6,6 @@ pub mod chart;
 pub mod drawing;
 pub mod field;
 pub mod html;
-pub mod input;
 #[cfg(any(feature = "markdown", feature = "latex"))]
 pub mod markdown;
 pub mod metric;

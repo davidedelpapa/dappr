@@ -56,6 +56,18 @@
   }
 }
 
+/* Dapp::subtitle: a muted line right under the title. Dapp::caption:
+   small muted text, under a chart or a table. */
+.dappr-subtitle {
+  margin-top: calc(var(--pico-typography-spacing-vertical) * -0.5);
+  color: var(--pico-muted-color);
+  font-size: 1.125em;
+}
+.dappr-caption {
+  color: var(--pico-muted-color);
+  font-size: 0.875em;
+}
+
 /* The current value of a slider, shown at the right end of its label. */
 .dappr-field-value {
   float: right;

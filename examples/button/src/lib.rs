@@ -4,15 +4,17 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(start)]
 pub fn run() {
     dapp!(dapp, {
-        dapp.title_static("Dappr buttons");
+        title!("Dappr buttons");
         let button = dapp.button("Press me!");
         button.pressed(move || {
-            text!("Button pressed");
+            text!("Button pressed"); // a new line on every press
         });
-        text!(
-            "Button has been pressed",
-            button.get_signal(),
-            "button is not yet pressed"
-        );
+        text!(button.get_signal().map(|pressed| {
+            if *pressed {
+                "Button has been pressed"
+            } else {
+                "Button not pressed yet"
+            }
+        }));
     });
 }

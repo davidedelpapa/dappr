@@ -77,11 +77,11 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(start)]
 pub fn run() {
     dapp!(dapp, {
-        text!("My first Dapp", _title);
-        text!("Data apps in Rust, made easy.", _subtitle);
+        title!("My first Dapp");
+        subtitle!("Data apps in Rust, made easy.");
 
         let name = dapp.text_input("Your name");
-        dapp.p("Hello, {}!", name.value(), Some("Hello, stranger!"));
+        text!("Hello, {}!", name.value());
     });
 }
 ```

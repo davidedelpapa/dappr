@@ -20,16 +20,14 @@ use web_sys::HtmlElement;
 /// #[wasm_bindgen(main)]
 /// pub fn main() {
 ///     dapp!(dapp, {
-///         dapp.title_static("Dappr buttons");
+///         title!("Dappr buttons");
 ///         let button = dapp.button("Press me!");
 ///         button.pressed(move || {
-///             text!("Button pressed"); // inside the clossure triggered by the button
+///             text!("Button pressed"); // a new line on every press
 ///         });
-///         text!(
-///             "Button has been pressed",
-///             button.get_signal(), // Signal to trigger the reactive text
-///             "button is not yet pressed"
-///         );
+///         text!(button.get_signal().map(|pressed| {
+///             if *pressed { "Button has been pressed" } else { "Button not pressed yet" }
+///         }));
 ///     });
 /// }
 /// ```

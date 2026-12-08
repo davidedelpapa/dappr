@@ -1,5 +1,6 @@
-//! Values computed from several signals: the [`computed!`](crate::computed)
-//! macro.
+//! Values computed from Signals: the [`computed!`](crate::computed) and
+//! [`live!`](crate::live) macros.
+use crate::communication::signals::Signal;
 
 /// A Signal computed from other Signals, recomputed whenever any of them
 /// changes.
@@ -17,7 +18,7 @@
 /// let total = computed!(price, quantity, gift => {
 ///     price * quantity + if gift { 2.0 } else { 0.0 }
 /// });
-/// dapp.text("Total: {}", total, None);
+/// dapp.text(live!("Total: {}", total));
 /// ```
 ///
 /// It does the same job as chaining [`Signal::zip`](crate::prelude::Signal::zip)
@@ -50,8 +51,153 @@ macro_rules! computed {
     }};
 }
 
+/// A `Signal<String>` written from a template, kept up to date: `format!`
+/// for values that change.
+///
+/// The arguments after the template are Signals (up to four). Each `{}` is
+/// filled in with the current value of the next one, and the text is
+/// written again whenever any of them changes. Everything `format!`
+/// understands works: `{:.2}`, `{:>8}`, `{0}`, and `{name}` to fill in a
+/// plain variable (once; it is moved into the Signal).
+///
+/// ```
+/// use dappr::prelude::*;
+/// let total = Signal::new(28.5);
+/// let region = "North";
+/// let label = live!("{region}: {:.2}", total);
+/// assert_eq!(label.get(), "North: 28.50");
+/// total.set(31.0);
+/// assert_eq!(label.get(), "North: 31.00");
+/// ```
+///
+/// Text methods take its result: `dapp.text(live!("Total: {}", total))`.
+/// The text macros ([`text!`](crate::text), [`header!`](crate::header) and
+/// the others) call it for you: `text!("Total: {}", total)`.
+///
+/// Why not `format!`? `format!("{}", total.get())` reads the value once:
+/// the text it makes never changes. `live!` keeps following.
+///
+/// The Signals are borrowed, as `format!` borrows its arguments: pass
+/// `total` or `&total`, and keep using it afterwards. For more than four,
+/// or for a value computed from them, use [`computed!`](crate::computed).
+#[macro_export]
+macro_rules! live {
+    ($fmt:literal $(,)?) => {
+        $crate::prelude::Signal::new(::std::format!($fmt))
+    };
+    ($fmt:literal, $a:expr $(,)?) => {{
+        let __a = $crate::reactive::live_source(&$a);
+        __a.map(move |__a| ::std::format!($fmt, __a))
+    }};
+    ($fmt:literal, $a:expr, $b:expr $(,)?) => {{
+        let (__a, __b) = (
+            $crate::reactive::live_source(&$a),
+            $crate::reactive::live_source(&$b),
+        );
+        $crate::computed!(__a, __b => ::std::format!($fmt, __a, __b))
+    }};
+    ($fmt:literal, $a:expr, $b:expr, $c:expr $(,)?) => {{
+        let (__a, __b, __c) = (
+            $crate::reactive::live_source(&$a),
+            $crate::reactive::live_source(&$b),
+            $crate::reactive::live_source(&$c),
+        );
+        $crate::computed!(__a, __b, __c => ::std::format!($fmt, __a, __b, __c))
+    }};
+    ($fmt:literal, $a:expr, $b:expr, $c:expr, $d:expr $(,)?) => {{
+        let (__a, __b, __c, __d) = (
+            $crate::reactive::live_source(&$a),
+            $crate::reactive::live_source(&$b),
+            $crate::reactive::live_source(&$c),
+            $crate::reactive::live_source(&$d),
+        );
+        $crate::computed!(__a, __b, __c, __d => ::std::format!($fmt, __a, __b, __c, __d))
+    }};
+    ($fmt:literal, $($more:expr),+ $(,)?) => {
+        ::std::compile_error!(
+            "live! follows up to four Signals; for more, compute the text with computed!"
+        )
+    };
+}
+
+/// What `live!` takes after its template: a Signal, or a reference to one.
+#[doc(hidden)]
+#[diagnostic::on_unimplemented(
+    message = "`live!` follows Signals, and `{Self}` is not one",
+    label = "expected a Signal",
+    note = "to fill in a plain value, name it in the template: `live!(\"{{name}}: {{}}\", total)`"
+)]
+pub trait LiveSource {
+    /// The type of the Signal's value.
+    type Value: Clone + 'static;
+    /// Another handle to the Signal.
+    fn live_source(&self) -> Signal<Self::Value>;
+}
+
+impl<T: Clone + 'static> LiveSource for Signal<T> {
+    type Value = T;
+    fn live_source(&self) -> Signal<T> {
+        self.clone()
+    }
+}
+
+impl<S: LiveSource + ?Sized> LiveSource for &S {
+    type Value = S::Value;
+    fn live_source(&self) -> Signal<S::Value> {
+        (**self).live_source()
+    }
+}
+
+/// Used by `live!`: another handle to the Signal behind `source`.
+#[doc(hidden)]
+pub fn live_source<S: LiveSource + ?Sized>(source: &S) -> Signal<S::Value> {
+    source.live_source()
+}
+
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn live_fills_in_and_follows_its_signals() {
+        let count = Signal::new(3);
+        let region = Signal::new("North".to_string());
+        let unit = "orders";
+        let one = live!("{} {unit}", count);
+        let two = live!("{} {unit} in the {}", count, &region);
+        assert_eq!(one.get(), "3 orders");
+        assert_eq!(two.get(), "3 orders in the North");
+        count.set(4);
+        region.set("South".to_string());
+        assert_eq!(one.get(), "4 orders");
+        assert_eq!(two.get(), "4 orders in the South");
+        // The Signals were borrowed, not moved.
+        assert_eq!(count.get(), 4);
+    }
+
+    #[test]
+    fn live_takes_format_specs_and_up_to_four_signals() {
+        let (a, b, c, d) = (
+            Signal::new(1.0),
+            Signal::new(2),
+            Signal::new('x'),
+            Signal::new(true),
+        );
+        let text = live!("{:.2}|{:>3}|{}|{}", a, b, c, d);
+        assert_eq!(text.get(), "1.00|  2|x|true");
+        d.set(false);
+        assert_eq!(text.get(), "1.00|  2|x|false");
+        assert_eq!(live!("no {}", a.map(|a| a * 10.0)).get(), "no 10");
+        assert_eq!(live!("plain").get(), "plain");
+    }
+
+    #[test]
+    fn live_releases_its_signals_when_dropped() {
+        let count = Signal::new(1);
+        let text = live!("{}", count);
+        assert_eq!(count.subscriber_count(), 1);
+        drop(text);
+        assert_eq!(count.subscriber_count(), 0);
+    }
     use crate::prelude::*;
 
     #[test]

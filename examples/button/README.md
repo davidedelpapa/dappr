@@ -20,13 +20,15 @@ From [`src/lib.rs`](src/lib.rs):
 ```rust
 let button = dapp.button("Press me!");
 button.pressed(move || {
-    text!("Button pressed");
+    text!("Button pressed"); // a new line on every press
 });
-text!(
-    "Button has been pressed",
-    button.get_signal(),
-    "button is not yet pressed"
-);
+text!(button.get_signal().map(|pressed| {
+    if *pressed {
+        "Button has been pressed"
+    } else {
+        "Button not pressed yet"
+    }
+}));
 ```
 
 ## Run it

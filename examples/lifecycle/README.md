@@ -11,6 +11,7 @@ Adding and removing components while the app runs, with nothing left behind.
 
 - Scoped styles: `style!` generates the class names and the CSS for the notification chips.
 - Components built after startup, from inside a click handler, into a container you keep.
+- A button whose label follows a Signal: `live!` writes the label from a template, and `bind_text` puts it on the button.
 - `unmount()` takes a notification off the page and ends everything tied to it: its click listener, its link to the `count` Signal, and the Signal derived for its label. `clear()` does the same for a whole container.
 - You never manage those subscriptions yourself: they last exactly as long as the component is on the page.
 
@@ -22,17 +23,17 @@ From [`src/lib.rs`](src/lib.rs):
 board_for_post.with(|board| {
     // Each notification is a small container holding a button.
     let chip = board.container();
-    let active = count_for_post.clone();
-    // A signal derived only for this label: it follows `count` while the
-    // notification is shown, and is freed with it.
-    let label = active.map(move |active| {
-        format!(
-            "Notification #{number} \u{b7} {active} active \u{2014} click to dismiss"
-        )
-    });
-    let button = chip.button(&label.get());
+    // A signal derived only for this label: live! fills in `number` once
+    // and follows `count` while the notification is shown, and the signal
+    // is freed with it.
+    let label = live!(
+        "Notification #{number} \u{b7} {} active \u{2014} click to dismiss",
+        count_for_post
+    );
+    let button = chip.button("");
     button.add_class(notification::chip);
-    button.bind_signal(label, None, None);
+    // The label shows the current text at once, then follows it.
+    button.bind_text(label);
 
     // Clicking removes the whole notification. `unmount` ends its listener
     // and its link to `count` as well.

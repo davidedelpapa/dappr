@@ -20,28 +20,20 @@ From [`src/lib.rs`](src/lib.rs):
 
 ```rust
 let sidebar = dapp.sidebar();
-sidebar.h4_static("Settings");
-let name = sidebar.input("Your name");
-let city = sidebar.input("Your city");
+sidebar.subheader("Settings");
+let name = sidebar.text_input("Your name");
+let city = sidebar.text_input("Your city");
 
 // Two equal columns. The count comes from the pattern on the left.
 let [left, right] = dapp.columns();
 
 // Style 1: methods on the container.
 let greeting = left.card_titled("Greeting");
-greeting.text(
-    "Hello, {}!",
-    name.text(),
-    Some("Type your name in the sidebar."),
-);
+greeting.text(live!("Hello, {}!", name.value()));
 
 // Style 2: a `with` block, so `text!` lands in the container.
 right.card_titled("Location").with(|_| {
-    text!(
-        "You are in {}.",
-        city.text(),
-        "Type your city in the sidebar."
-    );
+    text!("You are in {}.", city.value());
 });
 
 // Weighted columns: the first is three times as wide as the second.

@@ -11,6 +11,7 @@ Write the words around your numbers: Markdown with math, equations that follow t
 
 - `dapp.markdown` renders tables, task lists and `$...$` / `$$...$$` math, with no JavaScript to load.
 - `dapp.latex` shows one equation; here it follows three inputs and shows the result.
+- `markdown!` with a template fills in a Signal, format spec and all: `markdown!("That is **{:.2}** earned in interest.", gain)`.
 - A textarea feeds a live Markdown preview.
 - Markdown is safe with text from anywhere: `<b>tags</b>` stay text and `javascript:` links are dropped.
 
@@ -23,15 +24,23 @@ From [`src/lib.rs`](src/lib.rs):
 dapp.markdown(REPORT);
 
 // ...
-let equation = computed!(principal, rate, years => {
-    let amount = principal * (1.0 + rate / 100.0 / 12.0).powf(12.0 * years);
-    format!(
-        r"A = {principal} \left(1 + \frac{{{:.3}}}{{12}}\right)^{{12 \cdot {years}}} = {amount:.2}",
-        rate / 100.0
-    )
-});
-dapp!(result, {
-    result.latex(equation);
+result.with(|_| {
+    // The same formula, with the chosen numbers in it.
+    let equation = computed!(principal, rate, years => {
+        let amount = principal * (1.0 + rate / 100.0 / 12.0).powf(12.0 * years);
+        format!(
+            r"A = {principal} \left(1 + \frac{{{:.3}}}{{12}}\right)^{{12 \cdot {years}}} = {amount:.2}",
+            rate / 100.0
+        )
+    });
+    caption!("Paid monthly:");
+    latex!(equation);
+
+    // A template in Markdown: the Signal is filled in, and followed.
+    let gain = computed!(principal, rate, years => {
+        principal * (1.0 + rate / 100.0 / 12.0).powf(12.0 * years) - principal
+    });
+    markdown!("That is **{:.2}** earned in interest.", gain);
 });
 
 // ---- A live Markdown preview ----

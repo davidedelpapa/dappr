@@ -13,14 +13,14 @@ containers nest.
 # fn demo(dapp: &Dapp) {
 // As many columns as names you bind
 let [left, middle, right] = dapp.columns();
-left.h4_static("One");
-middle.h4_static("Two");
-right.h4_static("Three");
+left.subheader("One");
+middle.subheader("Two");
+right.subheader("Three");
 
 // Relative widths: the first is three times the second
 let [wide, narrow] = dapp.columns_weighted([3, 1]);
-wide.p_static("Main content");
-narrow.p_static("Side notes");
+wide.text("Main content");
+narrow.text("Side notes");
 # }
 ```
 
@@ -32,16 +32,16 @@ On narrow screens (phones), columns stack vertically.
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let card = dapp.card();                      // a bordered box
-card.p_static("Inside a card");
+card.text("Inside a card");
 
 let titled = dapp.card_titled("Revenue");    // a card with a header bar
-titled.h3_static("1.2M");
+titled.subheader("1.2M");
 
 let section = dapp.section();                // a <section>, with space after it
-section.p_static("A group of things");
+section.text("A group of things");
 
 let plain = dapp.container();                // an invisible <div>
-plain.p_static("Grouped, to style or remove together");
+plain.text("Grouped, to style or remove together");
 # }
 ```
 
@@ -51,8 +51,8 @@ A plain `container()` is also how you reserve a place and fill it later:
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let results = dapp.container();
-dapp.p_static("This paragraph comes after the container…");
-results.p_static("…but this one is shown above it.");
+dapp.text("This paragraph comes after the container…");
+results.text("…but this one is shown above it.");
 # }
 ```
 
@@ -64,10 +64,10 @@ A collapsible section: only the label shows until it is clicked.
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let help = dapp.expander("How is this computed?");
-help.p_static("Shown only when expanded.");
+help.text("Shown only when expanded.");
 
 let details = dapp.expander_open("Details");   // starts open
-details.p_static("Visible from the start.");
+details.text("Visible from the start.");
 # }
 ```
 
@@ -80,11 +80,11 @@ the usual home for the inputs that drive the page.
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let sidebar = dapp.sidebar();
-sidebar.h4_static("Filters");
+sidebar.subheader("Filters");
 let city = sidebar.text_input("City");
 let year = sidebar.select("Year", &[2024, 2025, 2026]);
 
-dapp.p("Weather in {}", city.value(), Some("Pick a city in the sidebar"));
+dapp.text(live!("Weather in {}", city.value()));
 # let _ = year;
 # }
 ```
@@ -101,9 +101,9 @@ Containers have every method the page has, including the layout ones:
 let [left, right] = dapp.columns();
 let card = left.card_titled("Totals");
 let [a, b] = card.columns();
-a.h3_static("120");
-b.h3_static("4.2K");
-right.expander("More").p_static("Nested three levels deep.");
+a.subheader("120");
+b.subheader("4.2K");
+right.expander("More").text("Nested three levels deep.");
 # }
 ```
 
@@ -118,11 +118,11 @@ to the container instead — the counterpart of Streamlit's `with col:`.
 let [left, right] = dapp.columns();
 
 left.with(|col| {
-    text!("In the left column", _h4);
+    subheader!("In the left column");
     text!("So is this.");
     col.button("And this button");
 });
-right.with(|_| text!("In the right column", _h4));
+right.with(|_| subheader!("In the right column"));
 
 text!("Back on the page, under both columns.");
 # }
@@ -194,7 +194,7 @@ let results_for_button = Rc::clone(&results);
 
 dapp.button("Refresh").pressed(move || {
     results_for_button.clear();                          // empty it…
-    results_for_button.p_static("Fresh results.");       // …and fill it again
+    results_for_button.text("Fresh results.");           // …and fill it again
 });
 # }
 ```

@@ -32,7 +32,7 @@ fn people() -> DTable {
 fn test_unmount_ends_the_link_to_a_signal() {
     let dapp = Dapp::new();
     let name = Signal::new("Ada".to_string());
-    let text = dapp.p("Hello, {}!", name.clone(), None);
+    let text = dapp.text(live!("Hello, {}!", name));
     assert_eq!(name.subscriber_count(), 1);
     name.set("Alan".to_string());
     assert_eq!(text.get_element().text_content().unwrap(), "Hello, Alan!");
@@ -51,13 +51,13 @@ async fn test_unmount_frees_a_component_that_was_never_shown() {
     let before = bound_count();
     let name = Signal::new("Ada".to_string());
     // Built, but not added to the page.
-    let never_shown = RawHtml::new("<b>{}</b>", name.clone(), None);
+    let never_shown = RawHtml::new(live!("<b>{}</b>", name));
     assert_eq!(bound_count(), before + 1);
     assert_eq!(name.subscriber_count(), 1);
 
     // The page changing around it does not end its bindings...
     let dapp = Dapp::new();
-    dapp.p_static("Something else on the page");
+    dapp.text("Something else on the page");
     settle().await;
     assert_eq!(name.subscriber_count(), 1);
 
@@ -78,8 +78,8 @@ fn test_debug_builds_report_components_never_shown() {
 
     let dapp = Dapp::new();
     let name = Signal::new("Ada".to_string());
-    let shown = dapp.p("Hello, {}!", name.clone(), None);
-    let never_shown = RawHtml::new("<b>{}</b>", name.clone(), None);
+    let shown = dapp.text(live!("Hello, {}!", name));
+    let never_shown = RawHtml::new(live!("<b>{}</b>", name));
     // Too recent to report: it may still be added.
     assert_eq!(warn_unseen(60_000.0), (0, true));
     // Old enough: reported, and only once.
@@ -97,7 +97,7 @@ fn test_unmount_frees_signals_derived_for_the_component() {
     let price = Signal::new(2.0);
     let quantity = Signal::new(3.0);
     // No handle to the derived signals is kept anywhere but the component.
-    let total = dapp.p("Total: {}", price.zip(&quantity).map(|(p, q)| p * q), None);
+    let total = dapp.text(live!("Total: {}", price.zip(&quantity).map(|(p, q)| p * q)));
     assert_eq!(
         (price.subscriber_count(), quantity.subscriber_count()),
         (1, 1)
@@ -135,7 +135,7 @@ fn test_clear_releases_everything_in_a_container() {
         .metric("Count", number.clone())
         .delta(&number, "%");
     container.load_status(&state);
-    container.text("{}", number.clone(), None);
+    container.text(number.clone());
     container
         .canvas(10, 10)
         .draw_on(&number, |canvas, _| canvas.clear());
@@ -190,7 +190,7 @@ fn test_rebuilding_a_region_does_not_accumulate() {
         region.table(&shown);
         region.bar_chart(&shown, "name", &["age"]);
         let slider = region.slider("Minimum age", 0.0, 100.0, 0.0);
-        region.text("At least {}", slider.value(), None);
+        region.text(live!("At least {}", slider.value()));
 
         threshold.set(f64::from(round));
         after_last = (
@@ -220,8 +220,8 @@ async fn test_removal_by_plain_dom_code_is_noticed() {
     let dapp = Dapp::new();
     let value = Signal::new(1);
     let card = dapp.card();
-    card.text("{}", value.clone(), None);
-    card.h3("{}", value.map(|v| v * 2), None);
+    card.text(value.clone());
+    card.subheader(value.map(|v| v * 2));
     settle().await;
     assert_eq!(value.subscriber_count(), 2);
 
@@ -236,7 +236,7 @@ async fn test_moving_an_element_keeps_its_bindings() {
     let dapp = Dapp::new();
     let value = Signal::new(1);
     let [left, right] = dapp.columns();
-    let text = left.text("{}", value.clone(), None);
+    let text = left.text(value.clone());
     settle().await;
 
     // Taken out and put back elsewhere in the same turn: a move.
@@ -258,7 +258,7 @@ async fn test_a_component_not_yet_on_the_page_keeps_its_bindings() {
     let dapp = Dapp::new();
     let data = Signal::new(people());
     let table = Table::new(&data); // built, not added
-    dapp.p_static("something else changes the page");
+    dapp.text("something else changes the page");
     settle().await;
     assert_eq!(data.subscriber_count(), 1);
 
@@ -365,7 +365,7 @@ fn test_subscriptions_you_hold_are_left_alone() {
     let seen = Signal::new(0);
     let seen_in = seen.clone();
     let mine = value.subscribe(move |v| seen_in.set(*v));
-    let text = dapp.text("{}", value.clone(), None);
+    let text = dapp.text(value.clone());
     assert_eq!(value.subscriber_count(), 2);
 
     text.unmount();
@@ -387,7 +387,7 @@ fn test_a_component_can_unmount_itself_while_handling_its_own_click() {
     let chip = dapp.container();
     chip.id("self-removing");
     let button = chip.button("dismiss");
-    button.bind_signal(count.map(|c| format!("{c} left")), None, None);
+    button.bind_text(count.map(|c| format!("{c} left")));
     assert_eq!(count.subscriber_count(), 1);
 
     let (count_in, after_in) = (count.clone(), after.clone());

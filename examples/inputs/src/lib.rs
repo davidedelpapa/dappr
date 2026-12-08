@@ -42,8 +42,8 @@ impl fmt::Display for Size {
 #[wasm_bindgen(start)]
 pub fn run() {
     dapp!(dapp, {
-        text!("Pizza order", _title);
-        text!("Typed inputs driving computed values", _subtitle);
+        title!("Pizza order");
+        subtitle!("Typed inputs driving computed values");
 
         let [form, summary] = dapp.columns_weighted([3, 2]);
 
@@ -81,30 +81,19 @@ pub fn run() {
                     name.trim().to_string()
                 }
             });
-            card.p("For {}", who.clone(), Some(&format!("For {}", who.get())));
+            card.text(live!("For {}", who));
 
             let what = quantity
                 .value()
                 .zip(&size.value())
                 .zip(&topping.value())
                 .map(|((quantity, size), topping)| format!("{quantity} x {size} {topping}"));
-            card.p("{}", what.clone(), Some(&what.get()));
+            card.text(what);
 
-            let money = |amount: &f64| format!("{amount:.2}");
-            let subtotal = subtotal.map(money);
-            card.p(
-                "Pizzas: {}",
-                subtotal.clone(),
-                Some(&format!("Pizzas: {}", subtotal.get())),
-            );
-            let total = total.map(money);
-            card.h3(
-                "Total: {}",
-                total.clone(),
-                Some(&format!("Total: {}", total.get())),
-            );
+            card.text(live!("Pizzas: {:.2}", subtotal));
+            card.subheader(live!("Total: {:.2}", total));
 
-            card.div("{}", notes.value(), Some(""));
+            card.text(notes.value());
         });
 
         // Inputs can be driven from code too: the controls follow.

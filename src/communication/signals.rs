@@ -182,6 +182,16 @@ impl<T: Clone + 'static> Signal<T> {
         })
     }
 
+    /// Whether nothing but this handle can ever change the value: no other
+    /// handle (strong or weak) exists, and the Signal is not fed by another.
+    /// A component given such a Signal shows its value once and does not
+    /// subscribe, since no update can come.
+    pub(crate) fn is_fixed(&self) -> bool {
+        Rc::strong_count(&self.inner) == 1
+            && Rc::weak_count(&self.inner) == 0
+            && self.inner.kept.borrow().is_empty()
+    }
+
     /// A handle that does not keep this Signal alive. See [`WeakSignal`].
     pub fn downgrade(&self) -> WeakSignal<T> {
         WeakSignal {

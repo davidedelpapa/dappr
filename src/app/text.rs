@@ -1,1261 +1,385 @@
-//! Text on the page: titles, headings, paragraphs and raw HTML, plus the
-//! `text!` macro.
+//! Text on the page: titles, headers, paragraphs, captions and raw HTML,
+//! and the macros that write them.
+//!
+//! Every method takes a fixed text or a Signal to follow:
+//!
+//! | Method | Macro | Shows |
+//! |---|---|---|
+//! | [`title`](Dapp::title) | [`title!`](crate::title) | the page's title (`<h1>`) |
+//! | [`subtitle`](Dapp::subtitle) | [`subtitle!`](crate::subtitle) | a muted line under the title |
+//! | [`header`](Dapp::header) | [`header!`](crate::header) | a section heading (`<h2>`) |
+//! | [`subheader`](Dapp::subheader) | [`subheader!`](crate::subheader) | a smaller heading (`<h3>`) |
+//! | [`text`](Dapp::text) | [`text!`](crate::text) | a paragraph |
+//! | [`caption`](Dapp::caption) | [`caption!`](crate::caption) | small muted text, under a chart or a table |
+//! | `markdown` | `markdown!` | Markdown (the `markdown` feature) |
+//! | `latex` | `latex!` | an equation (the `latex` feature) |
+//! | [`html`](Dapp::html) | — | raw HTML, as it is |
+//! | [`sanitized_html`](Dapp::sanitized_html) | — | HTML, sanitized first |
+//!
+//! A macro writes to the current container: the one being filled by
+//! [`with`](Dapp::with), otherwise the page. `header!(x)` is
+//! `<current container>.header(x)`. A string literal is a template, as in
+//! `println!`: `{name}` fills in a variable, and each `{}` the next Signal
+//! after it, followed from then on (see [`live!`](crate::live)).
 use crate::app::Dapp;
-use crate::communication::signals::Signal;
+use crate::communication::IntoSignal;
+use crate::components::html::RawHtml;
 #[cfg(any(feature = "sanitizehtml", doc, test))]
 use crate::components::html::Sanitize;
-use crate::components::html::{RawHtml, RawHtmlStatic};
-use crate::components::text::{Text, TextStatic};
+use crate::components::text::Text;
 use crate::framework::traits::Component;
-use std::fmt::Display;
-
-/// Generates a `Dapp` method that appends a **static** text element to the page.
-///
-/// Every static text/heading method (`h1_static`, `title_static`, `p_static`, ...)
-/// shares the exact same body: build a [`TextStatic`] of some underlying tag,
-/// append it to the root, and return it. Only the method name, the underlying
-/// tag, and the doc comment differ between them, so we generate them from a single
-///  template.
-///
-/// Usage:
-/// ```ignore
-/// static_text_el! {
-///     /// Doc comment(s) go here, same as on a normal fn.
-///     fn h1_static => TextStatic::h1
-/// }
-/// ```
-macro_rules! static_text_el {
-    ($(#[$doc:meta])* fn $name:ident => TextStatic::$tag:ident) => {
-        $(#[$doc])*
-        pub fn $name(&self, text: &str) -> TextStatic {
-            let el = TextStatic::$tag(text);
-            self.append(el.get_element());
-            el
-        }
-    };
-}
-
-/// Generates a `Dapp` method that appends a **reactive** text element to the page.
-///
-/// Mirrors [`static_text_el!`] for the reactive (`Signal`-backed) variants
-/// (`h1`, `title`, `p`, ...), which all share the same
-/// `(template, signal, init)` signature and only differ in which underlying
-/// [`Text`] constructor they call.
-macro_rules! reactive_text_el {
-    ($(#[$doc:meta])* fn $name:ident => Text::$tag:ident) => {
-        $(#[$doc])*
-        pub fn $name<T: Display + Clone + 'static>(
-            &self,
-            template: &str,
-            signal: Signal<T>,
-            init: Option<&str>,
-        ) -> Text {
-            let el = Text::$tag(template, signal, init);
-            self.append(el.get_element());
-            el
-        }
-    };
-}
 
 /// Text
 impl Dapp {
-    // ---- Static text/heading elements ----------------------------------
-    // Body: `TextStatic::<tag>(text)` -> append -> return.
-    // See `static_text_el!` above for what each of these expands to.
-
-    static_text_el! {
-        /// Returns a static Text element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<p>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.text_static("Helo, world!");
-        /// }
-        /// ```
-        fn text_static => TextStatic::p
-    }
-
-    static_text_el! {
-        /// Returns a static h1 element.
-        ///
-        /// Internally it wraps a `<h1>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.h1_static("Helo, world!");
-        /// }
-        /// ```
-        fn h1_static => TextStatic::h1
-    }
-
-    static_text_el! {
-        /// Returns a static h2 element.
-        ///
-        /// Internally it wraps a `<h2>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.h2_static("Helo, world!");
-        /// }
-        /// ```
-        fn h2_static => TextStatic::h2
-    }
-
-    static_text_el! {
-        /// Returns a static h3 element.
-        ///
-        /// Internally it wraps a `<h3>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.h3_static("Helo, world!");
-        /// }
-        /// ```
-        fn h3_static => TextStatic::h3
-    }
-
-    static_text_el! {
-        /// Returns a static h4 element.
-        ///
-        /// Internally it wraps a `<h4>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.h4_static("Helo, world!");
-        /// }
-        /// ```
-        fn h4_static => TextStatic::h4
-    }
-
-    static_text_el! {
-        /// Returns a static h5 element.
-        ///
-        /// Internally it wraps a `<h5>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.h5_static("Helo, world!");
-        /// }
-        /// ```
-        fn h5_static => TextStatic::h5
-    }
-
-    static_text_el! {
-        /// Returns a static p element.
-        ///
-        /// Internally it wraps a `<p>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.p_static("Helo, world!");
-        /// }
-        /// ```
-        fn p_static => TextStatic::p
-    }
-
-    static_text_el! {
-        /// Returns a static div element.
-        ///
-        /// Internally it wraps a `<div>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.div_static("Helo, world!");
-        /// }
-        /// ```
-        fn div_static => TextStatic::div
-    }
-
-    static_text_el! {
-        /// Returns a static Title element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<h1>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.title_static("Helo, world!");
-        /// }
-        /// ```
-        fn title_static => TextStatic::h1
-    }
-
-    static_text_el! {
-        /// Returns a static Subtitle element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<div>` tag.
-        /// It can be applied after any header element.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.subtitle_static("Helo, world!");
-        /// }
-        /// ```
-        fn subtitle_static => TextStatic::div
-    }
-
-    static_text_el! {
-        /// Returns a static part element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<h2>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.part_static("Helo, world!");
-        /// }
-        /// ```
-        fn part_static => TextStatic::h2
-    }
-
-    static_text_el! {
-        /// Returns a static Chapter element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<h3>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.chapter_static("Helo, world!");
-        /// }
-        /// ```
-        fn chapter_static => TextStatic::h3
-    }
-
-    static_text_el! {
-        /// Returns a static Paragraph element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<h4>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.paragraph_static("Helo, world!");
-        /// }
-        /// ```
-        fn paragraph_static => TextStatic::h4
-    }
-
-    static_text_el! {
-        /// Returns a static Subparagraph element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<h5>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.subparagraph_static("Helo, world!");
-        /// }
-        /// ```
-        fn subparagraph_static => TextStatic::h5
-    }
-
-    static_text_el! {
-        /// Returns a static element to style a date.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<div>` tag.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let text = dapp.date_static("Helo, world!");
-        /// }
-        /// ```
-        fn date_static => TextStatic::div
-    }
-
-    // ---- Reactive (Signal-backed) text/heading elements -----------------
-    // Body: `Text::<tag>(template, signal, init)` -> append -> return.
-    // See `reactive_text_el!` above for what each of these expands to.
-
-    reactive_text_el! {
-        /// Returns a reactive Text element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<p>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let text = dapp.text("Hello, {}!", input.text(), None);
-        /// }
-        /// ```
-        fn text => Text::p
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive h1 element.
-        ///
-        /// Internally it wraps a `<h1>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let h1 = dapp.h1("Hello, {}!", input.text(), Some("Waiting for your name..."));
-        /// }
-        /// ```
-        fn h1 => Text::h1
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive h2 element.
-        ///
-        /// Internally it wraps a `<h2>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let h2 = dapp.h2("Hello, {}!", input.text(), Some("Waiting for your name..."));
-        /// }
-        /// ```
-        fn h2 => Text::h2
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive h3 element.
-        ///
-        /// Internally it wraps a `<h3>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let h3 = dapp.h3("Hello, {}!", input.text(), Some("Waiting for your name..."));
-        /// }
-        /// ```
-        fn h3 => Text::h3
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive h4 element.
-        ///
-        /// Internally it wraps a `<h4>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let h4 = dapp.h4("Hello, {}!", input.text(), Some("Waiting for your name..."));
-        /// }
-        /// ```
-        fn h4 => Text::h4
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive h5 element.
-        ///
-        /// Internally it wraps a `<h5>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let h5 = dapp.h5("Hello, {}!", input.text(), Some("Waiting for your name..."));
-        /// }
-        /// ```
-        fn h5 => Text::h5
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive p element.
-        ///
-        /// Internally it wraps a `<p>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let p = dapp.p("Hello, {}!", input.text(), Some("Waiting for your name..."));
-        /// }
-        /// ```
-        fn p => Text::p
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive div element.
-        ///
-        /// Internally it wraps a `<div>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let div = dapp.div("Hello, {}!", input.text(), Some("Waiting for your name..."));
-        /// }
-        /// ```
-        fn div => Text::div
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive Title element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<h1>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let title = dapp.title("Hello, {}!", input.text(), None);
-        /// }
-        /// ```
-        fn title => Text::h1
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive Subtitle element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<div>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// It can be placed after any semantic header element
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let subtitle = dapp.subtitle("Hello, {}!", input.text(), None);
-        /// }
-        /// ```
-        fn subtitle => Text::div
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive element that styles a date.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<div>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let date_input = dapp.input("What day is it?");
-        ///     let date = dapp.title("Hello, today is {}!", date_input.text(), None);
-        /// }
-        /// ```
-        fn date => Text::div
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive Part element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<h2>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let part = dapp.part("Hello, {}!", input.text(), None);
-        /// }
-        /// ```
-        fn part => Text::h2
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive Chapter element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<h3>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let chapter = dapp.chapter("Hello, {}!", input.text(), None);
-        /// }
-        /// ```
-        fn chapter => Text::h3
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive Paragraph element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<h4>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let paragraph = dapp.paragraph("Hello, {}!", input.text(), None);
-        /// }
-        /// ```
-        fn paragraph => Text::h4
-    }
-
-    reactive_text_el! {
-        /// Returns a reactive Subparagraph element.
-        ///
-        /// > Semantic Element
-        ///
-        /// Internally it wraps a `<h5>` tag.
-        /// Optionally, it can take an initial value.
-        /// If present, the text will be initialized to that initial value,
-        /// otherwise the text will be rendered only when the Signal is first dispatched.
-        ///
-        /// # Example
-        /// ```no_run
-        /// use dappr::prelude::*;
-        /// use wasm_bindgen::prelude::*;
-        ///
-        /// #[wasm_bindgen(main)]
-        /// fn main() {
-        ///     let dapp = Dapp::new();
-        ///     let input = dapp.input("What is your name?");
-        ///     let subparagraph = dapp.subparagraph("Hello, {}!", input.text(), None);
-        /// }
-        /// ```
-        fn subparagraph => Text::h5
-    }
-
-    // ---- Raw / sanitized HTML injection ---------------------------------
-    // These have different signatures from the text methods above (and the
-    // sanitized variants are feature-gated), so they're left hand-written
-    // rather than folded into the macros.
-
-    /// Returns a static element that injects Raw HTML in the page.
-    ///
-    /// > Data Display
-    ///
-    /// Internally it wraps a `<div>` tag that wraps around the injected HTML.
-    ///
-    /// <div class="warning">This is potentially dangerous, as the HTML injected is not sanitized in any way</div>
-    ///
-    /// # Example
-    /// ```no_run
-    /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
-    ///
-    /// #[wasm_bindgen(main)]
-    /// fn main() {
-    ///     let dapp = Dapp::new();
-    ///     let html = dapp.html_static("<h1>Injected Title</h1>");
-    /// }
-    /// ```
-    pub fn html_static(&self, raw_html: &str) -> RawHtmlStatic {
-        let el = RawHtmlStatic::new(raw_html);
+    fn add_text(&self, tag: &str, class: Option<&str>, text: impl IntoSignal<String>) -> Text {
+        let el = Text::new(tag, class, text);
         self.append(el.get_element());
         el
     }
 
-    /// Returns a reactive element that injects Raw HTML in the page.
+    /// The page's title (an `<h1>`): fixed text, or a Signal to follow.
     ///
-    /// > Data Display
-    ///
-    /// Internally it wraps a `<div>` tag that wraps around the injected HTML.
-    /// Optionally, it can take an initial value.
-    /// If present, the text will be initialized to that initial value,
-    /// otherwise the text will be rendered only when the Signal is first dispatched.
-    ///
-    /// <div class="warning">This is potentially dangerous, as the HTML injected is not sanitized in any way.</div>
-    ///
-    /// # Example
     /// ```no_run
-    /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
-    ///
-    /// #[wasm_bindgen(main)]
-    /// fn main() {
-    ///     let dapp = Dapp::new();
-    ///     let html_input = dapp.input("Html to inject");
-    ///     let html = dapp.html("{}", html_input.text(), Some("Injected code goes here!"));
-    /// }
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// dapp.title("Orders explorer");
     /// ```
-    pub fn html<T: Display + Clone + 'static>(
-        &self,
-        template: &str,
-        signal: Signal<T>,
-        init: Option<&str>,
-    ) -> RawHtml {
-        let el = RawHtml::new(template, signal, init);
+    pub fn title(&self, text: impl IntoSignal<String>) -> Text {
+        self.add_text("h1", None, text)
+    }
+
+    /// A muted line under the title, saying what the page is for.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// dapp.title("Orders explorer");
+    /// dapp.subtitle("Sixty orders from the spring, by region and product");
+    /// ```
+    pub fn subtitle(&self, text: impl IntoSignal<String>) -> Text {
+        self.add_text("p", Some(crate::DAPPR_STYLE::dappr_subtitle), text)
+    }
+
+    /// A section heading (an `<h2>`).
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let region = dapp.select("Region", &["North", "South"]).value();
+    /// dapp.header(region.map(|r| format!("Sales in the {r}")));
+    /// ```
+    pub fn header(&self, text: impl IntoSignal<String>) -> Text {
+        self.add_text("h2", None, text)
+    }
+
+    /// A smaller heading (an `<h3>`), within a section or a sidebar.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// dapp.sidebar().subheader("Filters");
+    /// ```
+    pub fn subheader(&self, text: impl IntoSignal<String>) -> Text {
+        self.add_text("h3", None, text)
+    }
+
+    /// A paragraph of text: fixed, or a Signal to follow. Numbers and
+    /// Signals of numbers are written as `format!("{}")` writes them.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let name = dapp.text_input("Name").with_value("Ada".to_string());
+    /// dapp.text("Type a name above.");
+    /// dapp.text(name.value().map(|n| format!("Hello, {n}!")));
+    /// dapp.text(live!("Hello, {}!", name.value())); // the same
+    /// ```
+    pub fn text(&self, text: impl IntoSignal<String>) -> Text {
+        self.add_text("p", None, text)
+    }
+
+    /// Small muted text: what a chart or a table shows, where the data
+    /// comes from.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// dapp.caption("Source: the 2026 orders export.");
+    /// ```
+    pub fn caption(&self, text: impl IntoSignal<String>) -> Text {
+        self.add_text("p", Some(crate::DAPPR_STYLE::dappr_caption), text)
+    }
+
+    /// Raw HTML, inserted as it is: a fixed string or a Signal to follow.
+    ///
+    /// The browser runs whatever it contains, so never pass it text that
+    /// came from a user or from the network: for that, use
+    /// [`sanitized_html`](Dapp::sanitized_html), or `markdown`, which never
+    /// lets markup through.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// dapp.html("<p>Made with <strong>Dappr</strong></p>");
+    /// ```
+    pub fn html(&self, html: impl IntoSignal<String>) -> RawHtml {
+        let el = RawHtml::new(html);
         self.append(el.get_element());
         el
     }
 
-    /// Returns a reactive static that injects sanitized HTML in the page.
+    /// Raw HTML, sanitized first: `sanitize` says how much markup to keep.
+    /// Needs the `sanitizehtml` feature.
     ///
-    /// > Data Display
-    ///
-    /// Internally it wraps a `<div>` tag that wraps around the injected HTML.
-    /// It takes a [`Sanitize`] level, which says what to take out.
-    ///
-    /// <div class="warning">This element requires the following feature to be activated: <b>sanitizehtml</b></div>
-    ///
-    /// The sanitizer is a full HTML parser: it adds about 550 KiB gzipped to
-    /// the wasm of an app that sanitizes, and nothing to one that only turns
-    /// the feature on.
-    ///
-    /// # Example
     /// ```no_run
-    /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
-    ///
-    /// #[wasm_bindgen(main)]
-    /// fn main() {
-    ///     let dapp = Dapp::new();
-    ///     # #[cfg(any(feature = "sanitizehtml", doc, test))]
-    ///     let html = dapp.sanitized_html_static(
-    ///         "Example of sanitized HTML which removes also <a href='#'>links</a>.",
-    ///         Sanitize::Restricted
-    ///     );
-    /// }
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let comment = dapp.text_input("Comment");
+    /// dapp.sanitized_html(comment.value(), Sanitize::Untrusted);
     /// ```
     #[cfg(any(feature = "sanitizehtml", doc, test))]
-    pub fn sanitized_html_static(&self, raw_html: &str, sanitize: Sanitize) -> RawHtmlStatic {
-        let el = RawHtmlStatic::sanitized(raw_html, sanitize);
-        self.append(el.get_element());
-        el
-    }
-
-    /// Returns a reactive element that injects sanitized HTML in the page.
-    ///
-    /// > Data Display
-    ///
-    /// Internally it wraps a `<div>` tag that wraps around the injected HTML.
-    /// Optionally, it can take an initial value.
-    /// If present, the text will be initialized to that initial value,
-    /// otherwise the text will be rendered only when the Signal is first dispatched.
-    /// It takes a [`Sanitize`] level, which says what to take out.
-    ///
-    /// <div class="warning">This element requires the following feature to be activated: <b>sanitizehtml</b></div>
-    ///
-    /// The sanitizer is a full HTML parser: it adds about 550 KiB gzipped to
-    /// the wasm of an app that sanitizes, and nothing to one that only turns
-    /// the feature on.
-    ///
-    /// # Example
-    /// ```no_run
-    /// use dappr::prelude::*;
-    /// use wasm_bindgen::prelude::*;
-    ///
-    /// #[wasm_bindgen(main)]
-    /// fn main() {
-    ///     let dapp = Dapp::new();
-    ///     let html_input = dapp.input("Html to inject");
-    ///     # #[cfg(any(feature = "sanitizehtml", doc, test))]
-    ///     let html = dapp.sanitized_html(
-    ///         "{}", html_input.text(),
-    ///         Some("Injected code goes here!"),
-    ///         Sanitize::Basic
-    ///     );
-    /// }
-    /// ```
-    #[cfg(any(feature = "sanitizehtml", doc, test))]
-    pub fn sanitized_html<T: Display + Clone + 'static>(
-        &self,
-        template: &str,
-        signal: Signal<T>,
-        init: Option<&str>,
-        sanitize: Sanitize,
-    ) -> RawHtml {
-        let el = RawHtml::sanitized(template, signal, init, sanitize);
+    pub fn sanitized_html(&self, html: impl IntoSignal<String>, sanitize: Sanitize) -> RawHtml {
+        let el = RawHtml::sanitized(html, sanitize);
         self.append(el.get_element());
         el
     }
 }
 
-/// text! macro: prints a text to the page.
+/// Adds the page's title to the current container: the one being filled by
+/// [`with`](crate::app::Dapp::with), otherwise the page. It is
+/// [`title`](crate::app::Dapp::title) without naming the container, and
+/// returns what that returns.
 ///
-/// The `text!` maro iutputs a text to the page. It accepts various paraeters,
-/// and it can handle both static and responsive texts.
-///
-/// # Examples
-///
-/// Text without specifiers:
-/// ```no_run
-/// use dappr::prelude::*;
-/// use wasm_bindgen::prelude::*;
-///
-/// #[wasm_bindgen(main)]
-/// pub fn main() {
-///     dapp!(dapp, {
-///         text!("Welcome to dappr!"); // Static text
-///         let input = dapp.input("What's your name?");
-///         text!("Hello, {}!", input.text());  // Responsive text, not initialized
-///                                             // The text appears only when the input is initialized
-///         // The following is initialized text
-///         text!(
-///             "Text in input: {}", // This appears only when the input is updated
-///             input.text(),
-///             "This text will be updated when you type your name" // Initial text
-///         );
-///     });
-/// }
-/// ```
-///
-/// Above you can see the three main kinds of `text!`:
-/// - *Static text*: This is always on the page.
-/// - *Responsive, un-initialized text*: This text appears when the signal it contains gets dispatched.
-/// - *Responsive, initialized text*: This text has two parts,
-///   one that is displayed up until the signal it contains gets dispatched, and another one that appears after.
-///
-/// *Notice* that the texts that appears after the Signal is dispatched doesn't need to appear inside the
+/// - `title!(text)`: fixed text, or a Signal to follow.
+/// - `title!("template", signals..)`: a template as in `println!`, whose
+///   `{}`s are filled in by the Signals that follow it, kept up to date (see
+///   [`live!`](crate::live)). `{name}` fills in a variable, once; a lone
+///   literal is a template too.
 ///
 /// ```no_run
-/// use dappr::prelude::*;
-/// use wasm_bindgen::prelude::*;
-///
-/// #[wasm_bindgen(main)]
-/// pub fn main() {
-///     dapp!(dapp, {
-///         let input = dapp.input("What's your name?");
-///         text!(
-///             "Finally, you wrote something!", // The template does not carry the Signal
-///             input.text(),
-///             "This text will be updated when you type your name" // Initial text
-///         );
-///     });
-/// }
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// # let region = Signal::new("North".to_string());
+/// # let count = Signal::new(3);
+/// # let user = "Ada";
+/// title!("Orders explorer");
+/// title!("Orders in the {}", region);
 /// ```
+#[macro_export]
+macro_rules! title {
+    ($fmt:literal $(, $signal:expr)* $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.title($crate::live!($fmt $(, $signal)*)))
+    };
+    ($text:expr $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.title($text))
+    };
+}
+
+/// Adds a muted line under the title to the current container: the one
+/// being filled by [`with`](crate::app::Dapp::with), otherwise the page. It
+/// is [`subtitle`](crate::app::Dapp::subtitle) without naming the container,
+/// and returns what that returns.
 ///
-/// ### Specifiers
+/// - `subtitle!(text)`: fixed text, or a Signal to follow.
+/// - `subtitle!("template", signals..)`: a template as in `println!`, whose
+///   `{}`s are filled in by the Signals that follow it, kept up to date (see
+///   [`live!`](crate::live)). `{name}` fills in a variable, once; a lone
+///   literal is a template too.
 ///
-/// An example with specifiers, they can be static, responsive un-initialized, and responsive initialized:
 /// ```no_run
-/// use dappr::prelude::*;
-/// use wasm_bindgen::prelude::*;
-///
-/// #[wasm_bindgen(main)]
-/// pub fn main() {
-///     dapp!(dapp, {
-///         text!("<b>Welcome to dappr!<b>", _html); // Static raw HTML, injected into the page
-///         let input = dapp.input("Enter some HTML code");
-///         // The following two can be very dangerous, but we will wrap them in `<pre>`
-///         //    to mitigate a little the effects,although `<pre>` can easily be hijacked.
-///         text!("<pre>{}</pre>", input.text());  // Responsive raw HTML, not initialized
-///                                             // The text appears only when the input is initialized
-///         // The following is initialized text, with SANITIZED HTML
-///         // For this to compile, there is need of the `sanitizehtml` feature
-///         text!(
-///             "Sanitized HTML: {}",
-///             input.text(),
-///             "The HTML code injected here will be totally stripped off." // Initial text
-///         );
-///     });
-/// }
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// # let region = Signal::new("North".to_string());
+/// # let count = Signal::new(3);
+/// # let user = "Ada";
+/// subtitle!("Sixty orders from the spring");
+/// subtitle!("{} orders shown", count);
 /// ```
-/// ### Specifiers list
-/// > Remeber the underscore `_` for the specifiers!
+#[macro_export]
+macro_rules! subtitle {
+    ($fmt:literal $(, $signal:expr)* $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.subtitle($crate::live!($fmt $(, $signal)*)))
+    };
+    ($text:expr $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.subtitle($text))
+    };
+}
+
+/// Adds a section heading to the current container: the one being filled by
+/// [`with`](crate::app::Dapp::with), otherwise the page. It is
+/// [`header`](crate::app::Dapp::header) without naming the container, and
+/// returns what that returns.
 ///
-/// **HTML-related**
-/// - `_h1`, `_h2`, `_h3`, `_h4`, `_h5`
-/// - `_div`, `_p`
+/// - `header!(text)`: fixed text, or a Signal to follow.
+/// - `header!("template", signals..)`: a template as in `println!`, whose
+///   `{}`s are filled in by the Signals that follow it, kept up to date (see
+///   [`live!`](crate::live)). `{name}` fills in a variable, once; a lone
+///   literal is a template too.
 ///
-/// **Semantic**
-/// - `_title`, `_part`, `_chapter`, `_paragraph`, `_subparagraph`: these roughly correspond to h1..h5.
-/// - `_subtitle`: can be placed under any semantic title above.
-/// - `_date`: styles a date.
+/// ```no_run
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// # let region = Signal::new("North".to_string());
+/// # let count = Signal::new(3);
+/// # let user = "Ada";
+/// header!("Sales");
+/// header!("Sales in the {}", region);
+/// ```
+#[macro_export]
+macro_rules! header {
+    ($fmt:literal $(, $signal:expr)* $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.header($crate::live!($fmt $(, $signal)*)))
+    };
+    ($text:expr $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.header($text))
+    };
+}
+
+/// Adds a smaller heading to the current container: the one being filled by
+/// [`with`](crate::app::Dapp::with), otherwise the page. It is
+/// [`subheader`](crate::app::Dapp::subheader) without naming the container,
+/// and returns what that returns.
 ///
-/// **Data Display**
-/// - `_html`: injects HTML on the page. If followed by a [`Sanitize`] specifier, it sanitize the HTML before injection.
-/// - `_md`: renders the text as Markdown (see `Dapp::markdown`; needs the `markdown` feature). Works with a template and a signal too.
-/// - `_latex`: renders the text as a LaTeX equation (see `Dapp::latex`; needs the `latex` feature). Works with a template and a signal too.
+/// - `subheader!(text)`: fixed text, or a Signal to follow.
+/// - `subheader!("template", signals..)`: a template as in `println!`, whose
+///   `{}`s are filled in by the Signals that follow it, kept up to date (see
+///   [`live!`](crate::live)). `{name}` fills in a variable, once; a lone
+///   literal is a template too.
+///
+/// ```no_run
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// # let region = Signal::new("North".to_string());
+/// # let count = Signal::new(3);
+/// # let user = "Ada";
+/// subheader!("By product");
+/// subheader!("Top {} products", count);
+/// ```
+#[macro_export]
+macro_rules! subheader {
+    ($fmt:literal $(, $signal:expr)* $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.subheader($crate::live!($fmt $(, $signal)*)))
+    };
+    ($text:expr $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.subheader($text))
+    };
+}
+
+/// Adds a paragraph to the current container: the one being filled by
+/// [`with`](crate::app::Dapp::with), otherwise the page. It is
+/// [`text`](crate::app::Dapp::text) without naming the container, and
+/// returns what that returns.
+///
+/// - `text!(text)`: fixed text, or a Signal to follow.
+/// - `text!("template", signals..)`: a template as in `println!`, whose
+///   `{}`s are filled in by the Signals that follow it, kept up to date (see
+///   [`live!`](crate::live)). `{name}` fills in a variable, once; a lone
+///   literal is a template too.
+///
+/// ```no_run
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// # let region = Signal::new("North".to_string());
+/// # let count = Signal::new(3);
+/// # let user = "Ada";
+/// text!("Pick a region on the left.");
+/// text!("Hello, {user}!"); // a variable, written once
+/// text!("{} orders in the {}", count, region); // two Signals, followed
+/// ```
 #[macro_export]
 macro_rules! text {
-    ($text:expr) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.text_static($text);
-        });
+    ($fmt:literal $(, $signal:expr)* $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.text($crate::live!($fmt $(, $signal)*)))
     };
-    ($text:expr, _h1) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h1_static($text);
-        });
+    ($text:expr $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.text($text))
     };
-    ($text:expr, _h2) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h2_static($text);
-        });
+}
+
+/// Adds small muted text to the current container: the one being filled by
+/// [`with`](crate::app::Dapp::with), otherwise the page. It is
+/// [`caption`](crate::app::Dapp::caption) without naming the container, and
+/// returns what that returns.
+///
+/// - `caption!(text)`: fixed text, or a Signal to follow.
+/// - `caption!("template", signals..)`: a template as in `println!`, whose
+///   `{}`s are filled in by the Signals that follow it, kept up to date (see
+///   [`live!`](crate::live)). `{name}` fills in a variable, once; a lone
+///   literal is a template too.
+///
+/// ```no_run
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// # let region = Signal::new("North".to_string());
+/// # let count = Signal::new(3);
+/// # let user = "Ada";
+/// caption!("Source: the 2026 orders export.");
+/// caption!("Updated {} times", count);
+/// ```
+#[macro_export]
+macro_rules! caption {
+    ($fmt:literal $(, $signal:expr)* $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.caption($crate::live!($fmt $(, $signal)*)))
     };
-    ($text:expr, _h3) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h3_static($text);
-        });
+    ($text:expr $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.caption($text))
     };
-    ($text:expr, _h4) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h4_static($text);
-        });
+}
+
+/// Adds Markdown to the current container: the one being filled by
+/// [`with`](crate::app::Dapp::with), otherwise the page. It is
+/// [`markdown`](crate::app::Dapp::markdown) without naming the container.
+/// Needs the `markdown` feature.
+///
+/// - `markdown!(source)`: fixed source, or a Signal to follow. A lone literal
+///   is shown as it is, braces and all.
+/// - `markdown!("template", signals..)`: a template as in `println!`, whose
+///   `{}`s are filled in by the Signals that follow it, kept up to date (see
+///   [`live!`](crate::live)). Literal braces are then written `{{` and `}}`.
+///
+/// ```no_run
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// # let total = Signal::new(28.5);
+/// markdown!("**Bold**, *italic* and a [link](https://example.com).");
+/// markdown!("Total: **{}**", total);
+/// ```
+#[cfg(feature = "markdown")]
+#[macro_export]
+macro_rules! markdown {
+    ($fmt:literal, $($signal:expr),+ $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.markdown($crate::live!($fmt, $($signal),+)))
     };
-    ($text:expr, _h5) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h5_static($text);
-        });
+    ($source:expr $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.markdown($source))
     };
-    ($text:expr, _p) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.p_static($text);
-        });
+}
+
+/// Adds an equation in LaTeX to the current container: the one being filled
+/// by [`with`](crate::app::Dapp::with), otherwise the page. It is
+/// [`latex`](crate::app::Dapp::latex) without naming the container. Needs the
+/// `latex` feature.
+///
+/// - `latex!(source)`: fixed source, or a Signal to follow. A lone literal
+///   is shown as it is, braces and all.
+/// - `latex!("template", signals..)`: a template as in `println!`, whose
+///   `{}`s are filled in by the Signals that follow it, kept up to date (see
+///   [`live!`](crate::live)). Literal braces are then written `{{` and `}}`.
+///
+/// ```no_run
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// # let total = Signal::new(28.5);
+/// latex!(r"A = P \left(1 + \frac{r}{n}\right)^{nt}");
+/// latex!(r"x = {}", total); // with a Signal: a template, so write braces as {{ }}
+/// ```
+#[cfg(feature = "latex")]
+#[macro_export]
+macro_rules! latex {
+    ($fmt:literal, $($signal:expr),+ $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.latex($crate::live!($fmt, $($signal),+)))
     };
-    ($text:expr, _div) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.div_static($text);
-        });
-    };
-    ($text:expr, _title) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.title_static($text);
-        });
-    };
-    ($text:expr, _subtitle) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.subtitle_static($text);
-        });
-    };
-    ($text:expr, _date) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.date_static($text);
-        });
-    };
-    ($text:expr, _part) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.part_static($text);
-        });
-    };
-    ($text:expr, _chapter) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.chapter_static($text);
-        });
-    };
-    ($text:expr, _paragraph) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.paragraph_static($text);
-        });
-    };
-    ($text:expr, _subparagraph) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.subparagraph_static($text);
-        });
-    };
-    ($text:expr, _md) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.markdown($text);
-        });
-    };
-    ($text:expr, _latex) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.latex($text);
-        });
-    };
-    ($text:expr, _html) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.html_static($text);
-        });
-    };
-    //#[cfg(any(feature = "sanitizehtml", doc, test))]
-    ($text:expr, _html, $sanitize:expr) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.sanitized_html_static($text, $sanitize);
-        });
-    };
-    ($template:expr, $signal:expr) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.text($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _h1) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h1($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _h2) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h2($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _h3) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h3($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _h4) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h4($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _h5) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h5($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _p) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.p($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _div) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.div($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _title) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.title($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _subtitle) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.subtitle($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _date) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.date($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _part) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.part($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _chapter) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.chapter($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _paragraph) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.paragraph($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _subparagraph) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.subparagraph($template, $signal, None);
-        });
-    };
-    ($template:expr, $signal:expr, _md) => {
-        $crate::app::with_current(|dapp_instance| {
-            let template = ::std::string::String::from($template);
-            dapp_instance
-                .markdown(($signal).map(move |value| template.replace("{}", &value.to_string())));
-        });
-    };
-    ($template:expr, $signal:expr, _latex) => {
-        $crate::app::with_current(|dapp_instance| {
-            let template = ::std::string::String::from($template);
-            dapp_instance
-                .latex(($signal).map(move |value| template.replace("{}", &value.to_string())));
-        });
-    };
-    ($template:expr, $signal:expr, _html) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.html($template, $signal, None);
-        });
-    };
-    //#[cfg(any(feature = "sanitizehtml", doc, test))]
-    ($template:expr, $signal:expr, _html, $sanitize:expr) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.sanitized_html($template, $signal, None, $sanitize);
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.text($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _h1) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h1($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _h2) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h2($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _h3) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h3($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _h4) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h4($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _h5) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.h5($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _p) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.p($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _div) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.div($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _title) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.title($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _subtitle) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.subtitle($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _date) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.date($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _part) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.part($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _chapter) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.chapter($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _paragraph) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.paragraph($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _subparagraph) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.subparagraph($template, $signal, Some($init));
-        });
-    };
-    ($template:expr, $signal:expr, $init:expr, _html) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.html($template, $signal, Some($init));
-        });
-    };
-    //#[cfg(any(feature = "sanitizehtml", doc, test))]
-    ($template:expr, $signal:expr, $init:expr, _html, $sanitize:expr) => {
-        $crate::app::with_current(|dapp_instance| {
-            dapp_instance.sanitized_html($template, $signal, Some($init), $sanitize);
-        });
+    ($source:expr $(,)?) => {
+        $crate::app::with_current(|__dapp| __dapp.latex($source))
     };
 }

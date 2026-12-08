@@ -25,7 +25,7 @@ Its `.value()` is a `Signal<T>` of the right type: no parsing strings.
 let name = dapp.text_input("Name").placeholder("Ada Lovelace");
 let bio = dapp.textarea("About you").rows(4).placeholder("A few words");
 
-dapp.p("Hello, {}!", name.value(), Some("Hello!"));
+dapp.text(live!("Hello, {}!", name.value()));
 # let _ = bio;
 # }
 ```
@@ -65,7 +65,7 @@ let agree = dapp.checkbox("I agree to the terms", false);
 let dark = dapp.switch("Dark mode", true);
 
 let ready = agree.value().map(|ok| if *ok { "Ready" } else { "Please agree first" });
-dapp.p("{}", ready, Some("Please agree first"));
+dapp.text(ready);
 # let _ = dark;
 # }
 ```
@@ -114,7 +114,7 @@ impl fmt::Display for Plan {
 # fn demo(dapp: &Dapp) {
 let plan = dapp.radio("Plan", &[Plan::Free, Plan::Pro, Plan::Team]);
 let price = plan.value().map(|plan| format!("{:.2} a month", plan.monthly_price()));
-dapp.p("{}", price, Some("0.00 a month"));
+dapp.text(price);
 # }
 ```
 
@@ -152,12 +152,6 @@ The file is read inside the browser and never sent anywhere. The value is
 `None` until a file is picked, then an `UploadedFile` with `name()`, `size()`,
 `text()`, `bytes()` and `table()`. More in [Loading data while the app
 runs](loading.md).
-
-## The old `input`
-
-Before typed inputs, there was `dapp.input(placeholder)`: a box without a
-label, whose `.text()` is a `Signal<String>`. It still works; prefer
-`text_input`.
 
 ## What every field can do
 

@@ -8,7 +8,7 @@ wasm_bindgen_test_configure!(run_in_browser);
 #[wasm_bindgen_test]
 fn test_html_insertion() {
     let dapp = Dapp::new();
-    dapp.html_static("<h1>Test RawHtml</h1>");
+    dapp.html("<h1>Test RawHtml</h1>");
 
     let document: Document = window().unwrap().document().unwrap();
     let body = document.body().unwrap();
@@ -22,12 +22,14 @@ fn shown(component: &impl Component) -> String {
     component.get_element().inner_html()
 }
 
+/// HTML following a Signal shows its current value at once, inserted as
+/// it is, and each new one.
 #[wasm_bindgen_test]
-fn test_html_shows_its_signal_as_it_is() {
+fn test_html_shows_its_signal_at_once_and_as_it_is() {
     let dapp = Dapp::new();
-    let typed = Signal::new(String::new());
-    let html = dapp.html("<b>{}</b>", typed.clone(), Some("<em>waiting</em>"));
-    assert_eq!(shown(&html), "<em>waiting</em>");
+    let typed = Signal::new(String::from("<em>waiting</em>"));
+    let html = dapp.html(live!("<b>{}</b>", typed));
+    assert_eq!(shown(&html), "<b><em>waiting</em></b>");
 
     typed.set(String::from("<i>typed</i>"));
     assert_eq!(shown(&html), "<b><i>typed</i></b>");
@@ -37,7 +39,7 @@ fn test_html_shows_its_signal_as_it_is() {
 #[wasm_bindgen_test]
 fn test_sanitized_html_takes_out_what_its_level_does_not_allow() {
     let dapp = Dapp::new();
-    let fixed = dapp.sanitized_html_static(
+    let fixed = dapp.sanitized_html(
         "<p>A <a href='https://example.com'>link</a> and <em>emphasis</em></p>",
         Sanitize::Restricted,
     );
@@ -49,13 +51,8 @@ fn test_sanitized_html_takes_out_what_its_level_does_not_allow() {
     );
 
     // Each new value is sanitized too, not only the first.
-    let typed = Signal::new(String::new());
-    let live = dapp.sanitized_html(
-        "{}",
-        typed.clone(),
-        Some("<script>alert(1)</script>start"),
-        Sanitize::RemoveAll,
-    );
+    let typed = Signal::new(String::from("<b>start</b>"));
+    let live = dapp.sanitized_html(&typed, Sanitize::RemoveAll);
     assert_eq!(shown(&live).trim(), "start");
 
     typed.set(String::from("<b>bold</b> text<script>alert(2)</script>"));

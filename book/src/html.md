@@ -5,21 +5,21 @@ When nothing else fits, you can put HTML on the page yourself.
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-dapp.html_static("<p>Made with <strong>Dappr</strong>.</p>");
-
-// or with text!
-text!("<em>Also</em> raw HTML", _html);
+dapp.html("<p>Made with <strong>Dappr</strong>.</p>");
 # }
 ```
 
-And following a Signal, with a template, like reactive text:
+Like text, it can follow a Signal: give it one, or write one from a
+template with [`live!`](signals.md#text-from-a-template-live).
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let level = dapp.slider("Level", 1.0, 6.0, 2.0).value();
 let tag = level.map(|l| format!("<h{l}>A heading of level {l}</h{l}>"));
-dapp.html("{}", tag, Some("<h2>A heading of level 2</h2>"));
+dapp.html(tag);
+
+dapp.html(live!("<p>Level <strong>{}</strong></p>", level));
 # }
 ```
 
@@ -36,7 +36,7 @@ cleaned before it is inserted:
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let comment = "<b>Nice!</b> <script>alert('gotcha')</script> <a href='https://example.com'>link</a>";
-dapp.sanitized_html_static(comment, Sanitize::Basic);
+dapp.sanitized_html(comment, Sanitize::Basic);
 # }
 ```
 
@@ -48,8 +48,15 @@ dapp.sanitized_html_static(comment, Sanitize::Basic);
 | `Sanitize::Untrusted` | emphasis and links |
 | `Sanitize::RemoveAll` | text only |
 
-`text!("…", _html, Sanitize::Basic)` and `dapp.sanitized_html(template, signal,
-initial, level)` do the same.
+It takes a Signal too, and cleans each new value as it comes:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let comment = dapp.textarea("Your comment");
+dapp.sanitized_html(comment.value(), Sanitize::Basic);
+# }
+```
 
 For most "show what the user wrote" needs, Markdown is simpler: it is safe
 without any feature, and users can still format their text.

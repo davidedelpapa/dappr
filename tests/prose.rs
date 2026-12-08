@@ -155,16 +155,18 @@ fn test_latex_from_untrusted_text_is_inert() {
 
 #[cfg(all(feature = "markdown", feature = "latex"))]
 #[wasm_bindgen_test]
-fn test_text_macro_md_and_latex_specifiers() {
+fn test_markdown_and_latex_macros() {
     let total = Signal::new(3);
     dapp!(dapp, {
         let card = dapp.card();
         card.id("prose-macro");
         card.with(|_| {
-            text!("Some *emphasis*", _md);
-            text!("Total: **{}**", total.clone(), _md);
-            text!(r"\sqrt{2}", _latex);
-            text!(r"n = {}", total.clone(), _latex);
+            markdown!("Some *emphasis*");
+            // Alone, the text is not a template: its braces are shown.
+            markdown!("Braces {stay}");
+            markdown!("Total: **{}**", total);
+            latex!(r"\sqrt{2}");
+            latex!(r"n = {}", total);
         });
     });
     let card: Element = web_sys::window()
@@ -174,6 +176,7 @@ fn test_text_macro_md_and_latex_specifiers() {
         .get_element_by_id("prose-macro")
         .unwrap();
     assert_eq!(one(&card, "em").text_content().unwrap(), "emphasis");
+    assert!(card.text_content().unwrap().contains("Braces {stay}"));
     assert_eq!(one(&card, "strong").text_content().unwrap(), "3");
     assert_eq!(count(&card, "msqrt"), 1);
     assert_eq!(count(&card, "math"), 2);

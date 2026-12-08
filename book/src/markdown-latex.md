@@ -56,14 +56,16 @@ preview.card().markdown(notes.value());      // a live preview
 # }
 ```
 
-With `text!`, the `_md` specifier renders Markdown, with or without a signal:
+`markdown!` writes to the current container, like the [text
+macros](text.md#the-macros). Text given alone is shown as it is; a template
+followed by Signals is filled in, as with `live!`:
 
 ```rust
 # use dappr::prelude::*;
 # fn demo() {
 let total = Signal::new(1113.70);
-text!("Some *emphasis*", _md);
-text!("That is **{}** earned in interest.", total, _md);
+markdown!("Some *emphasis*");
+markdown!("That is **{}** earned in interest.", total);
 # }
 ```
 
@@ -114,7 +116,9 @@ In `format!`, braces that belong to LaTeX are doubled (`{{` `}}`), and single
 ones are Rust's. It reads poorly but works; building the string with `+` or
 `replace` is an alternative.
 
-`text!("x = {}", value, _latex)` does the same with a template.
+`latex!` writes to the current container. Followed by Signals, its text is a
+template, with the same doubled braces: `latex!(r"x^{{{}}}", n)`. Given alone,
+the LaTeX is shown as it is, braces and all: `latex!(r"e^{i\pi} + 1 = 0")`.
 
 ### How it works, and fonts
 

@@ -1,103 +1,110 @@
 # Text
 
-Text comes in two kinds: **static** text, written once, and **reactive** text,
-which follows a Signal.
+Each kind of text has a method, and a macro of the same name. Both take fixed
+text, or a Signal to follow.
 
-## Static text
+## The kinds of text
 
-Each kind of text has a method ending in `_static`:
+| Method | Macro | Is |
+|---|---|---|
+| `title` | `title!` | the page title, an `<h1>` |
+| `subtitle` | `subtitle!` | a muted line under the title |
+| `header` | `header!` | a section heading, an `<h2>` |
+| `subheader` | `subheader!` | a smaller heading, an `<h3>` |
+| `text` | `text!` | a paragraph |
+| `caption` | `caption!` | small, muted text: what a chart or a table shows |
+| `markdown` | `markdown!` | Markdown (see [Markdown and LaTeX](markdown-latex.md)) |
+| `latex` | `latex!` | a LaTeX equation |
+| `html`, `sanitized_html` | | HTML (see [Raw HTML](html.md)) |
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-dapp.title_static("Quarterly report");       // the page title (an <h1>)
-dapp.subtitle_static("Sales, Q3 2026");      // a line under it
-dapp.h2_static("Summary");                   // headings: h1_static .. h5_static
-dapp.p_static("Revenue grew in every region.");
-dapp.div_static("A plain block of text.");
-dapp.date_static("2026-10-01");
+dapp.title("Quarterly report");
+dapp.subtitle("Sales, Q3 2026");
+dapp.header("Summary");
+dapp.text("Revenue grew in every region.");
+dapp.subheader("By region");
+dapp.caption("Figures are provisional until the 10th.");
 # }
 ```
 
-There are also names that follow the structure of a document, if you prefer
-them: `part_static` (h2), `chapter_static` (h3), `paragraph_static` (h4) and
-`subparagraph_static` (h5).
+Every container has the same methods: `card.header("Totals")` puts a heading
+in a card.
 
-## Reactive text
+## Text that follows a Signal
 
-Without `_static`, the same methods take a **template**, a **Signal** and an
-**initial text**. Every `{}` in the template is replaced by the signal's value
-whenever it changes:
+Give the same methods a Signal instead of text, and the text follows it. It
+shows the current value at once, and each new one as it comes:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let name = dapp.text_input("Your name").value();
+let shout = name.map(|name| name.to_uppercase());
+dapp.text(shout);
+# }
+```
+
+A Signal of a number, a `bool` or a `char` is text too: `dapp.text(&count)`.
+
+To put the value inside a sentence, write the text from a template with
+[`live!`](signals.md#text-from-a-template-live). Each `{}` is filled in with
+the next Signal, as `format!` would, and the text is written again whenever
+one of them changes:
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let count = Signal::new(0);
-dapp.h3("Clicked {} times", count.clone(), Some("Clicked 0 times"));
+dapp.subheader(live!("Clicked {} times", count));
 
 let plus = dapp.button("Click me");
 plus.pressed(move || count.set(count.get() + 1));
 # }
 ```
 
-> **The initial text matters.** Reactive text shows the initial text until the
-> signal *changes* for the first time; it does not show the signal's current
-> value on its own. Pass `None` and the text starts out empty. Until this
-> changes, give an initial text that says what the current value means.
+Everything `format!` understands works: `{:.2}`, `{:>8}`, and `{name}` to fill
+in a plain variable.
 
-The value can be of any type that implements `Display`: numbers, strings, your
-own types.
+## The macros
 
-## `text!`: the shorthand
-
-`text!` does the same with less typing, and without naming the page:
+Each macro writes to the page without naming it, and reads its text as
+`println!` does: a template, whose `{}` are filled in by the Signals after it.
 
 ```rust
 # use dappr::prelude::*;
 # fn demo() {
 dapp!(dapp, {
-    text!("Quarterly report", _title);
-    text!("Sales, Q3 2026", _subtitle);
-    text!("A paragraph: with no specifier, text! is a paragraph.");
+    title!("Quarterly report");
+    subtitle!("Sales, Q3 2026");
 
     let name = dapp.text_input("Name");
-    // template, signal, initial text, and optionally a specifier
-    text!("Hello, {}!", name.value(), "Hello, stranger!");
-    text!("Welcome, {}", name.value(), "Welcome", _h3);
+    text!("Hello, {}!", name.value());     // follows the box
+    caption!("{} letters", name.value().map(|name| name.chars().count()));
 });
 # }
 ```
 
-The specifier at the end says what kind of text it is. Note the underscore:
+`text!("Hello, {}!", name.value())` is `dapp.text(live!("Hello, {}!",
+name.value()))`, written to the current container. As with `println!`:
 
-| Specifier | Is |
-|---|---|
-| *(none)*, `_p` | a paragraph |
-| `_title`, `_subtitle` | the page title and the line under it |
-| `_h1` … `_h5` | headings |
-| `_part`, `_chapter`, `_paragraph`, `_subparagraph` | headings h2 … h5 |
-| `_div`, `_date` | a plain block, a date |
-| `_md` | Markdown (see [Markdown and LaTeX](markdown-latex.md)) |
-| `_latex` | a LaTeX equation |
-| `_html` | raw HTML (see [Raw HTML](html.md)) |
+- a plain variable can be named in the template: `text!("Region: {region}")`;
+- braces you want to show are doubled: `text!("Write {{}} for a value")`.
 
-`text!` takes one, two or three arguments before the specifier:
+Anything other than a template is shown as it is: a `String`, or a Signal to
+follow, as in `text!(shout)`.
 
-```rust,ignore
-text!("Fixed text", _h2);                       // static
-text!("Value: {}", signal);                     // reactive, starts empty
-text!("Value: {}", signal, "Value: none yet");  // reactive, with an initial text
-```
+`markdown!` and `latex!` differ in one way: LaTeX is full of braces, so text
+given alone is shown as it is, `latex!(r"\frac{a}{b}")`. Only a template
+followed by Signals is filled in.
 
-`_md` and `_latex` with a signal show its current value straight away, and take
-no initial text.
+## Where the macros write
 
-## Where `text!` writes
-
-`text!` writes to the page. Inside a container's
-[`with` block](layout.md#filling-a-container-with-a-with-block), it writes to
-that container instead. In practice: use `text!` for the flow of the page, and
-methods (`card.p_static(..)`) when you hold a container.
+The macros write to the page. Inside a container's
+[`with` block](layout.md#filling-a-container-with-a-with-block), they write to
+that container instead. In practice: use the macros for the flow of the page,
+and methods (`card.text(..)`) when you hold a container.
 
 ## Styling text
 
@@ -107,7 +114,7 @@ Every text component is an HTML element underneath, and has the methods of the
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-let note = dapp.p_static("Figures are provisional.");
+let note = dapp.text("Figures are provisional.");
 note.add_class("secondary");
 note.set_attribute("data-tooltip", "Updated nightly");
 # }

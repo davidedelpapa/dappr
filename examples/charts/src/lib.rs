@@ -26,7 +26,7 @@ const ALL_PRODUCTS: &str = "All products";
 #[wasm_bindgen(start)]
 pub fn run() {
     dapp!(dapp, {
-        text!("Charts", _title);
+        title!("Charts");
 
         let [Ok(monthly), Ok(mut orders), Ok(balance), Ok(weather), Ok(servers), Ok(downloads)] = [
             MONTHLY_CSV,
@@ -37,7 +37,7 @@ pub fn run() {
             DOWNLOADS_CSV,
         ]
         .map(DTable::from_csv) else {
-            dapp.p_static("Could not read the example data.");
+            dapp.text("Could not read the example data.");
             return;
         };
         let revenue: Vec<Option<f64>> = orders
@@ -145,8 +145,8 @@ pub fn run() {
             .height(260);
 
         // ---- Dates as they come -------------------------------------------
-        text!("Dates as they come", _h2);
-        dapp.p_static(
+        header!("Dates as they come");
+        dapp.text(
             "Dates are placed by time however they are written, as long as \
              they cannot be misread. Each chart here reads a different form.",
         );

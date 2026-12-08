@@ -31,7 +31,7 @@ let score_for_button = score.clone();     // same signal, second handle
 dapp.button("+1").pressed(move || {
     score_for_button.set(score_for_button.get() + 1);
 });
-dapp.p("Score: {}", score, Some("Score: 0"));
+dapp.text(live!("Score: {}", score));
 # }
 ```
 
@@ -49,7 +49,7 @@ let celsius = dapp.slider("Celsius", -20.0, 40.0, 20.0).value();
 let fahrenheit = celsius.map(|c| c * 9.0 / 5.0 + 32.0);
 let label = fahrenheit.map(|f| format!("{f:.1} °F"));
 
-dapp.p("That is {}", label, Some("That is 68.0 °F"));
+dapp.text(live!("That is {}", label));
 # }
 ```
 
@@ -67,7 +67,7 @@ let price = dapp.number("Price", 9.5).value();
 let quantity = dapp.slider("Quantity", 1.0, 20.0, 3.0).value();
 
 let total = price.zip(&quantity).map(|(p, q)| p * q);
-dapp.p("Total: {}", total, Some("Total: 28.5"));
+dapp.text(live!("Total: {}", total));
 # }
 ```
 
@@ -87,7 +87,7 @@ let gift = dapp.checkbox("Gift wrap (+2)", false).value();
 let total = computed!(price, quantity, gift => {
     price * quantity + if gift { 2.0 } else { 0.0 }
 });
-dapp.p("Total: {}", total, Some("Total: 28.5"));
+dapp.text(live!("Total: {}", total));
 # }
 ```
 
@@ -110,6 +110,34 @@ dapp.table(&shown);
 # }
 ```
 
+## Text from a template: `live!`
+
+`live!` writes a `Signal<String>` from a template, as `format!` writes a
+`String`. Each `{}` is filled in with the current value of the next Signal,
+and the text is written again whenever one of them changes:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let price = dapp.number("Price", 9.5).value();
+let quantity = dapp.slider("Quantity", 1.0, 20.0, 3.0).value();
+let region = "North";
+
+dapp.text(live!("{region}: {} at {:.2} each", quantity, price));
+# }
+```
+
+Everything `format!` understands works: `{:.2}`, `{:>8}`, `{0}`, and
+`{region}` to fill in a plain variable. The Signals are borrowed, as `format!`
+borrows its arguments, so you can keep using them afterwards. `live!` follows
+up to four; for more, or for a value computed from them, use `computed!`.
+
+Why not `format!`? `format!("Total: {}", total.get())` reads the value once,
+so the text never changes. `live!` keeps following.
+
+The text macros call `live!` for you: `text!("Total: {}", total)` is
+`dapp.text(live!("Total: {}", total))`. See [Text](text.md#the-macros).
+
 ## Listening yourself: `subscribe`
 
 Components listen to Signals for you. When you want to run code of your own on
@@ -128,7 +156,7 @@ volume
         warning_for_volume.set(text.to_string());
     })
     .detach();
-dapp.p("{}", warning, None);
+dapp.text(warning);
 # }
 ```
 
@@ -147,7 +175,7 @@ after itself.
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let message = Signal::new("Saving…".to_string());
-dapp.p("{}", message.clone(), Some("Saving…"));
+dapp.text(&message);
 message.update_after_delay("Saved.".to_string(), 1500); // in milliseconds
 # }
 ```

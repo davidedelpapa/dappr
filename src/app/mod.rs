@@ -31,10 +31,10 @@ pub mod text;
 /// #[wasm_bindgen(main)]
 /// pub fn main() {
 ///     dapp!(dapp, {
-///         text!("Hello Dappr!", _title);
-///         text!("Data apps in Rust made easy.", _subtitle);
-///         let input = dapp.input("What's your name?");
-///         text!("Hello, {}!", input.text());
+///         title!("Hello Dappr!");
+///         subtitle!("Data apps in Rust made easy.");
+///         let input = dapp.text_input("What's your name?");
+///         text!("Hello, {}!", input.value());
 ///         let button = dapp.button("Press me!");
 ///         button.pressed(move || {
 ///             text!("Button pressed");
@@ -67,7 +67,7 @@ impl Dapp {
     /// #[wasm_bindgen(main)]
     /// fn main() {
     ///     let dapp = Dapp::new();
-    ///     dapp.title_static("Hello, Dapp!");
+    ///     dapp.title("Hello, Dapp!");
     /// }
     /// ```
     ///
@@ -140,7 +140,7 @@ impl Dapp {
     ///     dapp!(dapp, {
     ///         let [left, right] = dapp.columns();
     ///         left.with(|col| {
-    ///             text!("In the left column", _h3);
+    ///             subheader!("In the left column");
     ///             col.button("Also in the left column");
     ///         });
     ///         right.with(|_| text!("In the right column"));
@@ -204,8 +204,8 @@ pub fn with_current<R>(f: impl FnOnce(&Dapp) -> R) -> R {
 /// #[wasm_bindgen(main)]
 /// pub fn main() {
 ///     dapp!(dapp, {
-///         let input = dapp.input("What's your name?");
-///         text!("Hello, {}!", input.text());
+///         let input = dapp.text_input("What's your name?");
+///         text!("Hello, {}!", input.value());
 ///     });
 /// }
 /// ```

@@ -4,13 +4,21 @@ Every method below is available on the page (`dapp`) and on every container.
 
 ## Text
 
+Each takes fixed text, or a Signal to follow.
+
 | Method | Adds |
 |---|---|
-| `title_static`, `subtitle_static`, `h1_static` … `h5_static`, `p_static`, `div_static`, `date_static` | fixed text |
-| `title`, `subtitle`, `h1` … `h5`, `p`, `div`, `text`, `date` | text following a Signal: `(template, signal, initial)` |
-| `markdown`, `markdown_with_html` | Markdown, fixed or following a `Signal<String>` |
+| `title`, `subtitle` | the page title, and a muted line under it |
+| `header`, `subheader` | headings (`<h2>`, `<h3>`) |
+| `text`, `caption` | a paragraph; small, muted text |
+| `markdown`, `markdown_with_html` | Markdown |
 | `latex` | an equation |
-| `html_static`, `html`, `sanitized_html_static`, `sanitized_html` | raw HTML |
+| `html`, `sanitized_html(html, level)` | raw HTML; HTML sanitized first |
+
+Macros of the same name, `title!` to `caption!`, `markdown!` and `latex!`,
+write to the current container. They read their text as `println!` does:
+`text!("Hello, {}!", name)`. `live!("{} items", count)` writes a
+`Signal<String>` from a template, kept up to date.
 
 ## Inputs (each returns a `Field<T>`)
 
@@ -67,7 +75,7 @@ Rows: `number`, `text`, `bool`, `get`, `cells`.
 
 `Signal::new`, `get`, `set`, `map`, `zip`, `subscribe` (→ `Subscription`:
 keep it or `.detach()`), `update_after_delay`, `subscriber_count`,
-`computed!(a, b => expr)`.
+`computed!(a, b => expr)`, `live!("template", a, b)`.
 Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`.
 
 ## Other

@@ -114,10 +114,10 @@ A compound-interest report: Markdown, math, and a live preview.<br>
 <code>just example-prose</code>
 </td>
 <td width="50%" valign="top">
-<a href="text/"><picture><source media="(prefers-color-scheme: dark)" srcset="text/screenshot-dark.png"><img alt="Dappr text examples: headings from H1 to H5, a paragraph and a div, a text box holding &quot;Dappr&quot;, and text that follows it" src="text/screenshot-light.png" width="400"></picture></a>
+<a href="text/"><picture><source media="(prefers-color-scheme: dark)" srcset="text/screenshot-dark.png"><img alt="Dappr text examples: a title and muted subtitle, headings, a paragraph and a caption, and a text box holding &quot;Ada&quot; with lines that follow it" src="text/screenshot-light.png" width="400"></picture></a>
 
 <b><a href="text/">Text</a></b><br>
-Titles, headings and paragraphs, fixed or following an input.<br>
+Titles, headings, paragraphs and captions, fixed or following an input.<br>
 <code>just example-text</code>
 </td>
 </tr>
@@ -163,6 +163,7 @@ Notifications that come and go, with nothing left behind.<br>
 | filter a table with inputs in a sidebar | [Data: an orders explorer](data/) |
 | chart data, and redraw it when an input changes | [Charts](charts/) |
 | load a CSV or JSON file at runtime, or let users upload one | [Loading data](loading/) |
+| show a sentence that follows an input, like "Hello, Ada!" (`text!`, `live!`) | [Text](text/) |
 | compute something from several inputs | [Inputs: a pizza order](inputs/) |
 | arrange the page in columns, cards and a sidebar | [Layout](layout/) |
 | write a report with equations | [Markdown and LaTeX](prose/) |

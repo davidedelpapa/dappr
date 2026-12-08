@@ -74,8 +74,9 @@ lets the reader collapse objects and arrays; nested `<details>` would do it.
 **What rustream had:** `<DataView<T>>` showed any `Display` value in a `<pre>`
 or a `<div>`.
 
-**Probably not needed:** `text!` and `dapp.text` already show any `Display`
-value. Listed so it is a decision, not an oversight.
+**Probably not needed:** `text!("{value}")` already shows any `Display`
+value, and `Signal::display()` turns a Signal of one into text to follow.
+Listed so it is a decision, not an oversight.
 
 ## Other things parked along the way
 

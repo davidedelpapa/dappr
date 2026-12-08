@@ -18,6 +18,26 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 
 ### Added
 
+#### Text ([#27])
+
+- One method per kind of text, each taking fixed text or a Signal to follow:
+  `title`, `subtitle`, `header` (`<h2>`), `subheader` (`<h3>`), `text` and
+  `caption`. `subtitle` and `caption` are smaller, muted lines.
+- A macro of the same name for each, and `markdown!` and `latex!`, writing
+  to the current container. The text macros read their text as `println!`
+  does: `text!("Hello, {}!", name)` follows the Signal `name`, and
+  `text!("Region: {region}")` fills in a variable. `markdown!` and `latex!`
+  show text given alone as it is, braces and all.
+- `live!("{} of {} done", done, total)`: a `Signal<String>` written from a
+  template and kept up to date, for the methods. Format specs and named
+  variables work as in `format!`; it follows up to four Signals, borrowed.
+- Text following a Signal shows its current value at once. Text that can
+  never change (a string, or a Signal no one else holds) is written once,
+  with nothing bound to it.
+- `Component::bind_text` gives any component text, fixed or following a
+  Signal; calling it again replaces the earlier text.
+- `html` and `sanitized_html` take fixed HTML or a Signal to follow.
+
 #### Styling
 
 - Pico CSS is added to the page by `Dapp::new()`, so an app needs no
@@ -117,7 +137,7 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   addresses become `#`, and the MathML passes through an allowlist.
   `dapp.markdown_with_html` opts in to HTML for trusted text.
 - `text!` gains `_md` and `_latex` specifiers, with or without a template and
-  signal.
+  signal. They became the `markdown!` and `latex!` macros in [#27].
 
 #### Lifetimes ([#10])
 
@@ -203,6 +223,34 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   longer public, because a macro crate can export only macros ([#18]).
   `scan_dir`, `bundle`, `DiscoveredStyle` and the `StyleError` variants
   `Io`, `RustParse` and `Conflicts` were removed before that ([#14]).
+- **Breaking:** the text API is one method per kind of text, each taking
+  fixed text or a Signal, with a macro of the same name. Text following a
+  Signal shows its current value at once; before, it showed an initial text
+  (or nothing) until the Signal first changed, and the initial-text argument
+  is gone. ([#27])
+
+  | Before | After |
+  |---|---|
+  | `title_static("…")`, `h1_static` | `title("…")` |
+  | `subtitle_static` (a `<div>`) | `subtitle("…")` (a muted `<p>`) |
+  | `h2_static`, `part_static` | `header("…")` |
+  | `h3_static` … `h5_static`, `chapter_static`, `paragraph_static`, `subparagraph_static` | `subheader("…")` |
+  | `p_static`, `div_static`, `text_static` | `text("…")` |
+  | `date_static` | `caption("…")` |
+  | `p("Total: {}", total, Some("…"))`, and the same for every kind | `text(live!("Total: {}", total))` |
+  | `html_static`, `sanitized_html_static` | `html`, `sanitized_html` |
+  | `html(template, signal, initial)` | `html(live!(template, signal))` |
+  | `sanitized_html(template, signal, initial, level)` | `sanitized_html(live!(template, signal), level)` |
+  | `text!("…", _title)`, `_subtitle`, `_h2`, `_h3`, `_p` and the other specifiers | `title!("…")`, `subtitle!`, `header!`, `subheader!`, `text!`, `caption!` |
+  | `text!("…", _md)`, `text!("…", _latex)` | `markdown!("…")`, `latex!("…")` |
+  | `text!("…", _html)` | `dapp.html("…")` |
+  | `text!("Hi, {}!", name, "Hi!")` | `text!("Hi, {}!", name)` |
+  | `component.bind_signal(signal, template, initial)` | `component.bind_text(live!(template, signal))` |
+  | `Text::p(..)`, `TextStatic::h1(..)` and the other constructors, `RawHtmlStatic` | the `Dapp` methods; `Text`, `RawHtml` |
+  | `dapp.input(placeholder)`, `SimpleInput` and its `.text()` | `dapp.text_input(label)` and its `.value()` |
+
+  A string literal given alone to a text macro is now a template, as in
+  `println!`: `text!("{{}}")` shows `{}`.
 - Columns are laid out with flexbox instead of a grid, so a hidden column
   leaves no gap. They look the same; each column's share of the width is
   now its `--dappr-weight` CSS property, replacing the row's
@@ -273,6 +321,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   since CSS is added at runtime, and with it the crate's `syn` dependency.
   ([#14])
 - The unused `gloo-events` dependency. ([#11])
+- `dapp.input` and `SimpleInput`, the unlabelled text box from before typed
+  inputs: `text_input` replaces them (see *Changed*). ([#27])
 - The `push`, `push-macros` and `push-all` recipes from the justfile: they
   pushed version bumps straight to `main`, skipping pull requests and CI, and
   published nothing. Until a release recipe arrives with 0.1.0, a release
@@ -304,3 +354,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#23]: https://github.com/davidedelpapa/dappr/pull/23
 [#25]: https://github.com/davidedelpapa/dappr/pull/25
 [#26]: https://github.com/davidedelpapa/dappr/pull/26
+[#27]: https://github.com/davidedelpapa/dappr/pull/27

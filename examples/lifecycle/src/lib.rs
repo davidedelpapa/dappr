@@ -47,19 +47,15 @@ border: none;
 pub fn run() {
     dapp!(dapp, {
         dapp.style(notification::CSS);
-        dapp.title_static("Component lifecycle");
-        dapp.p_static(
+        dapp.title("Component lifecycle");
+        dapp.text(
             "Click \"Post notification\" a few times, then click a notification \
 to dismiss it. Each dismiss really removes the element and its \
 listener -- it isn't just hidden.",
         );
 
         let count = Signal::new(0usize);
-        text!(
-            "Active notifications: {}",
-            count.clone(),
-            "Active notifications: 0"
-        );
+        text!("Active notifications: {}", count);
 
         let post_button = dapp.button("Post notification");
         let clear_button = dapp.button("Clear all");
@@ -87,19 +83,19 @@ listener -- it isn't just hidden.",
             board_for_post.with(|board| {
                 // Each notification is a small container holding a button.
                 let chip = board.container();
-                let active = count_for_post.clone();
-                // A signal derived only for this label: it follows `count`
-                // while the notification is shown, and is freed with it.
+                // A signal derived only for this label: live! fills in
+                // `number` once and follows `count` while the notification
+                // is shown, and the signal is freed with it.
                 // "#4 · 3 active", not "#4 of 3": once one is dismissed, the
                 // numbers no longer count the same thing.
-                let label = active.map(move |active| {
-                    format!(
-                        "Notification #{number} \u{b7} {active} active \u{2014} click to dismiss"
-                    )
-                });
-                let button = chip.button(&label.get());
+                let label = live!(
+                    "Notification #{number} \u{b7} {} active \u{2014} click to dismiss",
+                    count_for_post
+                );
+                let button = chip.button("");
                 button.add_class(notification::chip);
-                button.bind_signal(label, None, None);
+                // The label shows the current text at once, then follows it.
+                button.bind_text(label);
 
                 // Clicking removes the whole notification. `unmount` ends
                 // its listener and its link to `count` as well -- and it is

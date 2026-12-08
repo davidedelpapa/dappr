@@ -82,7 +82,7 @@ dapp.button("Add a kettle (45.00)").pressed(move || {
     cart_for_button.set(next);
 });
 
-dapp.p("Cart total: {}", cart.map(|c| format!("{:.2}", c.total())), Some("Cart total: 0.00"));
+dapp.text(live!("Cart total: {:.2}", cart.map(|c| c.total())));
 # }
 ```
 
@@ -117,7 +117,7 @@ dapp.table(&top);
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let status = Signal::new(String::new());
-dapp.p("{}", status.clone(), None);
+dapp.text(&status);
 
 let status_for_button = status.clone();
 dapp.button("Save").pressed(move || {

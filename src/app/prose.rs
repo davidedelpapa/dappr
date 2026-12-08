@@ -7,8 +7,8 @@
 //! dapp.latex(r"\hat{a} = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sum (x_i - \bar{x})^2}");
 //! ```
 //!
-//! Both also take a `Signal<String>`, and `text!` has `_md` and `_latex`
-//! specifiers for them.
+//! Both also take a `Signal<String>` to follow. The `markdown!` and `latex!`
+//! macros write them to the current container.
 use crate::app::Dapp;
 use crate::communication::IntoSignal;
 #[cfg(feature = "latex")]
