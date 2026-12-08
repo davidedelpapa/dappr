@@ -209,6 +209,9 @@ dapp.button("Search").pressed(move || {
 });
 ```
 
+A component is a handle, as a signal is: `results.clone()` is the same
+container, so you can use it in a callback and outside it.
+
 What a component needs in order to stay live -- its link to a signal, its event
 listeners, signals derived just for it with `map`, `zip` or `computed!` -- lasts
 exactly as long as the component is on the page, and is freed when it leaves.

@@ -10,7 +10,7 @@ Adding and removing components while the app runs, with nothing left behind.
 ## What it shows
 
 - Scoped styles: `style!` generates the class names and the CSS for the notification chips.
-- Components built after startup, from inside a click handler, into a container you keep.
+- Components built after startup, from inside a click handler, into a container the handler keeps a clone of: another handle to the same container.
 - A button whose label follows a Signal: `live!` writes the label from a template, and `bind_text` puts it on the button.
 - `unmount()` takes a notification off the page and ends everything tied to it: its click listener, its link to the `count` Signal, and the Signal derived for its label. `clear()` does the same for a whole container.
 - You never manage those subscriptions yourself: they last exactly as long as the component is on the page.

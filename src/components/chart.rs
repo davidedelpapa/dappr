@@ -71,6 +71,7 @@ struct Parts {
 ///     });
 /// }
 /// ```
+#[derive(Clone)]
 pub struct Chart {
     el: HtmlElement,
     parts: Parts,

@@ -40,6 +40,7 @@ pub const DEFAULT_MAX_ROWS: usize = 1000;
 ///     });
 /// }
 /// ```
+#[derive(Clone)]
 pub struct Table {
     el: HtmlElement,
     data: Signal<DTable>,

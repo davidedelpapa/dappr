@@ -7,37 +7,38 @@ and why you never have to clean up after yourself.
 
 ## Adding from a callback
 
-A callback runs after `dapp!` has finished, so it cannot use the block's
-`dapp`. Keep a container, and add to it:
+A callback runs after `dapp!` has finished, so it cannot borrow the block's
+`dapp`, and what it added to the page would land at the very bottom anyway.
+Give it a container, made where its additions should appear:
 
 ```rust
 # use dappr::prelude::*;
-# use std::rc::Rc;
 # fn demo(dapp: &Dapp) {
-let history = Rc::new(dapp.container());
+let history = dapp.container();
 let guess = dapp.number("Your guess", 50.0).value();
 
-let history_for_button = Rc::clone(&history);
 dapp.button("Guess").pressed(move || {
     let g = guess.get();
     let verdict = if g < 42.0 { "too low" } else if g > 42.0 { "too high" } else { "right!" };
-    history_for_button.text(format!("{g}: {verdict}"));
+    history.text(format!("{g}: {verdict}"));
 });
 # }
 ```
 
-Containers are not `Clone`, hence the `Rc`. Inside a callback, `with` makes
+The callback takes the container with it (`move`). To keep using it outside
+too, give the callback a clone: as with a Signal, a clone of a component is
+another handle to the same thing, not a copy. Inside a callback, `with` makes
 `text!` write to the container:
 
 ```rust
 # use dappr::prelude::*;
-# use std::rc::Rc;
 # fn demo(dapp: &Dapp) {
-let log = Rc::new(dapp.container());
-let log_for_button = Rc::clone(&log);
+let log = dapp.container();
+let log_for_button = log.clone(); // the same container
 dapp.button("Log").pressed(move || {
     log_for_button.with(|_| text!("Pressed."));
 });
+log.add_class("log"); // still usable here
 # }
 ```
 
@@ -45,21 +46,17 @@ dapp.button("Log").pressed(move || {
 
 ```rust
 # use dappr::prelude::*;
-# use std::rc::Rc;
 # fn demo(dapp: &Dapp) {
 let orders = DTable::from_csv("region,units\nNorth,3\nSouth,5\nNorth,8").unwrap();
 let region = dapp.select("Region", &["North", "South"]);
-let details = Rc::new(dapp.container());
+let details = dapp.container();
 
-let show = {
-    let details = Rc::clone(&details);
-    move |region: &str| {
-        details.clear();
-        details.with(|d| {
-            subheader!("Orders from {region}");
-            d.table(orders.filter(|row| row.text("region") == Some(region)));
-        });
-    }
+let show = move |region: &str| {
+    details.clear();
+    details.with(|d| {
+        subheader!("Orders from {region}");
+        d.table(orders.filter(|row| row.text("region") == Some(region)));
+    });
 };
 show(region.get());
 region.value().subscribe(move |r| show(r)).detach();
@@ -76,13 +73,11 @@ Any component can remove itself, even from inside its own click handler:
 
 ```rust
 # use dappr::prelude::*;
-# use std::rc::Rc;
 # fn demo(dapp: &Dapp) {
-let board = Rc::new(dapp.container());
-let board_for_post = Rc::clone(&board);
+let board = dapp.container();
 
 dapp.button("Post a note").pressed(move || {
-    let note = board_for_post.card();
+    let note = board.card();
     note.text("A note. Click the button to dismiss it.");
     let dismiss = note.button("Dismiss");
     dismiss.pressed(move || note.unmount());
@@ -125,8 +120,8 @@ assert_eq!(price.subscriber_count(), 0);   // the derived Signal went too
 Two things to know:
 
 - **A handle you keep still counts.** If you hold a component's struct
-  (`let view = dapp.table(..)`) after unmounting it, the Signals behind it stay
-  alive until you drop it too.
+  (`let view = dapp.table(..)`), or a clone of it, after unmounting it, the
+  Signals behind it stay alive until you drop every handle.
 - **A `Subscription` you hold is yours.** `subscribe` returns one; it ends when
   you drop it, or never if you `.detach()` it. Prefer derived Signals passed to
   components, which clean up after themselves.

@@ -24,6 +24,7 @@ use web_sys::HtmlElement;
 /// dapp.metric("Revenue", revenue.map(|r| format_compact(*r)))
 ///     .delta(change, "% vs last month");
 /// ```
+#[derive(Clone)]
 pub struct Metric {
     el: HtmlElement,
     delta_el: HtmlElement,

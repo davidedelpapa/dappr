@@ -415,3 +415,63 @@ fn test_a_component_can_unmount_itself_while_handling_its_own_click() {
     element.click();
     assert_eq!(count.get(), 2);
 }
+
+/// A clone of a component is another handle to the same component, not a
+/// copy: what is done through one shows through the other.
+#[wasm_bindgen_test]
+fn test_a_clone_is_another_handle_to_the_same_component() {
+    let dapp = Dapp::new();
+
+    // A container: what the clone adds lands in the same place.
+    let log = dapp.container();
+    let log_for_later = log.clone();
+    log_for_later.text("From the clone");
+    assert!(log
+        .get_element()
+        .is_same_node(Some(log_for_later.get_element())));
+    assert_eq!(log.get_element().text_content().unwrap(), "From the clone");
+
+    // A field: one value, one box on the page.
+    let name = dapp.text_input("Name");
+    name.clone().set("Ada".to_string());
+    assert_eq!(name.value().get(), "Ada");
+    let input: HtmlInputElement = name
+        .get_element()
+        .query_selector("input")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    assert_eq!(input.value(), "Ada");
+
+    // A button: a callback added through a clone runs on its clicks.
+    let button = dapp.button("Go");
+    let clicks = Signal::new(0);
+    let counter = clicks.clone();
+    button
+        .clone()
+        .pressed(move || counter.set(counter.get() + 1));
+    button.get_element().click();
+    assert_eq!(clicks.get(), 1);
+}
+
+/// Dropping a handle leaves the component on the page, still following its
+/// Signal. Unmounting through any handle removes it and ends its links.
+#[wasm_bindgen_test]
+fn test_dropping_a_clone_keeps_the_component_and_unmount_through_any_ends_it() {
+    let dapp = Dapp::new();
+    let name = Signal::new("Ada".to_string());
+    let text = dapp.text(live!("Hello, {}!", name));
+    let element = text.get_element().clone();
+
+    drop(text.clone());
+    name.set("Alan".to_string());
+    assert!(element.is_connected());
+    assert_eq!(element.text_content().unwrap(), "Hello, Alan!");
+    assert_eq!(name.subscriber_count(), 1);
+
+    let other = text.clone();
+    drop(text);
+    other.unmount();
+    assert!(!element.is_connected());
+    assert_eq!(name.subscriber_count(), 0);
+}

@@ -42,6 +42,11 @@ pub const SIDEBAR_ID: &str = "dappr-sidebar";
 ///
 /// To make [`text!`](crate::text) write into a container, use
 /// [`with`](Dapp::with).
+///
+/// Cloning a `Container` gives another handle to the same region of the
+/// page: clone it to fill it from a callback, as in the
+/// [`Component`] example.
+#[derive(Clone)]
 pub struct Container {
     dapp: Dapp,
 }

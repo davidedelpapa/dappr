@@ -279,6 +279,7 @@ pub fn latex_to_mathml(latex: &str, display: MathDisplay) -> String {
 /// dapp.latex(r"\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i");
 /// ```
 #[cfg(feature = "latex")]
+#[derive(Clone)]
 pub struct Latex {
     el: HtmlElement,
     source: Signal<String>,
@@ -479,6 +480,7 @@ fn inline_math<'a>(
 /// dapp.markdown("## Results\n\nThe mean is **4.2** (see the [method](#method)).");
 /// ```
 #[cfg(feature = "markdown")]
+#[derive(Clone)]
 pub struct Markdown {
     el: HtmlElement,
     source: Signal<String>,

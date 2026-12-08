@@ -66,26 +66,26 @@ instance. The last call wins.
 
 ## Adding to the page from a button
 
-A callback runs *after* the `dapp!` block has finished, so it cannot use that
-block's `dapp`. Keep a container instead, and fill it from the callback:
+A callback runs *after* the `dapp!` block has finished, so it cannot borrow
+that block's `dapp`. Keep a container instead, and fill it from the callback:
 
 ```rust
 # use dappr::prelude::*;
-# use std::rc::Rc;
 # fn demo(dapp: &Dapp) {
-let log = Rc::new(dapp.container());
+let log = dapp.container();
 let entries = Signal::new(0);
 
-let log_for_button = Rc::clone(&log);
 dapp.button("Add an entry").pressed(move || {
     entries.set(entries.get() + 1);
-    log_for_button.text(format!("Entry number {}", entries.get()));
+    log.text(format!("Entry number {}", entries.get()));
 });
 # }
 ```
 
-Containers are not `Clone`, which is why the example wraps it in an `Rc`.
-[Pages that change while the app runs](dynamic.md) goes further.
+The callback takes the container with it. To keep using it outside as well,
+give the callback a clone, `log.clone()`: another handle to the same
+container, as a Signal's clone is. [Pages that change while the app
+runs](dynamic.md) goes further.
 
 ## Events on anything
 
