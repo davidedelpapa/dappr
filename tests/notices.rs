@@ -197,6 +197,53 @@ fn test_a_clone_is_another_handle_to_the_same_notice() {
     );
 }
 
+#[wasm_bindgen_test]
+fn test_a_failed_load_looks_like_an_error_notice() {
+    let dapp = Dapp::new();
+    let data = Signal::new(Loadable::<String>::Loading);
+    let status = dapp.load_status(&data);
+    let error = dapp.error("It failed");
+    let (status_el, error_el) = (status.get_element(), error.get_element());
+
+    // Loading: a muted line with Pico's spinner, not a notice.
+    assert_ne!(css(status_el, "display"), "flex");
+    assert_ne!(css(status_el, "color"), css(error_el, "color"));
+    assert!(!icon_css(status_el, "mask-image").contains("data:image/svg+xml"));
+
+    // Failed: the error notice's box, colours and icon, and its role.
+    data.set(Loadable::Failed("the server said no".to_string()));
+    for property in [
+        "display",
+        "color",
+        "background-color",
+        "border-left-color",
+        "border-left-width",
+    ] {
+        assert_eq!(
+            css(status_el, property),
+            css(error_el, property),
+            "{property}"
+        );
+    }
+    for property in ["mask-image", "background-color"] {
+        assert_eq!(
+            icon_css(status_el, property),
+            icon_css(error_el, property),
+            "icon {property}"
+        );
+    }
+    assert_eq!(status_el.get_attribute("role").unwrap(), "alert");
+    assert_eq!(
+        status_el.text_content().unwrap(),
+        "Could not load the data: the server said no"
+    );
+
+    // Ready: hidden, and no longer a notice.
+    data.set(Loadable::Ready("here".to_string()));
+    assert!(takes_no_room(status_el));
+    assert!(!status_el.class_list().contains("dappr-notice"));
+}
+
 // ---- What a `#[dappr::main]` function returns ------------------------------
 // `#[dappr::main]` runs `dappr::__private::start(app)` when the page loads;
 // these call it directly. `tests/main_attribute.rs` runs the attribute itself.

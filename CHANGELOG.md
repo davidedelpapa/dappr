@@ -99,7 +99,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   URL signal changes and never let a slow old response overwrite a newer one;
   `dapp.file_upload`, whose file stays in the browser; `parse_table`, which
   picks JSON, TSV or CSV from the file name or type; and `dapp.load_status`,
-  a spinner while loading and the reason on failure.
+  a spinner while loading and an error notice with the reason on failure
+  ([#31]).
 
 #### Charts ([#5], [#6], [#7])
 
@@ -287,6 +288,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   lacks the `Component` methods. A variable, field or argument typed `Dapp`
   that was given one takes `(*container).clone()`, or becomes a `Container`.
   ([#29])
+- `dapp.load_status` shows a failure as an error notice, the box and icon of
+  `dapp.error`, instead of a line of red text; a screen reader now announces
+  it at once. "Loading…" and the spinner are unchanged. The
+  `dappr-load-failed` CSS class is gone: style `.dappr-load-status.dappr-notice`
+  instead. ([#31])
 - Columns are laid out with flexbox instead of a grid, so a hidden column
   leaves no gap. They look the same; each column's share of the width is
   now its `--dappr-weight` CSS property, replacing the row's
@@ -397,3 +403,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#28]: https://github.com/davidedelpapa/dappr/pull/28
 [#29]: https://github.com/davidedelpapa/dappr/pull/29
 [#30]: https://github.com/davidedelpapa/dappr/pull/30
+[#31]: https://github.com/davidedelpapa/dappr/pull/31

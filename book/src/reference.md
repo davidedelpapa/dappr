@@ -65,7 +65,7 @@ same component.
 | `line_chart`, `area_chart`, `bar_chart`, `scatter_chart` `(source, x, &[y..])` | charts |
 | `histogram(source, column)` | a histogram; `.bins(n)` |
 | `metric(label, value)` | a headline figure; `.delta(change, suffix)`, `.lower_is_better()` |
-| `load_status(&signal)` | loading / failure messages |
+| `load_status(&signal)` | a spinner while loading; an error notice if it fails |
 | `svg(text)`, `canvas(w, h)` | your own drawing |
 
 Chart options: `title`, `x_label`, `y_label`, `height`, `stacked`,

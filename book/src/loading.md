@@ -30,6 +30,11 @@ dapp.table(&prices);
 # }
 ```
 
+While the data loads, the status line shows a spinner and "Loading…". If it
+fails, the line becomes an error notice, like [`dapp.error`](notices.md)'s,
+with the reason: "Could not load the data: …". Once the data is there, the
+line is hidden.
+
 The format comes from the server's `Content-Type`, or else the end of the URL:
 JSON for `.json`, tab-separated for `.tsv`, CSV otherwise.
 

@@ -122,10 +122,10 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
 - **At runtime:** `fetch_table(url)` downloads a table, and
   `dapp.file_upload("Your data").table()` reads a file the user picks (it
   stays in the browser). Both give a `Signal<Loadable<DTable>>`:
-  `dapp.load_status(&data)` shows a spinner or the error, and
-  `dapp.table(&data)` shows the table once it is there. Pass `fetch_table` a
-  `Signal<String>` to fetch again whenever the URL changes. See
-  `just example-loading`.
+  `dapp.load_status(&data)` shows a spinner while it loads, or an error
+  notice if it fails, and `dapp.table(&data)` shows the table once it is
+  there. Pass `fetch_table` a `Signal<String>` to fetch again whenever the
+  URL changes. See `just example-loading`.
 - **Cargo features:** `csv` and `json` are on by default; `ndarray` adds
   `DTable::from_ndarray`. Use `default-features = false` to drop the parsers
   you do not need (they cost nothing in an app that never calls them, but
@@ -146,7 +146,8 @@ dapp.warning("No order matches: lower the minimum.")
 
 The app function can return a `Result`, as above: `?` then works in it, and an
 error is shown on the page in an error notice, below what the app had built,
-instead of leaving the page blank. See `just example-text`.
+instead of leaving the page blank. Data that fails to load later gets the same
+notice from `dapp.load_status`. See `just example-text`.
 
 ## Charts
 

@@ -11,7 +11,7 @@ Data that arrives while the app runs: fetched from a URL, or read from a file th
 
 - `fetch_table(url)` downloads CSV, TSV or JSON; it fetches again whenever the URL Signal changes.
 - `dapp.file_upload(..).table()` reads a file the user picks. The file never leaves the browser.
-- Both give a `Signal<Loadable<DTable>>`: `dapp.load_status` shows the spinner or the error, and `dapp.table` shows the table once it is there.
+- Both give a `Signal<Loadable<DTable>>`: `dapp.load_status` shows the spinner, or an error notice if loading fails, and `dapp.table` shows the table once it is there.
 - The sidebar shows only the controls for the source selected: each group is a container with `.visible(..)` following the choice.
 - The bundled `sample.json` holds made-up bike-share numbers; try a URL of your own, or a CSV from your disk.
 
