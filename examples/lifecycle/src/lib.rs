@@ -83,16 +83,15 @@ listener -- it isn't just hidden.",
             board_for_post.with(|board| {
                 // Each notification is a small container holding a button.
                 let chip = board.container();
-                let active = count_for_post.clone();
-                // A signal derived only for this label: it follows `count`
-                // while the notification is shown, and is freed with it.
+                // A signal derived only for this label: live! fills in
+                // `number` once and follows `count` while the notification
+                // is shown, and the signal is freed with it.
                 // "#4 · 3 active", not "#4 of 3": once one is dismissed, the
                 // numbers no longer count the same thing.
-                let label = active.map(move |active| {
-                    format!(
-                        "Notification #{number} \u{b7} {active} active \u{2014} click to dismiss"
-                    )
-                });
+                let label = live!(
+                    "Notification #{number} \u{b7} {} active \u{2014} click to dismiss",
+                    count_for_post
+                );
                 let button = chip.button("");
                 button.add_class(notification::chip);
                 // The label shows the current text at once, then follows it.
