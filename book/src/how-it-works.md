@@ -32,7 +32,8 @@ can change, and that tells whoever is listening when it does.
 let age = dapp.number("Your age", 30.0);   // a field on the page
 let age: Signal<f64> = age.value();        // its value, as a Signal
 
-// Anything given a Signal follows it.
+// Anything given a Signal follows it. live! writes text from a template,
+// filling each {} with the next Signal, and keeps it up to date.
 dapp.text(live!("You are {} years old.", age));
 
 // Signals can be derived from other Signals.
@@ -77,9 +78,10 @@ right.text("On the right");
 # }
 ```
 
-## `text!`, the shorthand
+## `text!` and the other text macros
 
-`text!` adds text without naming the page, which keeps short apps short:
+Each kind of text has a macro, `title!`, `text!` and the others, that adds it
+without naming the page, which keeps short apps short:
 
 ```rust
 # use dappr::prelude::*;
@@ -91,6 +93,6 @@ dapp!(dapp, {
 # }
 ```
 
-It writes to the page, or to the container of an enclosing
+They write to the page, or to the container of an enclosing
 [`with` block](layout.md#filling-a-container-with-a-with-block). The next
-chapter covers it in full.
+chapter covers them in full.

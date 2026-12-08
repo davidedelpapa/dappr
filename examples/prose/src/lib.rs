@@ -3,8 +3,9 @@
 //! - `dapp.markdown(text)` shows Markdown; `$...$` and `$$...$$` inside it
 //!   are math.
 //! - `dapp.latex(text)` shows one equation.
-//! - Both take a `Signal<String>` to follow the inputs, and `text!` has the
-//!   `_md` and `_latex` specifiers as a shorthand.
+//! - Both also take a `Signal<String>` to follow the inputs. The
+//!   `markdown!` and `latex!` macros write them to the current container,
+//!   and fill in a template when Signals follow it.
 //!
 //! Markdown is safe with text from anywhere: try typing `<b>bold</b>` or a
 //! `[link](javascript:alert(1))` in the editor below.

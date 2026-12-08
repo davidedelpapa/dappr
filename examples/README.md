@@ -163,6 +163,7 @@ Notifications that come and go, with nothing left behind.<br>
 | filter a table with inputs in a sidebar | [Data: an orders explorer](data/) |
 | chart data, and redraw it when an input changes | [Charts](charts/) |
 | load a CSV or JSON file at runtime, or let users upload one | [Loading data](loading/) |
+| show a sentence that follows an input, like "Hello, Ada!" (`text!`, `live!`) | [Text](text/) |
 | compute something from several inputs | [Inputs: a pizza order](inputs/) |
 | arrange the page in columns, cards and a sidebar | [Layout](layout/) |
 | write a report with equations | [Markdown and LaTeX](prose/) |

@@ -24,15 +24,24 @@ From [`src/lib.rs`](src/lib.rs):
 dapp.markdown(REPORT);
 
 // ...
-let equation = computed!(principal, rate, years => {
-    let amount = principal * (1.0 + rate / 100.0 / 12.0).powf(12.0 * years);
-    format!(
-        r"A = {principal} \left(1 + \frac{{{:.3}}}{{12}}\right)^{{12 \cdot {years}}} = {amount:.2}",
-        rate / 100.0
-    )
+result.with(|_| {
+    // The same formula, with the chosen numbers in it.
+    let equation = computed!(principal, rate, years => {
+        let amount = principal * (1.0 + rate / 100.0 / 12.0).powf(12.0 * years);
+        format!(
+            r"A = {principal} \left(1 + \frac{{{:.3}}}{{12}}\right)^{{12 \cdot {years}}} = {amount:.2}",
+            rate / 100.0
+        )
+    });
+    caption!("Paid monthly:");
+    latex!(equation);
+
+    // A template in Markdown: the Signal is filled in, and followed.
+    let gain = computed!(principal, rate, years => {
+        principal * (1.0 + rate / 100.0 / 12.0).powf(12.0 * years) - principal
+    });
+    markdown!("That is **{:.2}** earned in interest.", gain);
 });
-caption!("Paid monthly:");
-latex!(equation);
 
 // ---- A live Markdown preview ----
 let [editor, preview] = dapp.columns();

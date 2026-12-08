@@ -21,7 +21,7 @@ Layouts:
 
 Content
 
-- Typography -- Improve
+- Typography -- OK (`title`, `subtitle`, `header`, `subheader`, `text`, `caption`, each with a macro of the same name)
 
 - Links
 
@@ -75,6 +75,8 @@ Reactivity
 
 - Derived values -- OK (`Signal::map`, `Signal::zip`, `computed!`)
 
+- Text from a template that follows Signals -- OK (`live!`)
+
 - Subscriptions tied to a component's lifetime -- OK: what a component
   needs lasts while it is on the page (`unmount`, `clear`), and derived
   signals are freed when unused
@@ -87,9 +89,9 @@ Data types
 
 - Canvas -- OK (`dapp.canvas`, `Canvas::draw_on`) *(rustream: `<Canvas>` + `<CanvasElement>`)*
 
-- Markdown -- OK (`dapp.markdown`, `text!(.., _md)`; safe by default) *(rustream: via `pulldown-cmark`)*
+- Markdown -- OK (`dapp.markdown`, `markdown!`; safe by default) *(rustream: via `pulldown-cmark`)*
 
-- LaTeX -- OK (`dapp.latex`, `text!(.., _latex)`, math in Markdown), as MathML via `pulldown-latex` instead of KaTeX. Still to do: an optional bundled math font, for machines that have none *(rustream: via `katex`)*
+- LaTeX -- OK (`dapp.latex`, `latex!`, math in Markdown), as MathML via `pulldown-latex` instead of KaTeX. Still to do: an optional bundled math font, for machines that have none *(rustream: via `katex`)*
 
 - Csv (Tsv, etc) -- OK (`DTable::from_csv`, `from_tsv`, `CsvOptions`) *(rustream: delimiter / headers / flexible / trim options)*
 
