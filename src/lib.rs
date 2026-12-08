@@ -4,21 +4,21 @@
 //!
 //! # Examples
 //! The following is a hello-world example:
-//! ```ignore
+//! ```no_run
 //! use dappr::prelude::*;
-//! use wasm_bindgen::prelude::*;
 //!
-//! #[wasm_bindgen(start)]
-//! pub fn run() {
-//!     dapp!(dapp, {
-//!         title!("Hello Dappr!");
-//!         subtitle!("Data apps in Rust made easy.");
-//!         let input = dapp.text_input("What's your name?");
-//!         text!("Hello, {}!", input.value());
-//!     });
+//! #[dappr::main]
+//! fn app(dapp: &Dapp) {
+//!     title!("Hello Dappr!");
+//!     subtitle!("Data apps in Rust made easy.");
+//!     let input = dapp.text_input("What's your name?");
+//!     text!("Hello, {}!", input.value());
 //! }
 //! ```
-//! The cratemust be a library (`crate-type = ["cdylib", "rlib"]`) inside *Cargo.toml*.
+//! [`#[dappr::main]`](macro@main) makes the function the app: the browser
+//! runs it when the page loads. The crate must be a library
+//! (`crate-type = ["cdylib", "rlib"]` in *Cargo.toml*), and needs no
+//! dependency but `dappr`.
 //! To run it, add the following to your *index.html*:
 //! ```html
 //! <!doctype html>
@@ -62,6 +62,14 @@ pub mod framework;
 
 pub mod reactive;
 
+/// What `#[dappr::main]` expands to refers to these, so that an app needs no
+/// `wasm-bindgen` dependency of its own.
+#[doc(hidden)]
+pub mod __private {
+    pub use crate::app::start;
+    pub use wasm_bindgen;
+}
+
 /// Prelude: all the needed imports to run a data app
 pub mod prelude {
     pub use crate::app::layout::Container;
@@ -94,6 +102,7 @@ pub mod prelude {
     #[cfg(feature = "markdown")]
     pub use crate::components::markdown::Markdown;
     pub use crate::components::metric::Metric;
+    pub use crate::components::notice::Notice;
     pub use crate::components::status::LoadStatus;
     pub use crate::components::table::Table;
     pub use crate::components::text::*;
@@ -104,7 +113,7 @@ pub mod prelude {
     pub use crate::data::table::{Cell, DColumn, DTable, Row};
     pub use crate::data::DataError;
     pub use crate::framework::traits::*;
-    pub use dappr_macros::*;
+    pub use dappr_macros::{style, style_file};
     #[doc(hidden)]
     pub use std::cell::RefCell;
     #[doc(hidden)]

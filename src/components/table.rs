@@ -22,22 +22,20 @@ pub const DEFAULT_MAX_ROWS: usize = 1000;
 /// A table of data on the page.
 ///
 /// # Example
-/// ```ignore
+/// ```no_run
 /// use dappr::prelude::*;
-/// use wasm_bindgen::prelude::*;
 ///
-/// #[wasm_bindgen(main)]
-/// pub fn main() {
-///     dapp!(dapp, {
-///         let people = DTable::from_csv("name,age\nAda,36\nAlan,41").unwrap();
-///         let min_age = dapp.slider("Minimum age", 0.0, 100.0, 0.0);
+/// #[dappr::main]
+/// fn app(dapp: &Dapp) -> Result<(), DataError> {
+///     let people = DTable::from_csv("name,age\nAda,36\nAlan,41")?;
+///     let min_age = dapp.slider("Minimum age", 0.0, 100.0, 0.0);
 ///
-///         // Redrawn every time the slider moves.
-///         let shown = min_age.value().map(move |min| {
-///             people.filter(|row| row.number("age") >= Some(*min))
-///         });
-///         dapp.table(shown);
+///     // Redrawn every time the slider moves.
+///     let shown = min_age.value().map(move |min| {
+///         people.filter(|row| row.number("age") >= Some(*min))
 ///     });
+///     dapp.table(shown);
+///     Ok(())
 /// }
 /// ```
 #[derive(Clone)]

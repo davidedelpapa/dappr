@@ -16,6 +16,9 @@
 //! | [`html`](Dapp::html) | — | raw HTML, as it is |
 //! | [`sanitized_html`](Dapp::sanitized_html) | — | HTML, sanitized first |
 //!
+//! Notices (`error`, `warning`, `info`, `success`) are text too, in a
+//! coloured box: see [`notices`](crate::app::notices).
+//!
 //! A macro writes to the current container: the one being filled by
 //! [`with`](Dapp::with), otherwise the page. `header!(x)` is
 //! `<current container>.header(x)`. A string literal is a template, as in

@@ -23,6 +23,8 @@ Content
 
 - Typography -- OK (`title`, `subtitle`, `header`, `subheader`, `text`, `caption`, each with a macro of the same name)
 
+- Notices -- OK (`error`, `warning`, `info`, `success`; an `Err` from the `#[dappr::main]` function is shown as one)
+
 - Links
 
 - Buttons (outside forms)

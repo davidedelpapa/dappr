@@ -9,17 +9,17 @@ in the browser.
 
 ```rust
 use dappr::prelude::*;
-use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen(start)]
-pub fn run() {
-    dapp!(dapp, {
-        title!("Hello Dappr!");
-        let input = dapp.text_input("What's your name?");
-        text!("Hello, {}!", input.value());
-    });
+#[dappr::main]
+fn app(dapp: &Dapp) {
+    title!("Hello Dappr!");
+    let input = dapp.text_input("What's your name?");
+    text!("Hello, {}!", input.value());
 }
 ```
+
+`#[dappr::main]` makes the function the app, run when the page loads with the
+page to fill. The snippets below are what goes inside it.
 
 ## Twelve apps, one file each: see what Dappr can do
 
@@ -67,19 +67,17 @@ macro of the same name that writes to the page (or to the container being
 filled). Each takes fixed text, or a Signal to follow:
 
 ```rust
-dapp!(dapp, {
-    title!("Quarterly report");
-    subtitle!("Sales, Q3 2026");
-    header!("Summary");
-    text!("Revenue grew in every region.");
+title!("Quarterly report");
+subtitle!("Sales, Q3 2026");
+header!("Summary");
+text!("Revenue grew in every region.");
 
-    let target = dapp.number("Target", 1200.0).value();
-    let region = "North";
-    // As with println!, each {} is filled in with the next Signal, and
-    // {region} with a variable. The text follows the Signal as it changes.
-    text!("{region} aims for {:.2} this quarter.", target);
-    caption!("Figures are provisional.");
-});
+let target = dapp.number("Target", 1200.0).value();
+let region = "North";
+// As with println!, each {} is filled in with the next Signal, and
+// {region} with a variable. The text follows the Signal as it changes.
+text!("{region} aims for {:.2} this quarter.", target);
+caption!("Figures are provisional.");
 ```
 
 The kinds are `title`, `subtitle`, `header`, `subheader`, `text` and
@@ -96,8 +94,10 @@ show it with `dapp.table`. Give `dapp.table` a `Signal<DTable>` and the table
 on the page follows your inputs:
 
 ```rust
-dapp!(dapp, {
-    let orders = DTable::from_csv(include_str!("../orders.csv")).unwrap();
+#[dappr::main]
+fn app(dapp: &Dapp) -> Result<(), DataError> {
+    // If the file cannot be read, the page shows why.
+    let orders = DTable::from_csv(include_str!("../orders.csv"))?;
 
     let region = dapp.select("Region", &["North", "South"]).value();
     let min_units = dapp.slider("Minimum units", 1.0, 12.0, 1.0).value();
@@ -111,7 +111,8 @@ dapp!(dapp, {
 
     text!("{} orders", shown.map(|table| table.n_rows()));
     dapp.table(&shown);
-});
+    Ok(())
+}
 ```
 
 - **Loading:** `DTable::from_csv`, `from_tsv`, `from_json`; `CsvOptions` for
@@ -131,6 +132,21 @@ dapp!(dapp, {
   they do take time to compile).
 
 See `just example-data`.
+
+## Notices and errors
+
+`error`, `warning`, `info` and `success` show a coloured box with an icon,
+with fixed text or a Signal to follow:
+
+```rust
+dapp.info("Figures are in euros, before tax.");
+dapp.warning("No order matches: lower the minimum.")
+    .visible(shown.map(|table| table.n_rows() == 0));
+```
+
+The app function can return a `Result`, as above: `?` then works in it, and an
+error is shown on the page in an error notice, below what the app had built,
+instead of leaving the page blank. See `just example-text`.
 
 ## Charts
 
@@ -256,18 +272,16 @@ Inputs are typed: each returns a `Field<T>` whose `.value()` is a reactive
 `Signal<T>`, so you compute with numbers and booleans, not strings.
 
 ```rust
-dapp!(dapp, {
-    let price = dapp.number("Price", 9.5).min(0.0).step(0.5);     // f64
-    let quantity = dapp.integer_slider("Quantity", 1, 20, 3);     // i64
-    let gift = dapp.checkbox("Gift wrap (+2)", false);            // bool
-    let unit = dapp.select("Currency", &["EUR", "USD"]);          // &str
+let price = dapp.number("Price", 9.5).min(0.0).step(0.5);     // f64
+let quantity = dapp.integer_slider("Quantity", 1, 20, 3);     // i64
+let gift = dapp.checkbox("Gift wrap (+2)", false);            // bool
+let unit = dapp.select("Currency", &["EUR", "USD"]);          // &str
 
-    let total = price.value()
-        .zip(&quantity.value())
-        .zip(&gift.value())
-        .map(|((p, q), gift)| p * *q as f64 + if *gift { 2.0 } else { 0.0 });
-    text!("Total: {:.2} {}", total, unit.value());
-});
+let total = price.value()
+    .zip(&quantity.value())
+    .zip(&gift.value())
+    .map(|((p, q), gift)| p * *q as f64 + if *gift { 2.0 } else { 0.0 });
+text!("Total: {:.2} {}", total, unit.value());
 ```
 
 Available: `text_input`, `textarea`, `number`, `slider`, `integer`,
@@ -289,21 +303,19 @@ Layout methods return a `Container`, which has every method the page has, so
 layouts nest:
 
 ```rust
-dapp!(dapp, {
-    let sidebar = dapp.sidebar();
-    let name = sidebar.text_input("Your name");
+let sidebar = dapp.sidebar();
+let name = sidebar.text_input("Your name");
 
-    let [left, right] = dapp.columns();          // or dapp.columns_weighted([2, 1])
-    left.card_titled("Greeting").text(live!("Hello, {}!", name.value()));
+let [left, right] = dapp.columns();          // or dapp.columns_weighted([2, 1])
+left.card_titled("Greeting").text(live!("Hello, {}!", name.value()));
 
-    // `with` makes the macros write into a container, like Streamlit's `with col:`
-    right.with(|col| {
-        subheader!("Right column");
-        col.button("Click me");
-    });
-
-    dapp.expander("Details").text("Hidden until opened.");
+// `with` makes the macros write into a container, like Streamlit's `with col:`
+right.with(|col| {
+    subheader!("Right column");
+    col.button("Click me");
 });
+
+dapp.expander("Details").text("Hidden until opened.");
 ```
 
 Available: `container`, `section`, `columns`, `columns_weighted`, `card`,

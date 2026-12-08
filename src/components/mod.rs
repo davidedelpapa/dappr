@@ -9,6 +9,7 @@ pub mod html;
 #[cfg(any(feature = "markdown", feature = "latex"))]
 pub mod markdown;
 pub mod metric;
+pub mod notice;
 pub mod status;
 pub mod table;
 pub mod text;

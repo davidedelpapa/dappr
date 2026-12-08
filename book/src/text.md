@@ -74,15 +74,13 @@ Each macro writes to the page without naming it, and reads its text as
 
 ```rust
 # use dappr::prelude::*;
-# fn demo() {
-dapp!(dapp, {
-    title!("Quarterly report");
-    subtitle!("Sales, Q3 2026");
+# fn demo(dapp: &Dapp) {
+title!("Quarterly report");
+subtitle!("Sales, Q3 2026");
 
-    let name = dapp.text_input("Name");
-    text!("Hello, {}!", name.value());     // follows the box
-    caption!("{} letters", name.value().map(|name| name.chars().count()));
-});
+let name = dapp.text_input("Name");
+text!("Hello, {}!", name.value());     // follows the box
+caption!("{} letters", name.value().map(|name| name.chars().count()));
 # }
 ```
 

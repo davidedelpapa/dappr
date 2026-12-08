@@ -1,5 +1,12 @@
 # Quick reference
 
+## The app
+
+`#[dappr::main]` on `fn app(dapp: &Dapp)` makes it the app, run when the page
+loads. It returns nothing, or a `Result<(), E>` with `E: Display`: an `Err`
+is shown as an error notice. In code not handed the page,
+`dapp!(dapp, { .. })` names the current container.
+
 Every method below is available on the page (`dapp`) and on every container.
 
 ## Text
@@ -19,6 +26,11 @@ Macros of the same name, `title!` to `caption!`, `markdown!` and `latex!`,
 write to the current container. They read their text as `println!` does:
 `text!("Hello, {}!", name)`. `live!("{} items", count)` writes a
 `Signal<String>` from a template, kept up to date.
+
+## Notices
+
+`error`, `warning`, `info`, `success`: a coloured box with an icon, showing
+fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 
 ## Inputs (each returns a `Field<T>`)
 

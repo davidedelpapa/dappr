@@ -2,14 +2,14 @@
 //!
 //! The whole shape of a data app in one file:
 //!
-//! 1. load a table (`DTable::from_csv`),
+//! 1. load a table (`DTable::from_csv`); if that fails, `?` stops the app
+//!    and the error is shown on the page,
 //! 2. put inputs in the sidebar,
 //! 3. compute the table to show from the inputs (`computed!`),
 //! 4. show it (`dapp.table`) along with a few numbers derived from it.
 //!
 //! The data is made up, and compiled into the app with `include_str!`.
 use dappr::prelude::*;
-use wasm_bindgen::prelude::*;
 
 const ORDERS_CSV: &str = include_str!("../orders.csv");
 const ALL_REGIONS: &str = "All regions";
@@ -25,69 +25,64 @@ fn load_orders() -> Result<DTable, DataError> {
     Ok(orders)
 }
 
-#[wasm_bindgen(start)]
-pub fn run() {
-    dapp!(dapp, {
-        title!("Orders explorer");
+#[dappr::main]
+fn app(dapp: &Dapp) -> Result<(), DataError> {
+    title!("Orders explorer");
 
-        let orders = match load_orders() {
-            Ok(orders) => orders,
-            Err(error) => {
-                text!("Could not load the orders: {error}");
-                return;
-            }
-        };
+    // If the CSV cannot be read, the app stops here and the page shows the
+    // error, below the title.
+    let orders = load_orders()?;
 
-        // ---- Inputs, in the sidebar --------------------------------------
-        let sidebar = dapp.sidebar();
-        sidebar.subheader("Filters");
+    // ---- Inputs, in the sidebar --------------------------------------
+    let sidebar = dapp.sidebar();
+    sidebar.subheader("Filters");
 
-        // The choices come from the data itself.
-        let mut regions = vec![ALL_REGIONS.to_string()];
-        if let Some(column) = orders.column("region") {
-            regions.extend(column.unique().iter().map(|cell| cell.to_string()));
-        }
-        let region = sidebar.select("Region", &regions).value();
-        let search = sidebar
-            .text_input("Product contains")
-            .placeholder("e.g. coffee")
-            .value();
-        let min_units = sidebar
-            .slider("At least this many units", 1.0, 12.0, 1.0)
-            .value();
-        let hide_returned = sidebar.checkbox("Hide returned orders", false).value();
+    // The choices come from the data itself.
+    let mut regions = vec![ALL_REGIONS.to_string()];
+    if let Some(column) = orders.column("region") {
+        regions.extend(column.unique().iter().map(|cell| cell.to_string()));
+    }
+    let region = sidebar.select("Region", &regions).value();
+    let search = sidebar
+        .text_input("Product contains")
+        .placeholder("e.g. coffee")
+        .value();
+    let min_units = sidebar
+        .slider("At least this many units", 1.0, 12.0, 1.0)
+        .value();
+    let hide_returned = sidebar.checkbox("Hide returned orders", false).value();
 
-        sidebar.subheader("Order");
-        let sort_by = sidebar.select("Sort by", &orders.headers()).value();
-        let descending = sidebar.switch("Largest first", false).value();
+    sidebar.subheader("Order");
+    let sort_by = sidebar.select("Sort by", &orders.headers()).value();
+    let descending = sidebar.switch("Largest first", false).value();
 
-        // ---- The table to show, recomputed when any input changes -------
-        let shown = computed!(region, search, min_units, hide_returned, sort_by, descending => {
-            let search = search.trim().to_lowercase();
-            orders
-                .filter(|row| {
-                    (region == ALL_REGIONS || row.text("region") == Some(region.as_str()))
-                        && row
-                            .text("product")
-                            .is_some_and(|product| product.to_lowercase().contains(&search))
-                        && row.number("units") >= Some(min_units)
-                        && !(hide_returned && row.bool("returned") == Some(true))
-                })
-                .sort_by(&sort_by, descending)
-        });
-
-        // ---- Headline figures derived from the table being shown ---------
-        let [orders_col, units_col, revenue_col] = dapp.columns();
-        orders_col.metric("Orders", shown.map(|table| table.n_rows()));
-        units_col.metric(
-            "Units",
-            shown.map(|table| format_compact(table.column("units").map_or(0.0, DColumn::sum))),
-        );
-        revenue_col.metric(
-            "Revenue",
-            shown.map(|table| format_compact(table.column("revenue").map_or(0.0, DColumn::sum))),
-        );
-
-        dapp.table(&shown);
+    // ---- The table to show, recomputed when any input changes -------
+    let shown = computed!(region, search, min_units, hide_returned, sort_by, descending => {
+        let search = search.trim().to_lowercase();
+        orders
+            .filter(|row| {
+                (region == ALL_REGIONS || row.text("region") == Some(region.as_str()))
+                    && row
+                        .text("product")
+                        .is_some_and(|product| product.to_lowercase().contains(&search))
+                    && row.number("units") >= Some(min_units)
+                    && !(hide_returned && row.bool("returned") == Some(true))
+            })
+            .sort_by(&sort_by, descending)
     });
+
+    // ---- Headline figures derived from the table being shown ---------
+    let [orders_col, units_col, revenue_col] = dapp.columns();
+    orders_col.metric("Orders", shown.map(|table| table.n_rows()));
+    units_col.metric(
+        "Units",
+        shown.map(|table| format_compact(table.column("units").map_or(0.0, DColumn::sum))),
+    );
+    revenue_col.metric(
+        "Revenue",
+        shown.map(|table| format_compact(table.column("revenue").map_or(0.0, DColumn::sum))),
+    );
+
+    dapp.table(&shown);
+    Ok(())
 }

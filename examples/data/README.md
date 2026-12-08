@@ -10,6 +10,7 @@ The whole shape of a data app in one file: load a table, filter it from the side
 ## What it shows
 
 - `DTable::from_csv` loads the orders; a computed `revenue` column is added to them.
+- The app function returns a `Result`, so loading uses `?`: if the CSV cannot be read, the app stops and the page shows the error in an error notice, below the title.
 - The sidebar's choices come from the data itself (`unique()` over a column).
 - `computed!` recomputes the table from six inputs at once: region, search text, minimum units, returned orders, sort column and direction.
 - `dapp.metric` shows headline figures that follow the filtered table, shortened with `format_compact`.
@@ -17,6 +18,20 @@ The whole shape of a data app in one file: load a table, filter it from the side
 ## The heart of it
 
 From [`src/lib.rs`](src/lib.rs):
+
+```rust
+#[dappr::main]
+fn app(dapp: &Dapp) -> Result<(), DataError> {
+    title!("Orders explorer");
+
+    // If the CSV cannot be read, the app stops here and the page shows the
+    // error, below the title.
+    let orders = load_orders()?;
+    // … the inputs, in the sidebar …
+```
+
+Then the table to show, recomputed when any input changes, and figures
+derived from it:
 
 ```rust
 let shown = computed!(region, search, min_units, hide_returned, sort_by, descending => {

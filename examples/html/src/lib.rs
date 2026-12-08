@@ -5,17 +5,14 @@
 //! much markup as the level allows. Both take fixed HTML or a Signal to
 //! follow.
 use dappr::prelude::*;
-use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen(start)]
-pub fn run() {
-    dapp!(dapp, {
-        title!("Raw HTML example");
-        dapp.html("<h2>This is an example of injected raw HTML</h2>");
-        dapp.html("<p>This is another example of injected raw HTML.</p>");
-        #[cfg(feature = "sanitizehtml")]
-        sanitized(dapp);
-    });
+#[dappr::main]
+fn app(dapp: &Dapp) {
+    title!("Raw HTML example");
+    dapp.html("<h2>This is an example of injected raw HTML</h2>");
+    dapp.html("<p>This is another example of injected raw HTML.</p>");
+    #[cfg(feature = "sanitizehtml")]
+    sanitized(dapp);
 }
 
 /// HTML from elsewhere, sanitized before it is shown. Needs the

@@ -164,6 +164,8 @@ Notifications that come and go, with nothing left behind.<br>
 | chart data, and redraw it when an input changes | [Charts](charts/) |
 | load a CSV or JSON file at runtime, or let users upload one | [Loading data](loading/) |
 | show a sentence that follows an input, like "Hello, Ada!" (`text!`, `live!`) | [Text](text/) |
+| show an error, a warning, a note or a success (`dapp.error` and the others) | [Text](text/#notices) |
+| use `?` in the app, and show the error on the page if it fails | [Data: an orders explorer](data/) |
 | compute something from several inputs | [Inputs: a pizza order](inputs/) |
 | arrange the page in columns, cards and a sidebar | [Layout](layout/) |
 | write a report with equations | [Markdown and LaTeX](prose/) |

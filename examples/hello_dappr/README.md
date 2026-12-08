@@ -9,21 +9,24 @@ The smallest Dappr app: a title, a text box, and a greeting that follows what yo
 
 ## What it shows
 
-- `dapp!` opens the page, and `text!` writes to it.
+- `#[dappr::main]` makes `app` the app: the browser runs it when the page loads, and hands it the page, `dapp`. `text!` writes to the page without naming it.
 - An input hands you a Signal: the greeting below it updates on every keystroke, with no event handling to write.
-- That is the whole app: no HTML, no JavaScript, no build script.
+- That is the whole app: no HTML, no JavaScript, no build script, and `dappr` is its only dependency.
 
 ## The heart of it
 
 From [`src/lib.rs`](src/lib.rs):
 
 ```rust
-dapp!(dapp, {
+use dappr::prelude::*;
+
+#[dappr::main]
+fn app(dapp: &Dapp) {
     title!("Hello Dappr!");
     subtitle!("Data apps in Rust made easy.");
     let input = dapp.text_input("What's your name?");
     text!("Hello, {}!", input.value());
-});
+}
 ```
 
 ## Run it

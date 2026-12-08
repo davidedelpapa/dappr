@@ -164,6 +164,25 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   `Rc`. Dropping a handle leaves the component on the page; `unmount()`
   through any handle removes it.
 
+#### The app, notices and errors ([#30])
+
+- `#[dappr::main]` on a function `fn app(dapp: &Dapp)` makes it the app: the
+  browser runs it when the page loads, with the page to fill. It takes the
+  place of a `#[wasm_bindgen(start)]` function wrapping `dapp!`, and an app's
+  crate needs no `wasm-bindgen` dependency of its own. A function of the
+  wrong shape (async, generic, without the page, taking it by value,
+  returning anything else) gets a message saying what to write.
+- The app function may return `Result<(), E>` for any `E: Display`. `?`
+  then works in it, and an `Err` is shown on the page as an error notice,
+  below what the app had built. It is written with `{:#}`, so an
+  `anyhow::Error` shows its whole chain of causes.
+- Notices: `error`, `warning`, `info` and `success`, on the page and on every
+  container. Each is a tinted box with a coloured edge and its own icon, in
+  light and dark, showing fixed text or following a Signal, and returns a
+  `Notice`. A screen reader hears the kind before the text, and an error at
+  once. There are no notice macros: `error!` and `info!` are the logging
+  crates' names.
+
 #### Project
 
 - A CI workflow that checks formatting, runs the native and browser tests,
@@ -190,6 +209,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 
 ### Changed
 
+- The examples, the README and the book start apps with `#[dappr::main]`,
+  and the examples no longer depend on `wasm-bindgen`. `dapp!` stays, for code
+  that is not handed the page. The `data` example and the book's complete app
+  load their table with `?`. ([#30])
 - **Breaking:** the `dappr-core` crate is merged into `dappr`. Its features
   (`csv`, `json`, `latex`, `markdown`, `ndarray`, `sanitizehtml`) are now
   `dappr`'s, with the same names and defaults. The prelude exports the same
@@ -373,3 +396,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#27]: https://github.com/davidedelpapa/dappr/pull/27
 [#28]: https://github.com/davidedelpapa/dappr/pull/28
 [#29]: https://github.com/davidedelpapa/dappr/pull/29
+[#30]: https://github.com/davidedelpapa/dappr/pull/30

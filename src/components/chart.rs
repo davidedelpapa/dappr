@@ -57,18 +57,16 @@ struct Parts {
 /// A chart on the page.
 ///
 /// # Example
-/// ```ignore
+/// ```no_run
 /// use dappr::prelude::*;
-/// use wasm_bindgen::prelude::*;
 ///
-/// #[wasm_bindgen(main)]
-/// pub fn main() {
-///     dapp!(dapp, {
-///         let sales = DTable::from_csv("month,north,south\nJan,120,80\nFeb,150,95").unwrap();
-///         dapp.line_chart(&sales, "month", &["north", "south"])
-///             .title("Monthly sales")
-///             .y_label("Units");
-///     });
+/// #[dappr::main]
+/// fn app(dapp: &Dapp) -> Result<(), DataError> {
+///     let sales = DTable::from_csv("month,north,south\nJan,120,80\nFeb,150,95")?;
+///     dapp.line_chart(&sales, "month", &["north", "south"])
+///         .title("Monthly sales")
+///         .y_label("Units");
+///     Ok(())
 /// }
 /// ```
 #[derive(Clone)]

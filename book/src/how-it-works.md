@@ -5,21 +5,24 @@ a catalogue.
 
 ## 1. The page is written top to bottom
 
-Inside `dapp!`, each call adds something to the page, below what came before:
+An app is a function marked `#[dappr::main]`, handed the page, `dapp`. Each
+call adds something to the page, below what came before:
 
 ```rust
 # use dappr::prelude::*;
-# fn demo() {
-dapp!(dapp, {
+#[dappr::main]
+fn app(dapp: &Dapp) {
     dapp.header("First");
     dapp.text("Then this.");
     dapp.button("And a button");
-});
-# }
+}
+# fn main() {}
 ```
 
-`dapp!(dapp, { ... })` gives you `dapp`, the page, for the length of the
-block. You can call it anything: `dapp!(page, { page.header("…"); })`.
+The function runs once, when the page loads. What changes after that is the
+work of Signals, below. (The attribute adds the start-up function the browser
+calls, `#[wasm_bindgen(start)]`, so the app's crate needs no `wasm-bindgen`
+of its own.)
 
 ## 2. Values that change are Signals
 
@@ -86,13 +89,15 @@ without naming the page, which keeps short apps short:
 ```rust
 # use dappr::prelude::*;
 # fn demo() {
-dapp!(dapp, {
-    title!("Report");
-    text!("A paragraph.");
-});
+title!("Report");
+text!("A paragraph.");
 # }
 ```
 
 They write to the page, or to the container of an enclosing
 [`with` block](layout.md#filling-a-container-with-a-with-block). The next
 chapter covers them in full.
+
+Code that is not handed the page, a helper function for instance, can name
+the same place with `dapp!(dapp, { .. })`: the container being filled, or
+else the page.
