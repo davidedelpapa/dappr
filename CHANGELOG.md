@@ -280,6 +280,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   inside. ([#6])
 - Buttons outside forms now have the same spacing below them as inputs.
   ([#4])
+- A heading right after a field, a button or a chart sat as close to it as
+  to its own section. It now gets the room above it that Pico gives a
+  heading after a paragraph, so it starts a group. ([#28])
 - The API documentation had 19 broken links. A module documented both on its
   `mod` line and in its own file had its links resolved from the parent
   module; each module is now documented in one place. The `dom` module's
@@ -355,3 +358,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#25]: https://github.com/davidedelpapa/dappr/pull/25
 [#26]: https://github.com/davidedelpapa/dappr/pull/26
 [#27]: https://github.com/davidedelpapa/dappr/pull/27
+[#28]: https://github.com/davidedelpapa/dappr/pull/28

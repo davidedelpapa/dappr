@@ -68,6 +68,17 @@
   font-size: 0.875em;
 }
 
+/* Pico gives a heading room above it only after prose: a paragraph, a list,
+   a table. In an app a heading often follows a field, a button or a chart,
+   and then sat as close to it as to its own section. Here a heading after
+   anything but another heading gets the same room, so it starts a group.
+   (A card's header and an expander's summary keep theirs.) */
+:where(#dapp, #dappr-sidebar)
+  :not(h1, h2, h3, h4, h5, h6, header, summary, hgroup)
+  + :is(h1, h2, h3, h4, h5, h6) {
+  margin-top: var(--pico-typography-spacing-top);
+}
+
 /* The current value of a slider, shown at the right end of its label. */
 .dappr-field-value {
   float: right;
