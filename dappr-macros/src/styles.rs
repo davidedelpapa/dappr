@@ -45,8 +45,7 @@ fn generate_style_module(
     scoped: bool,
 ) -> proc_macro2::TokenStream {
     let class_constants = class_names.iter().map(|class_name| {
-        let rust_safe_ident = class_name.replace('-', "_"); // Convert to valid Rust identifier
-        let ident = Ident::new(&rust_safe_ident, Span::call_site());
+        let ident = class_ident(class_name);
         let value = if scoped {
             format!("{}-{}", scope, class_name)
         } else {
@@ -67,6 +66,21 @@ fn generate_style_module(
             /// The CSS for this scope, ready for `Dapp::style`.
             pub const CSS: &str = #css;
         }
+    }
+}
+
+/// The name of the constant for a class: `card-title` gives `card_title`.
+/// A class named like a Rust keyword gets a raw identifier (`.box` gives
+/// `r#box`), except the few keywords that cannot be raw, which get a
+/// trailing underscore (`.self` gives `self_`).
+fn class_ident(class_name: &str) -> Ident {
+    let name = class_name.replace('-', "_");
+    if syn::parse_str::<Ident>(&name).is_ok() {
+        Ident::new(&name, Span::call_site())
+    } else if matches!(name.as_str(), "self" | "Self" | "super" | "crate") {
+        Ident::new(&format!("{name}_"), Span::call_site())
+    } else {
+        Ident::new_raw(&name, Span::call_site())
     }
 }
 
@@ -156,6 +170,8 @@ pub fn style_file_impl(input: TokenStream2, is_library_style: bool) -> TokenStre
         Err(e) => return e.to_compile_error(),
     };
     let file_path = path_lit.value();
+    // The file an app's style comes from, for Cargo to watch (see below).
+    let mut tracked_file = None;
 
     let css_content = if is_library_style {
         match file_path.as_str() {
@@ -188,7 +204,7 @@ pub fn style_file_impl(input: TokenStream2, is_library_style: bool) -> TokenStre
         // workspace's root.
         let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
         let resolved = Path::new(&manifest_dir).join(&file_path);
-        match std::fs::read_to_string(&resolved) {
+        let content = match std::fs::read_to_string(&resolved) {
             Ok(content) => content,
             Err(e) => {
                 return syn::Error::new(
@@ -197,7 +213,9 @@ pub fn style_file_impl(input: TokenStream2, is_library_style: bool) -> TokenStre
                 )
                 .to_compile_error();
             }
-        }
+        };
+        tracked_file = Some(resolved.to_string_lossy().into_owned());
+        content
     };
 
     match expand_style(
@@ -206,7 +224,19 @@ pub fn style_file_impl(input: TokenStream2, is_library_style: bool) -> TokenStre
         &css_content,
         !is_library_style,
     ) {
-        Ok(tokens) => tokens,
+        // Reading the file here, in the macro, is invisible to Cargo, which
+        // would then not rebuild the app when only the CSS changes. An
+        // `include_str!` of the same file makes it one of the crate's
+        // inputs. The constant is never used, so nothing is added to the
+        // binary. (The library's own styles are files of this crate,
+        // included in `css.rs`.)
+        Ok(tokens) => match tracked_file {
+            Some(path) => quote! {
+                #tokens
+                const _: &str = include_str!(#path);
+            },
+            None => tokens,
+        },
         Err(e) => syn::Error::new(
             path_lit.span(),
             format!("style_file!: invalid CSS in '{file_path}': {e}"),
@@ -417,6 +447,65 @@ mod tests {
             ]
         );
         fs::remove_file(&file_path).expect("Failed to remove test CSS file");
+    }
+
+    /// A class named like a Rust keyword still gets a constant: a raw
+    /// identifier, or a trailing underscore for the keywords that cannot be
+    /// raw. The class name itself is unchanged.
+    #[test]
+    fn test_style_macro_names_keyword_classes() {
+        let output = style_impl(quote! {
+            "kw", ".box { color: red; } .type { color: blue; } .self { color: green; }"
+        });
+        let file: File =
+            syn::parse2(output.clone()).expect("generated output should be valid Rust");
+        assert_eq!(file.items.len(), 1);
+        let text = output.to_string();
+        assert!(text.contains("r#box"), "{text}");
+        assert!(text.contains("r#type"), "{text}");
+        assert!(text.contains("self_"), "{text}");
+        let (_, consts) = module_name_and_sorted_consts(output);
+        let values: Vec<_> = consts
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
+            .collect();
+        assert!(values.contains(&("r#box", "kw-box")), "{values:?}");
+        assert!(values.contains(&("r#type", "kw-type")), "{values:?}");
+        assert!(values.contains(&("self_", "kw-self")), "{values:?}");
+    }
+
+    /// `style_file!` includes its file with `include_str!` too, so Cargo
+    /// rebuilds the app when only the CSS changes. The library's own
+    /// stylesheets need no such line.
+    #[test]
+    fn test_style_file_macro_makes_cargo_watch_the_file() {
+        let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+        let file_path = Path::new(&manifest_dir).join("test_style_file_watched.css");
+        fs::write(&file_path, ".watched { color: red; }").expect("Failed to write test CSS file");
+
+        let output = style_file_impl(quote! { "watched", "test_style_file_watched.css" }, false);
+        fs::remove_file(&file_path).expect("Failed to remove test CSS file");
+
+        let file: File = syn::parse2(output).expect("generated output should be valid Rust");
+        let included: Vec<String> = file
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                syn::Item::Const(c) if c.ident == "_" => match &*c.expr {
+                    Expr::Macro(m) if m.mac.path.is_ident("include_str") => {
+                        let path: syn::LitStr = m.mac.parse_body().expect("a path");
+                        Some(path.value())
+                    }
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        assert_eq!(included, [file_path.to_string_lossy().into_owned()]);
+
+        let library = style_file_impl(quote! { "LIB", "dappr.css" }, true);
+        let file: File = syn::parse2(library).expect("generated output should be valid Rust");
+        assert_eq!(file.items.len(), 1, "only the module");
     }
 
     #[test]

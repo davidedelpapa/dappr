@@ -420,6 +420,14 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - In Markdown, the full stop or comma after an inline equation could wrap
   onto a line of its own. It now stays with the equation. ([#20])
 
+- Editing only the CSS file of a `style_file!` did not rebuild the app, so
+  the page kept the old styles, with `trunk serve` too: Cargo did not know
+  the macro read the file. It now does. ([#36])
+- A class named like a Rust keyword, such as `.box` or `.type`, made `style!`
+  and `style_file!` fail to compile. Its constant is now a raw name
+  (`scope::r#box`); `self`, `Self`, `super` and `crate` get an underscore
+  after them (`scope::self_`). ([#36])
+
 ### Removed
 
 - The root `Build.rs`, never run by Cargo, and the unused bundler code in
@@ -471,3 +479,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#33]: https://github.com/davidedelpapa/dappr/pull/33
 [#34]: https://github.com/davidedelpapa/dappr/pull/34
 [#35]: https://github.com/davidedelpapa/dappr/pull/35
+[#36]: https://github.com/davidedelpapa/dappr/pull/36

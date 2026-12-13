@@ -63,6 +63,11 @@ new.add_class(badge::pill);      // the class is really "badge-pill"
 - one constant per class: `badge::pill == "badge-pill"`;
 - `badge::CSS`: the CSS, with every class renamed to match.
 
+A constant's name is the class's, with `-` turned into `_`: `.top-pick`
+gives `badge::top_pick`. A class named like a Rust keyword gets a raw name,
+`.box` gives `badge::r#box`, except `self`, `Self`, `super` and `crate`, which
+get an underscore after them: `badge::self_`.
+
 Calling `dapp.style` again with the same CSS does nothing, so it is safe in
 code that runs many times.
 
