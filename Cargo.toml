@@ -31,6 +31,7 @@ members = [
     "dappr-macros",
     "examples/*",
     "book",
+    "site/demo",
 ]
 
 [workspace.package]

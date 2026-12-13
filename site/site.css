@@ -1,0 +1,295 @@
+/* dappr.dev, on top of Pico: the same stylesheet every Dappr app gets, so the
+   page and the apps it shows look like one thing. Only what Pico lacks is
+   here, written with Pico's own variables. */
+
+:root {
+  /* Code colours, for the source next to the app. */
+  --site-code-keyword: var(--pico-primary);
+  --site-code-macro: #9236a4;
+  --site-code-literal: #007a50;
+  --site-code-type: var(--pico-h1-color);
+}
+
+@media only screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --site-code-macro: #d49ae8;
+    --site-code-literal: #3fd6a0;
+  }
+}
+
+[data-theme="dark"] {
+  --site-code-macro: #d49ae8;
+  --site-code-literal: #3fd6a0;
+}
+
+body {
+  background: var(--pico-background-color);
+}
+
+/* The wordmark, with its mark. */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--pico-h1-color);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+.brand svg {
+  width: 2.1rem;
+  height: 2.1rem;
+  color: var(--pico-primary);
+}
+
+.theme-switch {
+  display: inline-grid;
+  place-items: center;
+  margin: 0;
+  padding: 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--pico-muted-color);
+}
+
+.theme-switch:hover {
+  color: var(--pico-primary);
+}
+
+.theme-switch svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* The opening: what Dappr is, in one sentence and three. */
+.hero {
+  padding-top: 3.5rem;
+}
+
+.hero h1 {
+  max-width: 14ch;
+  margin-bottom: 1.25rem;
+  font-size: clamp(2.5rem, 6vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.lead {
+  max-width: 38rem;
+  font-size: 1.2rem;
+  line-height: 1.55;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 2rem 0 0;
+}
+
+/* The app next to its source. */
+.showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  margin-top: 3.5rem;
+}
+
+.source {
+  container-type: inline-size;
+  margin: 0;
+  border-radius: calc(var(--pico-border-radius) * 3);
+  background: var(--pico-code-background-color);
+  overflow: hidden;
+}
+
+.source figcaption {
+  padding: 0.7rem 1.25rem 0;
+  color: var(--pico-muted-color);
+  font-family: var(--pico-font-family-monospace);
+  font-size: 0.8rem;
+}
+
+/* The longest line fits the panel: the type shrinks with it, down to a
+   size still easy to read, and scrolls below that (on a phone). */
+.source pre {
+  margin: 0;
+  padding: 0.75rem 1.25rem 1.25rem;
+  background: none;
+  font-size: clamp(0.62rem, 1.95cqi, 0.8rem);
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+.source code {
+  padding: 0;
+  background: none;
+  color: var(--pico-color);
+}
+
+.tok-kw { color: var(--site-code-keyword); }
+.tok-mac { color: var(--site-code-macro); }
+.tok-lit { color: var(--site-code-literal); }
+.tok-ty { color: var(--site-code-type); font-weight: 600; }
+.tok-com { color: var(--pico-muted-color); font-style: italic; }
+
+.app {
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: calc(var(--pico-border-radius) * 3);
+  overflow: hidden;
+}
+
+.app iframe {
+  display: block;
+  width: 100%;
+  height: 34rem;
+  border: 0;
+}
+
+.caption {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--pico-muted-color);
+  font-size: 0.95rem;
+}
+
+/* What an app is made of: six short paragraphs, no boxes. */
+.features,
+.examples,
+.start {
+  margin-top: 5.5rem;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 2.5rem;
+}
+
+.grid-3 > div {
+  padding-top: 1rem;
+  border-top: 1px solid var(--pico-muted-border-color);
+}
+
+.grid-3 h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.05rem;
+}
+
+.grid-3 p {
+  color: var(--pico-muted-color);
+}
+
+/* The examples: each screenshot links to the live app. */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.25rem 1.75rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery li {
+  margin: 0;
+  list-style: none;
+}
+
+.gallery a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.gallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  /* Each screenshot is a whole page at its natural height: shown from the
+     top, a short page leaves page-coloured space below, as it would. */
+  object-fit: contain;
+  object-position: top;
+  background: var(--pico-background-color);
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: calc(var(--pico-border-radius) * 2);
+}
+
+.gallery strong {
+  display: block;
+  margin-top: 0.75rem;
+  color: var(--pico-h1-color);
+}
+
+.gallery a:hover strong {
+  color: var(--pico-primary);
+}
+
+.gallery span {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--pico-muted-color);
+  font-size: 0.92rem;
+}
+
+/* Start your own: four steps, in order. */
+.start ol {
+  max-width: 42rem;
+  padding-left: 1.25rem;
+}
+
+.start li {
+  margin-bottom: 1.5rem;
+}
+
+.start li::marker {
+  color: var(--pico-primary);
+  font-weight: 700;
+}
+
+.start pre {
+  margin: 0.5rem 0 0;
+}
+
+footer.container {
+  margin-top: 5rem;
+  padding-top: 2rem;
+  padding-bottom: 3rem;
+  border-top: 1px solid var(--pico-muted-border-color);
+}
+
+footer p {
+  color: var(--pico-muted-color);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 1279px) {
+  .showcase {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .grid-3,
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 576px) {
+  .hero {
+    padding-top: 1.5rem;
+  }
+
+  .grid-3,
+  .gallery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  header nav ul:last-child li:nth-child(3),
+  header nav ul:last-child li:nth-child(4) {
+    display: none;
+  }
+}
