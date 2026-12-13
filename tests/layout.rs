@@ -89,6 +89,47 @@ fn test_weighted_columns_have_proportional_widths() {
     assert!((ratio - 3.0).abs() < 0.05, "expected 3:1, got {ratio}");
 }
 
+/// `columns_n` makes the same row as `columns`, with the count given at run
+/// time, and equal widths.
+#[wasm_bindgen_test]
+fn test_columns_n_takes_its_count_at_run_time() {
+    let dapp = Dapp::new();
+    let names = ["North", "South", "East", "West"];
+    let columns = dapp.columns_n(names.len());
+    assert_eq!(columns.len(), 4);
+    for (column, name) in columns.iter().zip(names) {
+        column.text(name);
+    }
+
+    let row = columns[0].get_element().parent_element().unwrap();
+    assert_eq!(row.class_name(), "dappr-columns");
+    assert_eq!(row.child_element_count(), 4);
+    assert_eq!(row.text_content().unwrap(), "NorthSouthEastWest");
+
+    let first = columns[0].get_element().get_bounding_client_rect();
+    for column in &columns[1..] {
+        let rect = column.get_element().get_bounding_client_rect();
+        assert_eq!(
+            rect.top(),
+            first.top(),
+            "columns should sit on the same row"
+        );
+        assert!(
+            (rect.width() - first.width()).abs() < 0.5,
+            "widths should be equal"
+        );
+    }
+}
+
+/// With nothing to show, `columns_n(0)` adds nothing to the page.
+#[wasm_bindgen_test]
+fn test_columns_n_of_zero_adds_nothing() {
+    let dapp = Dapp::new();
+    let container = dapp.container();
+    assert!(container.columns_n(0).is_empty());
+    assert_eq!(container.get_element().child_element_count(), 0);
+}
+
 #[wasm_bindgen_test]
 fn test_containers_nest() {
     let dapp = Dapp::new();

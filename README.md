@@ -341,8 +341,8 @@ right.with(|col| {
 dapp.expander("Details").text("Hidden until opened.");
 ```
 
-Available: `container`, `section`, `columns`, `columns_weighted`, `card`,
-`card_titled`, `expander`, `expander_open`, `sidebar`. See the [`layout` example](https://github.com/davidedelpapa/dappr/tree/main/examples/layout).
+Available: `container`, `section`, `columns`, `columns_weighted`, `columns_n`,
+`card`, `card_titled`, `expander`, `expander_open`, `sidebar`. See the [`layout` example](https://github.com/davidedelpapa/dappr/tree/main/examples/layout).
 
 Any component, a container included, can be shown or hidden by a condition
 with `visible`, and fields and buttons can be disabled by one with

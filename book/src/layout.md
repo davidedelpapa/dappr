@@ -26,6 +26,27 @@ narrow.text("Side notes");
 
 On narrow screens (phones), columns stack vertically.
 
+When the number of columns comes from the data, `columns_n` takes it as a
+number and returns a `Vec`:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let regions = ["North", "South", "East", "West"];
+for (column, region) in dapp.columns_n(regions.len()).iter().zip(regions) {
+    column.subheader(region);
+}
+
+// Rows of three: the last row keeps the same widths, even if not full
+let products = ["Tea", "Coffee", "Cocoa", "Juice", "Water"];
+for row in products.chunks(3) {
+    for (column, product) in dapp.columns_n(3).iter().zip(row) {
+        column.card().text(*product);
+    }
+}
+# }
+```
+
 ## Cards, sections and plain containers
 
 ```rust

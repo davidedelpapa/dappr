@@ -51,6 +51,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `container`, `section`, `card`, `card_titled`, `expander`, `expander_open`.
 - `columns` / `columns_weighted`, with the column count taken from the
   binding pattern: `let [left, right] = dapp.columns();`.
+- `columns_n(n)`: equal columns as a `Vec`, for a count known only as the
+  app runs, such as one column per region in the data. ([#37])
 - `sidebar`: one per app, left of the page, above it on narrow screens.
 - `Dapp::with` runs a block with a container as the target of `text!` and
   `dapp!`, the counterpart of Streamlit's `with` block. Containers nest to any
@@ -480,3 +482,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#34]: https://github.com/davidedelpapa/dappr/pull/34
 [#35]: https://github.com/davidedelpapa/dappr/pull/35
 [#36]: https://github.com/davidedelpapa/dappr/pull/36
+[#37]: https://github.com/davidedelpapa/dappr/pull/37

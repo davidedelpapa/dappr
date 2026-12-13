@@ -53,11 +53,11 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 ## Layout (each returns a `Container`)
 
 `container()`, `section()`, `columns::<N>()`, `columns_weighted([..])`,
-`card()`, `card_titled(title)`, `expander(label)`, `expander_open(label)`,
-`sidebar()`. On a container: `with(|c| ..)`, `clear()`, `unmount()`.
-On any component, containers included: `visible(..)`, a `bool` or a
-`Signal<bool>`. Every component is `Clone`: a clone is another handle to the
-same component.
+`columns_n(n)` (a `Vec`), `card()`, `card_titled(title)`, `expander(label)`,
+`expander_open(label)`, `sidebar()`. On a container: `with(|c| ..)`,
+`clear()`, `unmount()`. On any component, containers included:
+`visible(..)`, a `bool` or a `Signal<bool>`. Every component is `Clone`: a
+clone is another handle to the same component.
 
 ## Data
 
