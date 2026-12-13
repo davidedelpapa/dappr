@@ -1,0 +1,5 @@
+# Headers Cloudflare adds to the site's files (see site/wrangler.toml).
+
+# The workers.dev copy is for trying a build: keep it out of search engines.
+https://:version.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex

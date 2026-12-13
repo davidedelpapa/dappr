@@ -1,0 +1,24 @@
+# dappr.dev on Cloudflare: a Worker that serves only static files, the site
+# `python3 site/build.py` writes to site/dist. Deployed by
+# .github/workflows/site.yml; see CONTRIBUTING.md.
+name = "dappr"
+compatibility_date = "2026-12-13"
+# Also served at dappr.<your subdomain>.workers.dev, to try a build there
+# before it goes live. (Its _headers rule keeps that copy out of search
+# engines.)
+workers_dev = true
+
+[assets]
+directory = "./dist"
+# /examples/data/ serves examples/data/index.html, and /examples/data
+# redirects to it.
+html_handling = "auto-trailing-slash"
+# A page that is not there gets the nearest 404.html: the book has its own.
+not_found_handling = "404-page"
+
+# For the release: dappr.dev itself (its zone is on the same account).
+# Cloudflare creates the DNS record and the certificate. The deploy token
+# then needs the dappr.dev zone in its scope, as well as the account.
+# [[routes]]
+# pattern = "dappr.dev"
+# custom_domain = true

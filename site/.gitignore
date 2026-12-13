@@ -1,0 +1,3 @@
+# Built by site/build.py
+dist/
+__pycache__/

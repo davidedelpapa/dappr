@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dappr: data apps in Rust, made easy</title>
+<meta name="description" content="Describe a page from top to bottom in plain Rust: inputs hand you values that change, and the text, tables and charts built from them follow. Compiled to WebAssembly, run in the browser.">
+<meta property="og:title" content="Dappr: data apps in Rust, made easy">
+<meta property="og:description" content="Describe a page from top to bottom in plain Rust. Compiled to WebAssembly, run in the browser.">
+<meta property="og:url" content="https://dappr.dev/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/pico.min.css">
+<link rel="stylesheet" href="/site.css">
+<script>
+  // Before the page draws: which of the two marks this visit gets, and a
+  // theme chosen earlier, which wins over the system's.
+  document.documentElement.dataset.mark = Math.random() < 0.5 ? "tie" : "gentleman";
+  try {
+    const theme = localStorage.getItem("theme");
+    if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  } catch (_) {}
+</script>
+</head>
+<body>
+
+<header class="container">
+  <nav>
+    <ul>
+      <li><a href="/" class="brand" aria-label="Dappr, home"><!-- marks --><span class="name">dappr<span class="motto" data-mark="tie">: data that tie-in</span><span class="motto" data-mark="gentleman">: the data gentleman</span></span></a></li>
+    </ul>
+    <ul>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="/book/">Book</a></li>
+      <li><a href="https://docs.rs/dappr">API</a></li>
+      <li><a href="https://github.com/davidedelpapa/dappr">GitHub</a></li>
+      <li><button type="button" class="theme-switch" aria-label="Switch to the dark theme" title="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>
+      </button></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <section class="container hero">
+    <h1>Data apps in Rust, made easy.</h1>
+    <p class="lead">Write a page in plain Rust. Its charts and tables follow the
+      inputs, live in the browser.</p>
+    <p class="actions">
+      <a role="button" href="/book/getting-started.html">Get started</a>
+      <a role="button" class="secondary outline" href="#examples">See the examples</a>
+    </p>
+  </section>
+
+  <section class="container showcase" aria-label="An app and its source">
+    <figure class="source">
+      <figcaption>src/lib.rs</figcaption>
+      <pre><code><!-- demo-source --></code></pre>
+    </figure>
+    <div class="app">
+      <iframe src="/demo/" title="The app, running" loading="lazy"></iframe>
+    </div>
+    <p class="caption">That is the whole app, and it is running here. Move a slider and
+      the chart follows.</p>
+  </section>
+
+  <section class="container features">
+    <h2>What an app is made of</h2>
+    <div class="grid-3">
+      <div>
+        <h3>Inputs that hand you values</h3>
+        <p>A slider gives you a <code>Signal&lt;f64&gt;</code>, a select the option you
+          listed: typed, and bound both ways.</p>
+      </div>
+      <div>
+        <h3>Everything else follows</h3>
+        <p>Text, tables and charts made from a Signal redraw when it changes. There
+          are no callbacks to wire and nothing to unsubscribe.</p>
+      </div>
+      <div>
+        <h3>Tables</h3>
+        <p>Read CSV or JSON from a string, a file or a URL. Filter, sort and sum it,
+          and show the result.</p>
+      </div>
+      <div>
+        <h3>Charts</h3>
+        <p>Line, area, bar, scatter and histogram, with read-outs and time axes, in
+          both themes. For anything else, bring plotters or poloto.</p>
+      </div>
+      <div>
+        <h3>Markdown and LaTeX</h3>
+        <p>Reports with live numbers and equations in them, written the way you
+          would write them anyway.</p>
+      </div>
+      <div>
+        <h3>Small, and served as files</h3>
+        <p>A first app is about 35&nbsp;KiB of WebAssembly, gzipped. There is no
+          server to run: any static host will do.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="container examples" id="examples">
+    <h2>Twelve apps, one file each</h2>
+    <p>Each example is a single <code>src/lib.rs</code>. Open one to use it here, in
+      your browser; its source is on GitHub.</p>
+    <ul class="gallery">
+      <!-- examples -->
+    </ul>
+  </section>
+
+  <section class="container start">
+    <h2>Start your own</h2>
+    <ol>
+      <li>
+        <p>Install the WebAssembly target, and Trunk, which builds the app and serves it.</p>
+        <pre><code>rustup target add wasm32-unknown-unknown
+cargo install trunk</code></pre>
+      </li>
+      <li>
+        <p>Make a library crate and add Dappr.</p>
+        <pre><code>cargo new --lib my_app
+cd my_app
+cargo add dappr</code></pre>
+      </li>
+      <li>
+        <p>Give it a page: two lines in <code>Cargo.toml</code>, an <code>index.html</code>
+          of a few lines, and your app in <code>src/lib.rs</code>.
+          <a href="/book/getting-started.html">The book shows each one.</a></p>
+      </li>
+      <li>
+        <p>Run it, and keep it running: the page reloads as you save.</p>
+        <pre><code>trunk serve --open</code></pre>
+      </li>
+    </ol>
+  </section>
+</main>
+
+<footer class="container">
+  <nav>
+    <ul>
+      <li><a href="/" class="brand" aria-label="Dappr, home"><!-- marks --><span class="name">dappr</span></a></li>
+    </ul>
+    <ul>
+      <li><a href="/book/">Book</a></li>
+      <li><a href="https://docs.rs/dappr">API</a></li>
+      <li><a href="https://crates.io/crates/dappr">crates.io</a></li>
+      <li><a href="https://github.com/davidedelpapa/dappr">GitHub</a></li>
+    </ul>
+  </nav>
+  <p>Dappr is open source, under the MIT licence.</p>
+</footer>
+
+<script>
+  // The theme switch: light or dark, remembered, and passed on to the app
+  // running in the page.
+  (() => {
+    const root = document.documentElement;
+    const button = document.querySelector(".theme-switch");
+    const frame = document.querySelector(".app iframe");
+    const current = () => root.dataset.theme
+      || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const show = () => {
+      const other = current() === "dark" ? "light" : "dark";
+      button.setAttribute("aria-label", `Switch to the ${other} theme`);
+      try { if (root.dataset.theme) frame.contentDocument.documentElement.dataset.theme = root.dataset.theme; } catch (_) {}
+    };
+    button.addEventListener("click", () => {
+      root.dataset.theme = current() === "dark" ? "light" : "dark";
+      try { localStorage.setItem("theme", root.dataset.theme); } catch (_) {}
+      show();
+    });
+    // The app's frame grows to fit the app, so it never scrolls inside.
+    frame.addEventListener("load", () => {
+      show();
+      try {
+        const body = frame.contentDocument.body;
+        const fit = () => { frame.style.height = Math.ceil(body.getBoundingClientRect().height) + "px"; };
+        new ResizeObserver(fit).observe(body);
+        fit();
+      } catch (_) {}
+    });
+    show();
+  })();
+</script>
+</body>
+</html>

@@ -22,6 +22,12 @@ clean:
 book:
     mdbook serve book --open
 
+# The site, dappr.dev: built into site/dist and served at
+# http://localhost:8000 (see CONTRIBUTING.md). Needs Trunk and mdBook.
+site:
+    python3 site/build.py
+    python3 -m http.server -d site/dist
+
 # Everything a release needs, without publishing (see CONTRIBUTING.md): both
 # crates packaged as crates.io will see them, each built from its package,
 # and the documentation built as docs.rs builds it. Needs a nightly
