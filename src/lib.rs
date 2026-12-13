@@ -122,6 +122,7 @@ pub mod prelude {
     pub use crate::data::load::{parse_table, Loadable};
     pub use crate::data::table::{Cell, DColumn, DTable, Row};
     pub use crate::data::DataError;
+    pub use crate::framework::event::{Event, MouseButton};
     pub use crate::framework::traits::*;
     pub use dappr_macros::{style, style_file};
     #[doc(hidden)]

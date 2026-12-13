@@ -1,8 +1,9 @@
 #![allow(dead_code)]
 use crate::communication::subscription::Subscription;
 use crate::communication::IntoSignal;
-use wasm_bindgen::JsCast;
-use web_sys::{Event, HtmlElement};
+use crate::framework::dom;
+use crate::framework::event::Event;
+use web_sys::HtmlElement;
 
 /// What every component on the page can do: its element, id, classes and
 /// attributes, events, showing and hiding, text, and removal.
@@ -63,30 +64,42 @@ pub trait Component {
         self.get_element().get_attribute(name)
     }
 
-    /// Adds an event listener to the element.
+    /// Calls `callback` every time the event `event_type` happens on the
+    /// component: `"click"`, `"keydown"`, `"pointermove"`, `"input"` or any
+    /// other the browser knows. The callback gets an [`Event`], which tells
+    /// which key, which mouse button, where the pointer was, and what a
+    /// field holds.
     ///
     /// Returns a [`Subscription`]. Drop it to remove the listener, or call
     /// `.detach()` to keep it attached for the remainder of the program.
+    ///
+    /// ```rust
+    /// # use dappr::prelude::*;
+    /// # fn demo(dapp: &Dapp) {
+    /// let spot = Signal::new(String::from("Click anywhere in the card."));
+    /// let card = dapp.card_titled("Where?");
+    /// card.add_event_listener("click", clone!(spot => move |event| {
+    ///     if let (Some(x), Some(y)) = (event.x(), event.y()) {
+    ///         spot.set(format!("{x:.0} px across, {y:.0} px down."));
+    ///     }
+    /// }))
+    /// .detach();
+    /// card.text(spot);
+    /// # }
+    /// ```
     #[must_use = "dropping the returned Subscription immediately removes the listener -- \
                   see Subscription's docs"]
-    fn add_event_listener<F>(&self, event_type: &str, callback: F) -> Subscription
+    fn add_event_listener<F>(&self, event_type: &str, mut callback: F) -> Subscription
     where
         F: 'static + FnMut(Event),
     {
-        let closure = wasm_bindgen::closure::Closure::wrap(Box::new(callback) as Box<dyn FnMut(_)>);
         let element = self.get_element().clone();
-        let event_type = event_type.to_string();
-
-        element
-            .add_event_listener_with_callback(&event_type, closure.as_ref().unchecked_ref())
-            .unwrap_or_else(|_| panic!("Cannot add the event listener of type: {}", event_type));
-        // `new_owning`: this action owns `closure`, which must stay alive for
-        // as long as the listener is attached -- including after `.detach()`.
-        // (To tie a listener to the component's time on the page instead,
-        // pass this Subscription to `dom::bind`.)
-        Subscription::new_owning(move || {
-            let _ = element
-                .remove_event_listener_with_callback(&event_type, closure.as_ref().unchecked_ref());
+        // The Subscription owns the listener, which must stay alive for as
+        // long as it is attached -- including after `.detach()`. (To tie a
+        // listener to the component's time on the page instead, pass this
+        // Subscription to `dom::bind`.)
+        dom::on(self.get_element(), event_type, move |raw| {
+            callback(Event::new(raw, element.clone()));
         })
     }
 

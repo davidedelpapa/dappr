@@ -346,6 +346,24 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   `bars`, `scale`, `dates`, `histogram` and `format` ([#13]). No public path
   changes.
 
+- **Breaking:** a listener added with `add_event_listener` gets Dappr's
+  `Event` instead of a `web_sys::Event`. It reads the key (`key`, `code`),
+  the keys held (`ctrl`, `shift`, `alt`, `meta`), where the pointer was in
+  the component (`x`, `y`), the mouse button (`button`, a `MouseButton`) and
+  what the field the event came from holds (`value`), with no cast and no
+  `web-sys` dependency. `prevent_default` and `stop_propagation` work as
+  before, and `raw()` gives the browser's event. A callback that ignores the
+  event (`|_| …`) needs no change. A new example, `events`, pins cafés and
+  libraries on a map with the mouse and the keyboard. ([#35])
+
+  | Before | After |
+  |---|---|
+  | `move \|event: web_sys::Event\| …` | `move \|event: Event\| …` (`Event` is in the prelude) |
+  | `event.dyn_ref::<KeyboardEvent>()`, then `.key()` | `event.key()` |
+  | `event.dyn_ref::<MouseEvent>()`, then `.client_x()` | `event.x()`, from the component's left edge |
+  | `event.prevent_default()` | the same |
+  | any other `web_sys::Event` method | `event.raw().…` |
+
 ### Fixed
 
 - Buttons and inputs stopped responding right after creation, because
@@ -452,3 +470,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#32]: https://github.com/davidedelpapa/dappr/pull/32
 [#33]: https://github.com/davidedelpapa/dappr/pull/33
 [#34]: https://github.com/davidedelpapa/dappr/pull/34
+[#35]: https://github.com/davidedelpapa/dappr/pull/35

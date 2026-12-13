@@ -151,9 +151,60 @@ card.text(live!("The pointer is {}.", state));
 `.detach()` keeps the listener for the life of the app. Drop the
 `Subscription` instead to remove the listener.
 
-The event is a `web_sys::Event`; to read, say, the key of a keyboard event,
-add `web-sys` to your dependencies with the `KeyboardEvent` feature and cast
-it with `dyn_into`.
+### What the event says
+
+The callback gets an `Event`. It answers the usual questions directly, and
+gives `None` (or `false`) for what an event does not carry: a click has no
+key.
+
+| Method | Gives |
+|---|---|
+| `key()` | the key, as the user's keyboard layout names it: `"a"`, `"Enter"`, `"ArrowUp"` |
+| `code()` | the key's place on the keyboard, whatever the layout: `"KeyA"`, `"Space"` |
+| `ctrl()`, `shift()`, `alt()`, `meta()` | whether that key was held |
+| `x()`, `y()` | where the pointer was, in pixels from the component's top-left corner |
+| `button()` | the mouse button: `MouseButton::Main`, `Middle`, `Secondary`… |
+| `value()` | what the field the event came from holds now |
+| `prevent_default()` | stops what the browser would do on its own, such as typing the key |
+| `stop_propagation()` | keeps the event from the elements around this one |
+| `raw()` | the browser's own `web_sys::Event`, for anything else |
+
+Here a card listens to the keyboard (`tabindex` lets it take the focus when
+clicked) and to clicks:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let said = Signal::new(String::from("Click the card, then press a key."));
+let card = dapp.card_titled("Press something");
+card.set_attribute("tabindex", "0");
+
+card.add_event_listener("keydown", clone!(said => move |event| {
+    if let Some(key) = event.key() {
+        let ctrl = if event.ctrl() { "Ctrl + " } else { "" };
+        said.set(format!("You pressed {ctrl}{key}."));
+    }
+}))
+.detach();
+
+card.add_event_listener("click", clone!(said => move |event| {
+    if let (Some(x), Some(y)) = (event.x(), event.y()) {
+        said.set(format!("You clicked {x:.0} px across, {y:.0} px down."));
+    }
+}))
+.detach();
+
+card.text(said);
+# }
+```
+
+For what only one kind of event has, such as the scroll of a wheel, cast
+`raw()` with `dyn_ref` (from `wasm_bindgen::JsCast`), with that event's
+feature turned on for `web-sys` in your dependencies.
+
+The [`events` example](https://github.com/davidedelpapa/dappr/tree/main/examples/events)
+puts it together: pins on a map from the mouse (the pointer's place, the
+button, Shift) and the keyboard (Backspace, Ctrl+Z, Escape).
 
 ## The `Component` trait
 

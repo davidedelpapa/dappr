@@ -63,4 +63,4 @@ target (`rustup target add wasm32-unknown-unknown`) and Trunk.
 
 ---
 
-Next: [Layout](../layout/) · [Buttons](../button/) · [All examples](../)
+Next: [Events: pins on a map](../events/) · [Layout](../layout/) · [All examples](../)

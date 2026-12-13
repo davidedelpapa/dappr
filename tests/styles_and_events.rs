@@ -4,7 +4,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
-use web_sys::{window, Document, HtmlElement};
+use web_sys::{
+    window, Document, EventInit, HtmlElement, HtmlInputElement, KeyboardEvent, KeyboardEventInit,
+    MouseEvent, MouseEventInit,
+};
 
 wasm_bindgen_test_configure!(run_in_browser);
 
@@ -233,4 +236,161 @@ fn test_pressed_callback_can_use_dapp_and_resubscribe() {
     });
     let body = document().body().unwrap().inner_html();
     assert!(body.contains("added from a callback"));
+}
+
+/// Everything a listener's `Event` says, in one tuple, to compare at once.
+type Reading = (
+    Option<String>,
+    Option<String>,
+    [bool; 4],
+    Option<(f64, f64)>,
+    Option<MouseButton>,
+    Option<String>,
+);
+
+fn read(event: &dappr::prelude::Event) -> Reading {
+    (
+        event.key(),
+        event.code(),
+        [event.ctrl(), event.shift(), event.alt(), event.meta()],
+        event.x().zip(event.y()),
+        event.button(),
+        event.value(),
+    )
+}
+
+/// Each `Event` a listener on `component` hears, as `read` gives it.
+fn readings(component: &impl Component, event_type: &str) -> Rc<RefCell<Vec<Reading>>> {
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    component
+        .add_event_listener(
+            event_type,
+            clone!(seen => move |event| {
+                seen.borrow_mut().push(read(&event));
+            }),
+        )
+        .detach();
+    seen
+}
+
+/// A keyboard event gives its key, its place on the keyboard and the keys
+/// held; nothing about a pointer, a button or a field.
+#[wasm_bindgen_test]
+fn test_event_reads_a_key() {
+    let dapp = Dapp::new();
+    let card = dapp.card();
+    let seen = readings(&card, "keydown");
+
+    let init = KeyboardEventInit::new();
+    init.set_key("A");
+    init.set_code("KeyA");
+    init.set_shift_key(true);
+    init.set_meta_key(true);
+    let event = KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    card.get_element().dispatch_event(&event).unwrap();
+
+    let expected: Reading = (
+        Some("A".into()),
+        Some("KeyA".into()),
+        [false, true, false, true],
+        None,
+        None,
+        None,
+    );
+    assert_eq!(*seen.borrow(), [expected]);
+}
+
+/// A mouse event gives where the pointer was, measured from the component
+/// listening, the button and the keys held; no key.
+#[wasm_bindgen_test]
+fn test_event_reads_the_pointer_and_the_button() {
+    let dapp = Dapp::new();
+    let card = dapp.card_titled("Click me");
+    let seen = readings(&card, "mousedown");
+
+    let bounds = card.get_element().get_bounding_client_rect();
+    let init = MouseEventInit::new();
+    init.set_client_x((bounds.left() + 30.0).round() as i32);
+    init.set_client_y((bounds.top() + 12.0).round() as i32);
+    init.set_button(2);
+    init.set_ctrl_key(true);
+    init.set_alt_key(true);
+    let event = MouseEvent::new_with_mouse_event_init_dict("mousedown", &init).unwrap();
+    card.get_element().dispatch_event(&event).unwrap();
+
+    let seen = seen.borrow();
+    assert_eq!(seen.len(), 1);
+    let (key, code, held, spot, button, value) = seen[0].clone();
+    assert_eq!((key, code, value), (None, None, None));
+    assert_eq!(held, [true, false, true, false]);
+    assert_eq!(button, Some(MouseButton::Secondary));
+    let (x, y) = spot.expect("a mouse event has a position");
+    assert!(
+        (x - 30.0).abs() <= 1.0 && (y - 12.0).abs() <= 1.0,
+        "at {x}, {y}"
+    );
+}
+
+/// An `input` event gives what the field holds, also to a listener on a
+/// container around it. An event that did not come from a field gives
+/// none.
+#[wasm_bindgen_test]
+fn test_event_reads_the_value_of_the_field_it_came_from() {
+    let dapp = Dapp::new();
+    let card = dapp.card();
+    let name = card.text_input("Name");
+    let seen = readings(&card, "input");
+
+    let input: HtmlInputElement = name.control().clone().unchecked_into();
+    input.set_value("Ada");
+    let bubbling = EventInit::new();
+    bubbling.set_bubbles(true);
+    let event = web_sys::Event::new_with_event_init_dict("input", &bubbling).unwrap();
+    input.dispatch_event(&event).unwrap();
+    // The card itself is not a field.
+    let event = web_sys::Event::new("input").unwrap();
+    card.get_element().dispatch_event(&event).unwrap();
+
+    let values: Vec<_> = seen
+        .borrow()
+        .iter()
+        .map(|reading| reading.5.clone())
+        .collect();
+    assert_eq!(values, [Some("Ada".to_string()), None]);
+}
+
+/// `prevent_default` cancels what the browser would do; `stop_propagation`
+/// keeps the event from the elements around; `raw` is the browser's event.
+#[wasm_bindgen_test]
+fn test_event_can_be_stopped_and_cancelled() {
+    let dapp = Dapp::new();
+    let card = dapp.card();
+    let button = card.button("Inside");
+    let heard_by_card = Signal::new(0);
+    card.add_event_listener(
+        "click",
+        clone!(heard_by_card => move |_| {
+            heard_by_card.update(|n| *n += 1);
+        }),
+    )
+    .detach();
+    button
+        .add_event_listener("click", |event| {
+            assert_eq!(event.raw().type_(), "click");
+            event.prevent_default();
+            event.stop_propagation();
+        })
+        .detach();
+
+    let init = MouseEventInit::new();
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let event = MouseEvent::new_with_mouse_event_init_dict("click", &init).unwrap();
+    let not_cancelled = button.get_element().dispatch_event(&event).unwrap();
+
+    assert!(!not_cancelled, "prevent_default cancels the event");
+    assert!(event.default_prevented());
+    assert_eq!(heard_by_card.get(), 0, "the card does not hear it");
+    // The button still counts its own clicks.
+    assert_eq!(button.clicks().get(), 1);
 }

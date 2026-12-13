@@ -55,4 +55,4 @@ target (`rustup target add wasm32-unknown-unknown`) and Trunk.
 
 ---
 
-Next: [Component lifecycle](../lifecycle/) · [Inputs: a pizza order](../inputs/) · [All examples](../)
+Next: [Events: pins on a map](../events/) · [Component lifecycle](../lifecycle/) · [All examples](../)

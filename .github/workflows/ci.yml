@@ -52,7 +52,7 @@ jobs:
       - name: Examples build for the browser
         run: >
           cargo build --target wasm32-unknown-unknown
-          -p hello_dappr -p button -p text -p rawhtml -p lifecycle -p layout -p inputs -p data -p loading -p charts -p chart_crates -p prose -p site_demo
+          -p hello_dappr -p button -p text -p rawhtml -p lifecycle -p layout -p inputs -p data -p loading -p charts -p chart_crates -p prose -p events -p site_demo
 
       - name: Browser tests (headless Chrome)
         run: wasm-pack test --headless --chrome --features all
