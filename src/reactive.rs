@@ -1,5 +1,6 @@
-//! Values computed from Signals: the [`computed!`](crate::computed) and
-//! [`live!`](crate::live) macros.
+//! Macros for Signals and callbacks: values computed from Signals with
+//! [`computed!`](crate::computed) and [`live!`](crate::live), and closures
+//! with handles of their own with [`clone!`](crate::clone).
 use crate::communication::signals::Signal;
 
 /// A Signal computed from other Signals, recomputed whenever any of them
@@ -103,6 +104,116 @@ macro_rules! computed {
 
     ($($items:tt)+) => {
         $crate::computed!(@items [] $($items)+)
+    };
+}
+
+/// A closure with clones of its own: `clone!(score, log => move || ..)`.
+///
+/// A callback runs long after the code that set it up, so it cannot borrow
+/// that code's variables: it needs handles of its own. List them, then `=>`
+/// and the closure, which must be `move`:
+///
+/// ```no_run
+/// use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// let score = Signal::new(0);
+/// let log = dapp.container();
+///
+/// dapp.button("+1").pressed(clone!(score, log => move || {
+///     score.update(|score| *score += 1);
+///     log.text(live!("Pressed: the score was {}", score));
+/// }));
+///
+/// // `score` and `log` are still here: the closure took clones.
+/// dapp.text(live!("Score: {}", score));
+/// # let _ = log;
+/// ```
+///
+/// Each name is cloned, and the closure moves the clone. Cloning a Signal,
+/// a component or a container gives another handle to the *same* thing,
+/// so the closure changes what the rest of the app sees. Anything else the
+/// closure uses is moved into it, as with any `move` closure.
+///
+/// `name = expression` clones the expression's value and names it, for
+/// something that is not in a variable of its own; plain names and named
+/// expressions mix freely:
+///
+/// ```no_run
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// let add = dapp.button("Add");
+/// let board = dapp.container();
+/// add.pressed(clone!(board, presses = add.clicks() => move || {
+///     board.text(format!("Press {}", presses.get()));
+/// }));
+/// ```
+///
+/// It is what you would write by hand, without the new names:
+///
+/// ```no_run
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// # let score = Signal::new(0);
+/// let score_for_button = score.clone();
+/// dapp.button("+1").pressed(move || score_for_button.update(|s| *s += 1));
+/// ```
+#[macro_export]
+macro_rules! clone {
+    // Gather the list one item at a time, then clone each and give it its
+    // name, in a block that ends with the closure. The closure is kept as
+    // tokens, so that one without `move` can be pointed out.
+    (@items [$($done:tt)*] => $($body:tt)+) => {
+        $crate::clone!(@bind [$($done)*] $($body)+)
+    };
+    (@items [$($done:tt)*] $name:ident = $source:expr, $($rest:tt)*) => {
+        $crate::clone!(@items [$($done)* ($name = $source)] $($rest)*)
+    };
+    (@items [$($done:tt)*] $name:ident = $source:expr => $($body:tt)+) => {
+        $crate::clone!(@bind [$($done)* ($name = $source)] $($body)+)
+    };
+    (@items [$($done:tt)*] $name:ident, $($rest:tt)*) => {
+        $crate::clone!(@items [$($done)* ($name)] $($rest)*)
+    };
+    (@items [$($done:tt)*] $name:ident => $($body:tt)+) => {
+        $crate::clone!(@bind [$($done)* ($name)] $($body)+)
+    };
+    (@items [$($done:tt)*] $($rest:tt)*) => {
+        ::std::compile_error!(
+            "clone! lists what to clone, by name or as `name = expression`, then `=>` and a \
+             `move` closure: `clone!(score, clicks = button.clicks() => move || ..)`"
+        )
+    };
+    (@bind [] $($body:tt)+) => {
+        ::std::compile_error!(
+            "clone! needs something to clone before `=>`: `clone!(score => move || ..)`"
+        )
+    };
+    (@bind [$($done:tt)+] || $($body:tt)*) => {
+        ::std::compile_error!(
+            "the closure in clone! must be `move || ..`: it keeps the clones, which would \
+             otherwise end with the clone! block"
+        )
+    };
+    (@bind [$($done:tt)+] | $($body:tt)*) => {
+        ::std::compile_error!(
+            "the closure in clone! must be `move |..| ..`: it keeps the clones, which would \
+             otherwise end with the clone! block"
+        )
+    };
+    (@bind [$(($name:ident $(= $source:expr)?))+] $($body:tt)+) => {{
+        $(let $name = ::std::clone::Clone::clone(&$crate::clone!(@pick $($source)? ; $name));)+
+        $($body)+
+    }};
+    // What to clone: the expression if there is one, or else the variable.
+    (@pick ; $name:ident) => {
+        $name
+    };
+    (@pick $source:expr ; $name:ident) => {
+        $source
+    };
+
+    ($($items:tt)*) => {
+        $crate::clone!(@items [] $($items)*)
     };
 }
 
@@ -347,5 +458,33 @@ mod tests {
         assert_eq!(source.subscriber_count(), 1);
         drop(result);
         assert_eq!(source.subscriber_count(), 0);
+    }
+
+    #[test]
+    fn clone_gives_the_closure_handles_of_its_own() {
+        use crate::prelude::Signal;
+        let score = Signal::new(0);
+        let label = String::from("score");
+        let pairs = Signal::new(vec![1]);
+        let bump = clone!(score, label, total = pairs.map(|v| v.len()) => move || {
+            score.update(|s| *s += 1);
+            format!("{label}: {} of {}", score.get(), total.get())
+        });
+        assert_eq!(bump(), "score: 1 of 1");
+        pairs.update(|v| v.push(2));
+        assert_eq!(bump(), "score: 2 of 2");
+        // The originals are still here, and the clones were the same Signal.
+        assert_eq!(score.get(), 2);
+        assert_eq!(label, "score");
+    }
+
+    #[test]
+    fn clone_takes_a_trailing_comma_and_expressions_alone() {
+        use crate::prelude::Signal;
+        let a = Signal::new(1);
+        let f = clone!(a, => move || a.get());
+        let g = clone!(doubled = a.map(|a| a * 2) => move || doubled.get());
+        a.set(5);
+        assert_eq!((f(), g()), (5, 10));
     }
 }

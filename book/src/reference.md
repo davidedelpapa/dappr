@@ -46,7 +46,7 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 | `file_upload(label)` | `Option<UploadedFile>` |
 | `button(label)` | a `Button`: `.pressed(..)`, `.clicks()` (a `Signal<u32>`), `.disabled(..)` |
 
-`Field` methods: `value()`, `get()`, `set(v)`, `with_value(v)`,
+`Field` methods: `value()`, `get()`, `set(v)`, `update(|v| ..)`, `with_value(v)`,
 `disabled(..)`, `set_disabled(..)` (a `bool` or a `Signal<bool>`), `control()`; plus `placeholder`, `rows`,
 `min`, `max`, `step`, `accept`, `table()` where they apply.
 
@@ -88,10 +88,13 @@ Rows: `number`, `text`, `bool`, `get`, `cells`.
 
 ## Signals
 
-`Signal::new`, `get`, `set`, `map`, `zip`, `subscribe` (→ `Subscription`:
-keep it or `.detach()`), `update_after_delay`, `subscriber_count`,
+`Signal::new`, `get`, `set`, `update(|v| ..)`, `map`, `zip`, `subscribe`
+(→ `Subscription`: keep it or `.detach()`), `update_after_delay`,
+`subscriber_count`,
 `computed!(a, b => expr)` (or `computed!(a, n = field.value() => expr)`),
 `live!("template", a, b)`.
+Callbacks: `clone!(a, b => move || ..)` (or `clone!(a, n = button.clicks() => move || ..)`)
+gives the closure clones of its own.
 Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`.
 
 ## Other

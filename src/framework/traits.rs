@@ -10,7 +10,8 @@ use web_sys::{Event, HtmlElement};
 /// A component is a handle to its element, as a
 /// [`Signal`](crate::communication::signals::Signal) is a handle to its
 /// value: cloning one gives another handle to the same component, not a
-/// copy. Clone it to use it in a callback and keep using it outside.
+/// copy. Clone it to use it in a callback and keep using it outside;
+/// [`clone!`](crate::clone) does that for you.
 /// Dropping a handle leaves the component on the page;
 /// [`unmount`](Component::unmount), through any handle, removes it.
 ///
@@ -20,10 +21,9 @@ use web_sys::{Event, HtmlElement};
 /// let log = dapp.container();
 /// let add = dapp.button("Add a line");
 ///
-/// let log_for_button = log.clone(); // the same container
-/// add.pressed(move || {
-///     log_for_button.text("Another line");
-/// });
+/// add.pressed(clone!(log => move || {    // a clone: the same container
+///     log.text("Another line");
+/// }));
 /// log.add_class("log"); // still usable here
 /// ```
 pub trait Component {

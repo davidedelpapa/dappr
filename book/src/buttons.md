@@ -122,8 +122,9 @@ add.pressed(move || {
 ```
 
 The callback takes the container with it. To keep using it outside as well,
-give the callback a clone, `log.clone()`: another handle to the same
-container, as a Signal's clone is. [Pages that change while the app
+give the callback a clone, with
+[`clone!`](signals.md#handing-a-signal-to-a-callback-clone): another handle to
+the same container, as a Signal's clone is. [Pages that change while the app
 runs](dynamic.md) goes further.
 
 ## Events on anything
@@ -137,10 +138,10 @@ returns a `Subscription`: the listener lasts while you keep it.
 let hovered = Signal::new(false);
 let card = dapp.card_titled("Hover me");
 
-let enter = hovered.clone();
-card.add_event_listener("mouseenter", move |_event| enter.set(true)).detach();
-let leave = hovered.clone();
-card.add_event_listener("mouseleave", move |_event| leave.set(false)).detach();
+card.add_event_listener("mouseenter", clone!(hovered => move |_event| hovered.set(true)))
+    .detach();
+card.add_event_listener("mouseleave", clone!(hovered => move |_event| hovered.set(false)))
+    .detach();
 
 let state = hovered.map(|h| if *h { "inside" } else { "outside" });
 card.text(live!("The pointer is {}.", state));

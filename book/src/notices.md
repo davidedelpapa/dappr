@@ -49,8 +49,7 @@ The same goes for a success that should appear after a button press:
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let saved = Signal::new(false);
-let saved_for_button = saved.clone();
-dapp.button("Save the filters").pressed(move || saved_for_button.set(true));
+dapp.button("Save the filters").pressed(clone!(saved => move || saved.set(true)));
 dapp.success("Your filters were saved.").visible(&saved);
 # }
 ```

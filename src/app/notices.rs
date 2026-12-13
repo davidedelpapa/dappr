@@ -78,8 +78,7 @@ impl Dapp {
     /// # let dapp = Dapp::new();
     /// let saved = Signal::new(false);
     /// let save = dapp.button("Save");
-    /// let saved_for_button = saved.clone();
-    /// save.pressed(move || saved_for_button.set(true));
+    /// save.pressed(clone!(saved => move || saved.set(true)));
     /// dapp.success("Saved.").visible(&saved);
     /// ```
     pub fn success(&self, text: impl IntoSignal<String>) -> Notice {

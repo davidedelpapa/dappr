@@ -13,30 +13,49 @@ let score = Signal::new(10);
 
 assert_eq!(score.get(), 10);   // read: a copy of the current value
 score.set(12);                 // change: everyone listening is told
+score.update(|s| *s += 1);     // change it from the current value
+assert_eq!(score.get(), 13);
 # }
 ```
 
 `get` returns a clone, so a Signal holds values that are `Clone`: numbers,
-strings, `DTable`s, your own structs.
+strings, `DTable`s, your own structs. `update` hands its closure the value to
+change in place (`*s += 1`, `list.push(..)`), then tells everyone, as `set`
+does.
+
+## Handing a Signal to a callback: `clone!`
 
 Cloning a Signal does **not** copy the value. It gives a second handle to the
-*same* value, which is how you hand it to a callback:
+*same* value. A callback needs one of its own, because it runs long after the
+code around it has finished. `clone!` gives it one:
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let score = Signal::new(0);
-let score_for_button = score.clone();     // same signal, second handle
 
-dapp.button("+1").pressed(move || {
-    score_for_button.set(score_for_button.get() + 1);
-});
-dapp.text(live!("Score: {}", score));
+dapp.button("+1").pressed(clone!(score => move || {
+    score.update(|s| *s += 1);    // the clone: the same Signal
+}));
+dapp.text(live!("Score: {}", score));    // the original, still yours
 # }
 ```
 
-This "clone it before the closure" dance comes up all the time. Name the clone
-after where it goes (`score_for_button`) and it stays readable.
+List what the closure needs, then `=>` and the closure, which must be `move`.
+The same goes for components and containers: a clone is another handle to the
+same thing. Something not in a variable of its own takes a name:
+`clone!(log, presses = add.clicks() => move || ..)`.
+
+`clone!` saves you writing the clone by hand, under a second name:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+# let score = Signal::new(0);
+let score_for_button = score.clone();     // same Signal, second handle
+dapp.button("+1").pressed(move || score_for_button.update(|s| *s += 1));
+# }
+```
 
 (To count a button's presses, you need no Signal of your own: the button has
 one, [`clicks()`](buttons.md#counting-clicks).)
@@ -179,12 +198,11 @@ every change, `subscribe`:
 let volume = dapp.slider("Volume", 0.0, 11.0, 5.0).value();
 let warning = Signal::new(String::new());
 
-let warning_for_volume = warning.clone();
 volume
-    .subscribe(move |v| {
+    .subscribe(clone!(warning => move |v| {
         let text = if *v > 10.0 { "This one goes to eleven." } else { "" };
-        warning_for_volume.set(text.to_string());
-    })
+        warning.set(text.to_string());
+    }))
     .detach();
 dapp.text(warning);
 # }

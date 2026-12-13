@@ -85,6 +85,7 @@ pub mod prelude {
     pub use crate::app::Dapp;
     #[doc(hidden)]
     pub use crate::app::DAPP_INSTANCE;
+    pub use crate::clone;
     pub use crate::computed;
     pub use crate::dapp;
     #[cfg(feature = "latex")]
