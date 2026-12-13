@@ -3,11 +3,24 @@ name = "dappr"
 version = "0.1.0"
 description = "Data Apps in Rust made easy"
 edition.workspace = true
+rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/dappr"
+readme = "README.md"
 keywords = ["wasm", "data-app", "dashboard", "reactive", "charts"]
 categories = ["wasm", "visualization", "web-programming", "gui"]
+# What goes into the published crate: the code and the files it reads at
+# compile time, its tests, and what crates.io shows. Not the examples, the
+# book or the repository's tooling.
+include = ["/src", "/tests", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+
+# docs.rs documents every feature, and marks the items that need one.
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -22,9 +35,11 @@ members = [
 
 [workspace.package]
 edition = "2021"
+rust-version = "1.85"
 authors = ["Davide Del Papa"]
 license = "MIT"
 repository = "https://github.com/davidedelpapa/dappr"
+homepage = "https://dappr.dev"
 
 [workspace.dependencies]
 # Internal crates

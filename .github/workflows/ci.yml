@@ -82,6 +82,61 @@ jobs:
       - name: Browser tests (headless Firefox)
         run: wasm-pack test --headless --firefox --features all
 
+  # What a release needs, checked on every pull request (`just
+  # release-check` locally): both crates packaged as crates.io will see them
+  # and each built from its package, `dappr` against the packaged
+  # `dappr-macros`; and the documentation built the way docs.rs builds it,
+  # on nightly with every feature, marking the items that need one.
+  release:
+    name: Release readiness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Packages (dappr-macros, then dappr)
+        run: cargo package -p dappr-macros -p dappr
+
+      - name: Documentation as docs.rs builds it
+        env:
+          RUSTDOCFLAGS: --cfg docsrs -D warnings
+        run: cargo +nightly doc --no-deps -p dappr -p dappr-macros --all-features
+
+  # The oldest Rust Dappr supports, `rust-version` in Cargo.toml, with the
+  # dependencies an app on that Rust would get: Cargo picks the newest
+  # versions that still support it.
+  msrv:
+    name: Minimum Rust version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: The version in Cargo.toml
+        id: msrv
+        run: echo "version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Dependencies that support it
+        env:
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
+        run: cargo generate-lockfile
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.msrv.outputs.version }}
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Builds with Rust ${{ steps.msrv.outputs.version }}
+        env:
+          MSRV: ${{ steps.msrv.outputs.version }}
+        run: |
+          cargo +"$MSRV" check -p dappr -p dappr-macros --all-features
+          cargo +"$MSRV" check -p dappr -p dappr-macros --all-features --target wasm32-unknown-unknown
+          cargo +"$MSRV" check -p dappr --no-default-features --target wasm32-unknown-unknown
+
   # The book builds with mdBook. (Its code and links are checked by the
   # native tests above.)
   book:
