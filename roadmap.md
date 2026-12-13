@@ -103,6 +103,11 @@ Data types
 
 - Table view of a DTable -- OK *(rustream: `<ViewTable>`, `<ViewCsv>`)*
 
+- Maps: georeferenced data on a map, through Leaflet (tiles, points,
+  areas, and the analysis that goes with them). The `events` example's pins
+  on a drawn town are the first step: on a real map they become points with
+  a latitude and a longitude.
+
 - Charts
   - built-in charts from a DTable -- OK (`line_chart`, `area_chart`,
     `bar_chart` with `.stacked()` and `.horizontal()`, `scatter_chart`,

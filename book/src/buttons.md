@@ -202,6 +202,10 @@ For what only one kind of event has, such as the scroll of a wheel, cast
 `raw()` with `dyn_ref` (from `wasm_bindgen::JsCast`), with that event's
 feature turned on for `web-sys` in your dependencies.
 
+The [`events` example](https://github.com/davidedelpapa/dappr/tree/main/examples/events)
+puts it together: pins on a map from the mouse (the pointer's place, the
+button, Shift) and the keyboard (Backspace, Ctrl+Z, Escape).
+
 ## The `Component` trait
 
 Buttons, text, fields, tables, charts and containers are all components. They

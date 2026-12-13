@@ -1,0 +1,85 @@
+/* The look of the map in the events example: a town drawn with CSS
+   gradients (streets, an avenue, a river, a park), and its pins.
+   `style_file!` scopes `.map` to `.town-map`. */
+
+.map {
+  --land: #f2efe9;
+  --street: #ffffff;
+  --avenue: #fcd9a0;
+  --water: #aacbe6;
+  --park: #cfe5bd;
+  --cafe: #d9480f;
+  --library: #1c6fc0;
+  --pin-edge: #ffffff;
+
+  height: 24rem;
+  border-radius: var(--pico-border-radius);
+  /* An edge drawn inside, so it moves nothing: a pin lands where clicked. */
+  box-shadow: inset 0 0 0 1px var(--pico-muted-border-color);
+  overflow: hidden;
+  cursor: crosshair;
+  user-select: none;
+  /* The first layer is drawn on top. */
+  background:
+    /* an avenue, crossing the river on a bridge */
+    linear-gradient(115deg, transparent 46%, var(--avenue) 46% 48.5%, transparent 48.5%),
+    /* a river */
+    linear-gradient(160deg, transparent 58%, var(--water) 58% 66%, transparent 66%),
+    /* a park */
+    radial-gradient(ellipse 15% 22% at 80% 26%, var(--park) 97%, transparent 100%),
+    /* streets, every 3rem each way */
+    repeating-linear-gradient(0deg, var(--street) 0 3px, transparent 3px 3rem),
+    repeating-linear-gradient(90deg, var(--street) 0 3px, transparent 3px 3rem),
+    var(--land);
+}
+
+.map:focus {
+  outline: 2px solid var(--pico-primary);
+  outline-offset: 2px;
+}
+
+/* The drawing fills the map. */
+.map > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.map path {
+  fill-rule: evenodd;
+  stroke: var(--pin-edge);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
+
+.map [data-kind="café"] {
+  fill: var(--cafe);
+}
+
+.map [data-kind="library"] {
+  fill: var(--library);
+}
+
+/* At night: the same town, in the dark theme's colours. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map {
+    --land: #22262e;
+    --street: #30353f;
+    --avenue: #5a4a33;
+    --water: #24405a;
+    --park: #2c4230;
+    --cafe: #ff7a3d;
+    --library: #4dabf7;
+    --pin-edge: #13171f;
+  }
+}
+
+[data-theme="dark"] .map {
+  --land: #22262e;
+  --street: #30353f;
+  --avenue: #5a4a33;
+  --water: #24405a;
+  --park: #2c4230;
+  --cafe: #ff7a3d;
+  --library: #4dabf7;
+  --pin-edge: #13171f;
+}

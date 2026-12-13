@@ -1,6 +1,6 @@
 # Dappr examples
 
-Twelve small apps, each one `src/lib.rs`, from a hello-world to a filterable
+Thirteen small apps, each one `src/lib.rs`, from a hello-world to a filterable
 orders explorer with charts. Every one compiles to WebAssembly and
 runs entirely in the browser: no server, no JavaScript to write.
 
@@ -135,7 +135,8 @@ Your own HTML as it is, and HTML from elsewhere, sanitized.<br>
 
 ## Under the hood
 
-Click handlers, and components that come and go while the app runs.
+Click handlers, the mouse and the keyboard, and components that come and go
+while the app runs.
 
 <table>
 <tr>
@@ -154,6 +155,16 @@ Notifications that come and go, with nothing left behind.<br>
 <code>just example-lifecycle</code>
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top">
+<a href="events/"><picture><source media="(prefers-color-scheme: dark)" srcset="events/screenshot-dark.png"><img alt="Pins on a map: a street map with orange café pins and blue library pins, beside their counts and a table of the pins" src="events/screenshot-light.png" width="400"></picture></a>
+
+<b><a href="events/">Events: pins on a map</a></b><br>
+Pins on a map from the mouse and the keyboard, read from each event.<br>
+<code>just example-events</code>
+</td>
+<td width="50%"></td>
+</tr>
 </table>
 
 ## Where to look
@@ -171,6 +182,7 @@ Notifications that come and go, with nothing left behind.<br>
 | write a report with equations | [Markdown and LaTeX](prose/) |
 | use a plotting crate I already know | [Charts from other crates](chart_crates/) |
 | add and remove things while the app runs | [Component lifecycle](lifecycle/) |
+| react to clicks, keys and where the pointer is (`add_event_listener`, `Event`) | [Events: pins on a map](events/) |
 
 ---
 

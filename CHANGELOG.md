@@ -353,7 +353,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   what the field the event came from holds (`value`), with no cast and no
   `web-sys` dependency. `prevent_default` and `stop_propagation` work as
   before, and `raw()` gives the browser's event. A callback that ignores the
-  event (`|_| …`) needs no change. ([#35])
+  event (`|_| …`) needs no change. A new example, `events`, pins cafés and
+  libraries on a map with the mouse and the keyboard. ([#35])
 
   | Before | After |
   |---|---|

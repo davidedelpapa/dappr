@@ -21,7 +21,7 @@ fn app(dapp: &Dapp) {
 `#[dappr::main]` makes the function the app, run when the page loads with the
 page to fill. The snippets below are what goes inside it.
 
-## Twelve apps, one file each: see what Dappr can do
+## Thirteen apps, one file each: see what Dappr can do
 
 From a hello-world to an orders explorer with charts, every example is a
 single `src/lib.rs` you can read in a few minutes and run with one command.
@@ -308,6 +308,11 @@ the [`inputs` example](https://github.com/davidedelpapa/dappr/tree/main/examples
 A button runs code on each press with `pressed(..)`, and counts the presses
 with `clicks()`, a `Signal<u32>`: `text!("Pressed {} times", add.clicks())`.
 See the [`button` example](https://github.com/davidedelpapa/dappr/tree/main/examples/button).
+
+Any component listens to any browser event with `add_event_listener`, and the
+callback gets an `Event` that says which key, which mouse button, where the
+pointer was in the component, and what a field holds. See the
+[`events` example](https://github.com/davidedelpapa/dappr/tree/main/examples/events).
 
 What a component shows can be a fixed value or a Signal to follow, and the
 same method takes either: `dapp.table(&orders)` or `dapp.table(&shown)`,

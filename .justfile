@@ -56,6 +56,10 @@ release-check:
 @example-lifecycle:
     trunk serve --release
 
+[working-directory: 'examples/events']
+@example-events:
+    trunk serve --release
+
 [working-directory: 'examples/layout']
 @example-layout:
     trunk serve --release
