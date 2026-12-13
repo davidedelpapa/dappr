@@ -64,7 +64,8 @@ pub fn main(
 /// Like [`style!`], but reads the CSS from a file.
 ///
 /// The path is relative to the crate's `Cargo.toml`:
-/// `style_file!("card", "src/card.css")`.
+/// `style_file!("card", "src/card.css")`. Cargo watches the file: editing
+/// only the CSS rebuilds the app.
 #[proc_macro]
 pub fn style_file(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     let input = TokenStream2::from(input);
@@ -105,6 +106,11 @@ pub fn sys_style_file(input: proc_macro::TokenStream) -> proc_macro::TokenStream
 /// the CSS, so two scopes can reuse a class name without clashing. Add the
 /// CSS to the page once with `dapp.style(card::CSS)`, then apply classes with
 /// `component.add_class(card::title)`.
+///
+/// A constant's name is the class's with `-` turned into `_` (`.top-pick`
+/// gives `card::top_pick`). A class named like a Rust keyword gets a raw name
+/// (`.box` gives `card::r#box`), except `self`, `Self`, `super` and `crate`,
+/// which get an underscore after them (`card::self_`).
 #[proc_macro]
 pub fn style(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     let input = TokenStream2::from(input);
