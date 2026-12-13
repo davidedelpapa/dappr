@@ -113,6 +113,8 @@ sanitize_html = { workspace = true, optional = true }
 
 [dev-dependencies]
 wasm-bindgen-test.workspace = true
+# For the tests only: events that bubble, as the browser's own do.
+web-sys = { workspace = true, features = ["EventInit"] }
 
 [features]
 # Each data format is its own feature, so an app only carries the parsers it
