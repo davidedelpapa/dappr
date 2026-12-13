@@ -263,9 +263,12 @@ fn read(event: &dappr::prelude::Event) -> Reading {
 fn readings(component: &impl Component, event_type: &str) -> Rc<RefCell<Vec<Reading>>> {
     let seen = Rc::new(RefCell::new(Vec::new()));
     component
-        .add_event_listener(event_type, clone!(seen => move |event| {
-            seen.borrow_mut().push(read(&event));
-        }))
+        .add_event_listener(
+            event_type,
+            clone!(seen => move |event| {
+                seen.borrow_mut().push(read(&event));
+            }),
+        )
         .detach();
     seen
 }
@@ -322,7 +325,10 @@ fn test_event_reads_the_pointer_and_the_button() {
     assert_eq!(held, [true, false, true, false]);
     assert_eq!(button, Some(MouseButton::Secondary));
     let (x, y) = spot.expect("a mouse event has a position");
-    assert!((x - 30.0).abs() <= 1.0 && (y - 12.0).abs() <= 1.0, "at {x}, {y}");
+    assert!(
+        (x - 30.0).abs() <= 1.0 && (y - 12.0).abs() <= 1.0,
+        "at {x}, {y}"
+    );
 }
 
 /// An `input` event gives what the field holds, also to a listener on a
@@ -345,7 +351,11 @@ fn test_event_reads_the_value_of_the_field_it_came_from() {
     let event = web_sys::Event::new("input").unwrap();
     card.get_element().dispatch_event(&event).unwrap();
 
-    let values: Vec<_> = seen.borrow().iter().map(|reading| reading.5.clone()).collect();
+    let values: Vec<_> = seen
+        .borrow()
+        .iter()
+        .map(|reading| reading.5.clone())
+        .collect();
     assert_eq!(values, [Some("Ada".to_string()), None]);
 }
 
@@ -357,9 +367,12 @@ fn test_event_can_be_stopped_and_cancelled() {
     let card = dapp.card();
     let button = card.button("Inside");
     let heard_by_card = Signal::new(0);
-    card.add_event_listener("click", clone!(heard_by_card => move |_| {
-        heard_by_card.update(|n| *n += 1);
-    }))
+    card.add_event_listener(
+        "click",
+        clone!(heard_by_card => move |_| {
+            heard_by_card.update(|n| *n += 1);
+        }),
+    )
     .detach();
     button
         .add_event_listener("click", |event| {

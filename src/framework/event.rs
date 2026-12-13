@@ -1,6 +1,3 @@
-//! The event a listener receives: [`Event`], and the [`MouseButton`] it
-//! may be about.
-
 use wasm_bindgen::JsCast;
 use web_sys::{
     HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement, KeyboardEvent,
@@ -115,7 +112,8 @@ impl Event {
     /// For an event no button causes, such as `mousemove`, it reads
     /// [`Main`](MouseButton::Main).
     pub fn button(&self) -> Option<MouseButton> {
-        self.mouse().map(|mouse| MouseButton::from_dom(mouse.button()))
+        self.mouse()
+            .map(|mouse| MouseButton::from_dom(mouse.button()))
     }
 
     /// What the field the event came from holds now: the text of an input
@@ -129,7 +127,9 @@ impl Event {
         } else if let Some(area) = target.dyn_ref::<HtmlTextAreaElement>() {
             Some(area.value())
         } else {
-            target.dyn_ref::<HtmlSelectElement>().map(HtmlSelectElement::value)
+            target
+                .dyn_ref::<HtmlSelectElement>()
+                .map(HtmlSelectElement::value)
         }
     }
 
