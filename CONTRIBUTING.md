@@ -1,7 +1,7 @@
 # Contributing to Dappr
 
-How to build, test and measure Dappr, how a change gets in, and how a release
-is made.
+How to build, test and measure Dappr, how a change gets in, how a release is
+made, and how the site is built and deployed.
 
 ## Tools
 
@@ -13,6 +13,7 @@ is made.
 - [just](https://just.systems/), for the recipes in `.justfile`.
 - [mdBook](https://rust-lang.github.io/mdBook/) (`cargo install mdbook`), to
   read the book locally.
+- Python 3, to build the site.
 
 ## Build
 
@@ -88,6 +89,59 @@ checks it with the dependencies an app on that Rust would get (Cargo picks
 the newest versions that still support it). Raising it is a change for the
 CHANGELOG.
 
+## The site
+
+[dappr.dev](https://dappr.dev) is built from [`site/`](site/): the front
+page (`index.html` and `site.css`, over the same Pico and `dappr.css` every
+app gets), the small app it runs (`site/demo`, a workspace crate), every
+example, and the book. To build it into `site/dist` and serve it at
+<http://localhost:8000>:
+
+```bash
+just site
+```
+
+`python3 site/build.py --page` builds only the front page and its app,
+which is quicker while working on the page. The code shown next to the
+running app is `site/demo/src/lib.rs` itself, written into the page by the
+build, so the two can't drift apart. The gallery comes from the list in
+`examples/README.md`, and each example page gets a bar leading back to the
+site and to its source.
+
+Cloudflare serves it, as a Worker with static files only, set up in
+[`site/wrangler.toml`](site/wrangler.toml). The *Site* workflow
+([`.github/workflows/site.yml`](.github/workflows/site.yml)):
+
+- builds it on a pull request that changes `site/`, `examples/`, `book/` or
+  the stylesheets, and deploys nothing;
+- builds and deploys it when a `v*` tag is pushed;
+- builds and deploys the chosen branch when run by hand: Actions, *Site*,
+  *Run workflow*. That is the way to try a build at the workers.dev address
+  before it goes live. (GitHub offers *Run workflow* once the workflow is on
+  `main`.)
+
+It deploys with two repository secrets: `CLOUDFLARE_TOKEN`, an API token
+made from the *Edit Cloudflare Workers* template and scoped to the account,
+and `CLOUDFLARE_ID`, the account ID.
+
+### Setting up Cloudflare, once
+
+1. In Workers & Pages, choose a workers.dev subdomain if the account has
+   none. The first deploy creates the `dappr` Worker, served at
+   `dappr.<subdomain>.workers.dev`; `site/_headers` keeps that address out
+   of search engines.
+2. For the release, dappr.dev itself: uncomment the `[[routes]]` entry in
+   `site/wrangler.toml`, and add the dappr.dev zone to the token's zone
+   resources. The next deploy attaches the domain, and Cloudflare creates
+   its DNS record and certificate. (There must be no CNAME record for
+   `dappr.dev` already.)
+3. www.dappr.dev to dappr.dev, in the dappr.dev zone:
+   - a DNS record `A`, name `www`, content `192.0.2.0`, proxied: it only
+     gives the redirect something to answer;
+   - a redirect rule (Rules, Redirect Rules): request URL `http*://www.*`
+     (wildcard pattern), target URL `https://${2}`, status 301, query string
+     preserved.
+
 ## Pull requests
 
 One concern per pull request. The
@@ -124,4 +178,5 @@ carry the same version.
    Cargo (1.90 or later) publishes them in order, and waits for
    `dappr-macros` to be available before publishing `dappr`.
 
-4. Tag the merge commit `v<version>` and push the tag.
+4. Tag the merge commit `v<version>` and push the tag. That also deploys
+   the site (see [The site](#the-site)).

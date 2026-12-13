@@ -10,6 +10,8 @@ src = "src"
 create-missing = false
 
 [output.html]
+# Where the book is served on dappr.dev, so its 404 page links work there.
+site-url = "/book/"
 default-theme = "light"
 preferred-dark-theme = "navy"
 git-repository-url = "https://github.com/davidedelpapa/dappr"

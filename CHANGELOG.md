@@ -239,6 +239,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   - `just release-check` packages both crates as crates.io will see them,
     builds each from its package, and builds the documentation as docs.rs
     does. CI runs the same on every pull request.
+- The site, dappr.dev, in `site/` ([#34]): a front page with a small app
+  running next to its whole source, every example live with a bar leading
+  back to the site and to its source, and the book. `just site` builds it;
+  a workflow builds it on pull requests that touch it, and deploys it to
+  Cloudflare on a release tag or by hand.
 
 ### Changed
 
@@ -446,3 +451,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#31]: https://github.com/davidedelpapa/dappr/pull/31
 [#32]: https://github.com/davidedelpapa/dappr/pull/32
 [#33]: https://github.com/davidedelpapa/dappr/pull/33
+[#34]: https://github.com/davidedelpapa/dappr/pull/34

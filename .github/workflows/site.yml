@@ -1,0 +1,77 @@
+name: Site
+
+# dappr.dev: the front page, the examples live, and the book, built by
+# site/build.py and served by Cloudflare (site/wrangler.toml).
+#
+# - On a pull request that touches what the site is built from, it is built,
+#   to catch a break before it ships. Nothing is deployed.
+# - On a release tag (v*), it is built and deployed.
+# - By hand, from the Actions tab ("Run workflow"), it is built from the
+#   chosen branch and deployed: the way to try it on the workers.dev address.
+on:
+  pull_request:
+    paths:
+      - "site/**"
+      - "examples/**"
+      - "book/**"
+      # The stylesheets the front page shares with every app.
+      - "dappr-macros/src/assets/**"
+      - ".github/workflows/site.yml"
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: trunk,mdbook@0.5
+
+      - name: Build (the page, the demo, every example, the book)
+        run: python3 site/build.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/dist
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # One deploy at a time, and none cancelled halfway.
+    concurrency:
+      group: site-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site/dist
+
+      # The token and the account ID are repository secrets, under the names
+      # wrangler reads.
+      - name: Deploy with wrangler
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx --yes wrangler@4.173.1 deploy
