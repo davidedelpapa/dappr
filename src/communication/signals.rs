@@ -137,6 +137,31 @@ impl<T: Clone + 'static> Signal<T> {
         }
     }
 
+    /// Changes the value in place, then notifies as [`set`](Signal::set)
+    /// does. The closure gets the current value to change:
+    ///
+    /// ```
+    /// # use dappr::prelude::*;
+    /// let score = Signal::new(0);
+    /// score.update(|score| *score += 1);
+    /// assert_eq!(score.get(), 1);
+    ///
+    /// let names = Signal::new(vec!["Ada".to_string()]);
+    /// names.update(|names| names.push("Grace".to_string()));
+    /// assert_eq!(names.get().len(), 2);
+    /// ```
+    ///
+    /// It is `set` with the new value worked out from the old one:
+    /// `score.update(|score| *score += 1)` is
+    /// `score.set(score.get() + 1)`, naming the Signal once. The closure
+    /// changes a copy, so it may read this Signal too; nothing is notified
+    /// until it returns.
+    pub fn update(&self, change: impl FnOnce(&mut T)) {
+        let mut value = self.get();
+        change(&mut value);
+        self.set(value);
+    }
+
     /// Get the current value of the Signal
     pub fn get(&self) -> T {
         self.inner.value.borrow().clone()
@@ -326,6 +351,22 @@ mod tests {
 
         signal.set(String::from("updated"));
         assert_eq!(signal.get(), "updated");
+    }
+
+    #[test]
+    fn update_changes_the_value_in_place_and_notifies_once() {
+        let signal = Signal::new(vec![1, 2]);
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let seen_in = Rc::clone(&seen);
+        let _sub = signal.subscribe(move |v: &Vec<i32>| seen_in.borrow_mut().push(v.clone()));
+        // The closure can read the Signal: it changes a copy.
+        let reader = signal.clone();
+        signal.update(|v| {
+            assert_eq!(reader.get(), vec![1, 2]);
+            v.push(3);
+        });
+        assert_eq!(signal.get(), vec![1, 2, 3]);
+        assert_eq!(*seen.borrow(), vec![vec![1, 2, 3]]);
     }
 
     #[test]

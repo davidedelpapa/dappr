@@ -10,7 +10,7 @@ Adding and removing components while the app runs, with nothing left behind.
 ## What it shows
 
 - Scoped styles: `style!` generates the class names and the CSS for the notification chips.
-- Components built after startup, from inside a click handler, into a container the handler keeps a clone of: another handle to the same container.
+- Components built after startup, from inside a click handler, into a container the handler keeps a clone of: another handle to the same container. `clone!(count, board => move || ..)` gives the handler its clones.
 - A button whose label follows a Signal: `live!` writes the label from a template, and `bind_text` puts it on the button.
 - `unmount()` takes a notification off the page and ends everything tied to it: its click listener, its link to the `count` Signal, and the Signal derived for its label. `clear()` does the same for a whole container.
 - You never manage those subscriptions yourself: they last exactly as long as the component is on the page.
@@ -20,7 +20,7 @@ Adding and removing components while the app runs, with nothing left behind.
 From [`src/lib.rs`](src/lib.rs):
 
 ```rust
-board_for_post.with(|board| {
+board.with(|board| {
     // Each notification is a small container holding a button.
     let chip = board.container();
     // A signal derived only for this label: live! fills in `number` once
@@ -28,7 +28,7 @@ board_for_post.with(|board| {
     // is freed with it.
     let label = live!(
         "Notification #{number} \u{b7} {} active \u{2014} click to dismiss",
-        count_for_post
+        count
     );
     let button = chip.button("");
     button.add_class(notification::chip);
@@ -37,11 +37,10 @@ board_for_post.with(|board| {
 
     // Clicking removes the whole notification. `unmount` ends its listener
     // and its link to `count` as well.
-    let count_for_dismiss = count_for_post.clone();
-    button.pressed(move || {
+    button.pressed(clone!(count => move || {
         chip.unmount();
-        count_for_dismiss.set(count_for_dismiss.get().saturating_sub(1));
-    });
+        count.update(|count| *count = count.saturating_sub(1));
+    }));
 });
 ```
 

@@ -102,6 +102,21 @@ impl<T: Clone + 'static> Field<T> {
         self.signal.set(value);
     }
 
+    /// Changes the value in place, as [`Signal::update`] does. The control
+    /// on the page updates to match:
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let quantity = dapp.integer("Quantity", 3);
+    /// dapp.button("Double").pressed(clone!(quantity => move || {
+    ///     quantity.update(|q| *q *= 2)
+    /// }));
+    /// ```
+    pub fn update(&self, change: impl FnOnce(&mut T)) {
+        self.signal.update(change);
+    }
+
     /// Chainable form of [`set`](Field::set), to give a field its starting
     /// value: `dapp.text_input("Name").with_value("Ada".to_string())`.
     pub fn with_value(self, value: T) -> Self {

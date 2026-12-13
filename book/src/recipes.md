@@ -71,18 +71,15 @@ impl Cart {
 # fn demo(dapp: &Dapp) {
 let cart = Signal::new(Cart::default());
 
-let cart_for_button = cart.clone();
-dapp.button("Add a kettle (45.00)").pressed(move || {
-    let mut next = cart_for_button.get();
-    next.items.push(("Kettle".into(), 45.0));
-    cart_for_button.set(next);
-});
+dapp.button("Add a kettle (45.00)").pressed(clone!(cart => move || {
+    cart.update(|cart| cart.items.push(("Kettle".into(), 45.0)));
+}));
 
 dapp.text(live!("Cart total: {:.2}", cart.map(|c| c.total())));
 # }
 ```
 
-Read with `get`, change the copy, `set` it back.
+`update` changes the state in place and tells everything that follows it.
 
 ## Format numbers for people
 
@@ -115,10 +112,9 @@ dapp.table(&top);
 let status = Signal::new(String::new());
 dapp.text(&status);
 
-let status_for_button = status.clone();
-dapp.button("Save").pressed(move || {
-    status_for_button.set("Saved.".to_string());
-    status_for_button.update_after_delay(String::new(), 2000);   // clear after 2 s
-});
+dapp.button("Save").pressed(clone!(status => move || {
+    status.set("Saved.".to_string());
+    status.update_after_delay(String::new(), 2000);   // clear after 2 s
+}));
 # }
 ```

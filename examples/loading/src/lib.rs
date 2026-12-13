@@ -42,8 +42,7 @@ fn app(dapp: &Dapp) {
         .with_value("sample.json".to_string());
     let url = Signal::new(url_box.get());
     let fetch_button = url_group.button("Fetch");
-    let url_for_click = url.clone();
-    fetch_button.pressed(move || url_for_click.set(url_box.get()));
+    fetch_button.pressed(clone!(url => move || url.set(url_box.get())));
     let fetched = fetch_table(&url);
 
     // ---- From a file -------------------------------------------------

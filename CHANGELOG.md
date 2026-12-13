@@ -90,6 +90,15 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   run, so they see the new count; a disabled button does not count; setting
   the Signal starts again; clones of a button share it. The book, the docs
   and the examples use it instead of a counter Signal of their own. ([#31])
+- `clone!(score, log => move || ..)` gives a callback clones of its own of
+  what it lists, in place of a `let score_for_button = score.clone();` per
+  handle. Like `computed!`, it takes `name = expression` too:
+  `clone!(log, presses = add.clicks() => move || ..)`. A closure without
+  `move` is pointed out with a message saying so. ([#33])
+- `Signal::update(|v| ..)` and `Field::update(|v| ..)` change the value in
+  place, from the current one, then notify as `set` does:
+  `score.update(|s| *s += 1)`, `cart.update(|c| c.items.push(item))`. The
+  book, the docs and the examples use both. ([#33])
 
 #### Data ([#3], [#4])
 
@@ -436,3 +445,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#30]: https://github.com/davidedelpapa/dappr/pull/30
 [#31]: https://github.com/davidedelpapa/dappr/pull/31
 [#32]: https://github.com/davidedelpapa/dappr/pull/32
+[#33]: https://github.com/davidedelpapa/dappr/pull/33

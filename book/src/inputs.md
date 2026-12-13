@@ -234,20 +234,19 @@ dapp.button("Reset").pressed(move || {
 ```
 
 Note that the closure *takes* the fields. If you need a field in two places,
-clone it: a clone is another handle to the same field, as a Signal's clone is.
+give the closure a clone with [`clone!`](signals.md#handing-a-signal-to-a-callback-clone):
+a clone is another handle to the same field, as a Signal's clone is. `update`
+changes the value from the current one.
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let quantity = dapp.slider("Quantity", 1.0, 20.0, 3.0);
 
-let quantity_for_reset = quantity.clone();
-dapp.button("Reset").pressed(move || quantity_for_reset.set(3.0));
-
-let quantity_for_double = quantity.clone();
-dapp.button("Double").pressed(move || {
-    quantity_for_double.set((quantity_for_double.get() * 2.0).min(20.0))
-});
+dapp.button("Reset").pressed(clone!(quantity => move || quantity.set(3.0)));
+dapp.button("Double").pressed(clone!(quantity => move || {
+    quantity.update(|q| *q = (*q * 2.0).min(20.0))
+}));
 
 dapp.text(live!("Quantity: {}", quantity.value()));   // still yours
 # }

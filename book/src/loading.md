@@ -79,8 +79,7 @@ the button:
 let url_box = dapp.text_input("URL").with_value("prices.csv".to_string());
 let url = Signal::new(String::new());          // empty: nothing yet
 
-let url_for_button = url.clone();
-dapp.button("Load").pressed(move || url_for_button.set(url_box.get()));
+dapp.button("Load").pressed(clone!(url => move || url.set(url_box.get())));
 
 let data = fetch_table(&url);
 dapp.load_status(&data);

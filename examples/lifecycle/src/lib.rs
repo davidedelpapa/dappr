@@ -62,19 +62,18 @@ listener -- it isn't just hidden.",
     let board = dapp.container();
 
     // The closure below runs on every click, long after this block has
-    // ended, so it keeps handles of its own: a clone of `board` is the
-    // same container, as a clone of `count` is the same Signal.
+    // ended, so it keeps handles of its own: `clone!` gives it a clone of
+    // `count`, the same Signal, and of `board`, the same container.
     // `board.with(..)` makes the board the current container, so inside
     // it `text!` and `container()` add to the board.
     // The button counts its own presses, which numbers the notifications.
     let posted = post_button.clicks();
-    let (count_for_post, board_for_post) = (count.clone(), board.clone());
-    post_button.pressed(move || {
+    post_button.pressed(clone!(count, board => move || {
         // The count has already gone up for this press.
         let number = posted.get();
-        count_for_post.set(count_for_post.get() + 1);
+        count.update(|count| *count += 1);
 
-        board_for_post.with(|board| {
+        board.with(|board| {
             // Each notification is a small container holding a button.
             let chip = board.container();
             // A signal derived only for this label: live! fills in
@@ -84,7 +83,7 @@ listener -- it isn't just hidden.",
             // numbers no longer count the same thing.
             let label = live!(
                 "Notification #{number} \u{b7} {} active \u{2014} click to dismiss",
-                count_for_post
+                count
             );
             let button = chip.button("");
             button.add_class(notification::chip);
@@ -94,17 +93,15 @@ listener -- it isn't just hidden.",
             // Clicking removes the whole notification. `unmount` ends
             // its listener and its link to `count` as well -- and it is
             // fine to do that from inside the very click being handled.
-            let count_for_dismiss = count_for_post.clone();
-            button.pressed(move || {
+            button.pressed(clone!(count => move || {
                 chip.unmount();
-                count_for_dismiss.set(count_for_dismiss.get().saturating_sub(1));
-            });
+                count.update(|count| *count = count.saturating_sub(1));
+            }));
         });
-    });
+    }));
 
-    let count_for_clear = count.clone();
     clear_button.pressed(move || {
         board.clear();
-        count_for_clear.set(0);
+        count.set(0);
     });
 }

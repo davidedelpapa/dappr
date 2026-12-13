@@ -26,18 +26,17 @@ dapp.button("Guess").pressed(move || {
 ```
 
 The callback takes the container with it (`move`). To keep using it outside
-too, give the callback a clone: as with a Signal, a clone of a component is
-another handle to the same thing, not a copy. Inside a callback, `with` makes
+too, give the callback a clone with `clone!`: as with a Signal, a clone of a
+component is another handle to the same thing, not a copy. Inside a callback, `with` makes
 `text!` write to the container:
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let log = dapp.container();
-let log_for_button = log.clone(); // the same container
-dapp.button("Log").pressed(move || {
-    log_for_button.with(|_| text!("Pressed."));
-});
+dapp.button("Log").pressed(clone!(log => move || {    // a clone: the same container
+    log.with(|_| text!("Pressed."));
+}));
 log.add_class("log"); // still usable here
 # }
 ```
