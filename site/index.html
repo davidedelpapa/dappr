@@ -12,7 +12,9 @@
 <link rel="stylesheet" href="/css/pico.min.css">
 <link rel="stylesheet" href="/site.css">
 <script>
-  // Before the page draws: a theme chosen earlier wins over the system's.
+  // Before the page draws: which of the two marks this visit gets, and a
+  // theme chosen earlier, which wins over the system's.
+  document.documentElement.dataset.mark = Math.random() < 0.5 ? "tie" : "gentleman";
   try {
     const theme = localStorage.getItem("theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
@@ -24,7 +26,7 @@
 <header class="container">
   <nav>
     <ul>
-      <li><a href="/" class="brand" aria-label="Dappr, home"><!-- mark --><span>dappr</span></a></li>
+      <li><a href="/" class="brand" aria-label="Dappr, home"><!-- marks --><span class="name">dappr<span class="motto" data-mark="tie">: data that tie-in</span><span class="motto" data-mark="gentleman">: the data gentleman</span></span></a></li>
     </ul>
     <ul>
       <li><a href="#examples">Examples</a></li>
@@ -41,9 +43,8 @@
 <main>
   <section class="container hero">
     <h1>Data apps in Rust, made easy.</h1>
-    <p class="lead">Describe a page from top to bottom in plain Rust. Inputs hand you
-      values that change, and the text, tables and charts you build from them
-      follow by themselves. It compiles to WebAssembly and runs in the browser.</p>
+    <p class="lead">Write a page in plain Rust. Its charts and tables follow the
+      inputs, live in the browser.</p>
     <p class="actions">
       <a role="button" href="/book/getting-started.html">Get started</a>
       <a role="button" class="secondary outline" href="#examples">See the examples</a>
@@ -137,7 +138,7 @@ cargo add dappr</code></pre>
 <footer class="container">
   <nav>
     <ul>
-      <li><a href="/" class="brand" aria-label="Dappr, home"><!-- mark --><span>dappr</span></a></li>
+      <li><a href="/" class="brand" aria-label="Dappr, home"><!-- marks --><span class="name">dappr</span></a></li>
     </ul>
     <ul>
       <li><a href="/book/">Book</a></li>

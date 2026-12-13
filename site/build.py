@@ -2,7 +2,8 @@
 """Builds dappr.dev into site/dist.
 
 - The front page, with the demo app's source written into it (highlighted),
-  the mark, and the examples gallery taken from examples/README.md;
+  the two marks it picks from, and the examples gallery taken from
+  examples/README.md;
 - the stylesheets every Dappr app gets (Pico and dappr.css), which the page
   uses too;
 - the demo app, at /demo/;
@@ -108,10 +109,10 @@ def main() -> None:
         shutil.rmtree(DIST)
     (DIST / "css").mkdir(parents=True)
 
-    mark = (SITE / "mark.svg").read_text().strip()
+    marks = "".join((SITE / f"mark-{name}.svg").read_text().strip() for name in ("tie", "gentleman"))
     page = (SITE / "index.html").read_text()
     page = page.replace("<!-- demo-source -->", highlight((SITE / "demo" / "src" / "lib.rs").read_text()))
-    page = page.replace("<!-- mark -->", mark)
+    page = page.replace("<!-- marks -->", marks)
     items = examples()
     page = page.replace("<!-- examples -->", gallery(items))
     (DIST / "index.html").write_text(page)
