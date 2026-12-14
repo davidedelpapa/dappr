@@ -156,18 +156,51 @@ impl Dapp {
     /// aside.subheader("Narrow");
     /// ```
     pub fn columns_weighted<const N: usize>(&self, weights: [u32; N]) -> [Container; N] {
+        let row = self.columns_row();
+        weights.map(|weight| row.column(weight))
+    }
+
+    /// `n` side-by-side columns of equal width, for when the count is only
+    /// known as the app runs: one column per region in the data, say. Use
+    /// [`columns`](Dapp::columns) when you can write the count in the code.
+    ///
+    /// With `n` at 0, nothing is added and the list is empty. On narrow
+    /// screens the columns stack vertically.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let regions = ["North", "South", "East", "West"];
+    /// for (column, region) in dapp.columns_n(regions.len()).iter().zip(regions) {
+    ///     column.subheader(region);
+    /// }
+    /// ```
+    pub fn columns_n(&self, n: usize) -> Vec<Container> {
+        if n == 0 {
+            return Vec::new();
+        }
+        let row = self.columns_row();
+        (0..n).map(|_| row.column(1)).collect()
+    }
+
+    /// The row that holds a set of columns.
+    fn columns_row(&self) -> Container {
         let row = self.child_container("div");
         row.add_class(crate::DAPPR_STYLE::dappr_columns);
-        weights.map(|weight| {
-            let column = row.child_container("div");
-            column.add_class(crate::DAPPR_STYLE::dappr_column);
-            column
-                .get_element()
-                .style()
-                .set_property("--dappr-weight", &weight.max(1).to_string())
-                .expect("Failed to set the column width");
-            column
-        })
+        row
+    }
+
+    /// Appends one column to a row made by `columns_row`. A weight of 0
+    /// counts as 1.
+    fn column(&self, weight: u32) -> Container {
+        let column = self.child_container("div");
+        column.add_class(crate::DAPPR_STYLE::dappr_column);
+        column
+            .get_element()
+            .style()
+            .set_property("--dappr-weight", &weight.max(1).to_string())
+            .expect("Failed to set the column width");
+        column
     }
 
     /// A card: a bordered, padded box (an `<article>`).
