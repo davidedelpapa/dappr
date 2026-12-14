@@ -19,6 +19,8 @@ pub mod prose;
 
 pub mod text;
 
+pub mod theme;
+
 /// Dapp is the main hub to create data apps in a structured way.
 ///
 /// An app is a function marked [`#[dappr::main]`](crate::main): it is

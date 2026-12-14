@@ -4,7 +4,8 @@
 
 Dappr apps are styled by [Pico CSS](https://picocss.com), which is built into
 the crate and added to the page when the app starts. There is nothing to link
-or install. The page follows the visitor's light or dark setting.
+or install. The page follows the visitor's light or dark setting, or the
+one you pick (see [Light and dark](#light-and-dark)).
 
 Pico styles plain HTML elements, and offers a few classes you can add with
 `add_class`:
@@ -30,6 +31,43 @@ let cancel = dapp.button("Cancel");
 cancel.add_class("outline");
 # }
 ```
+
+## Light and dark
+
+The page follows the viewer's system setting, light or dark, and everything
+Dappr draws changes with it: text, inputs, tables, notices and its own
+charts. Three methods take it from there:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+// A switch for the viewer, kept in the browser for their next visit
+dapp.sidebar().theme_switch("Dark mode");
+
+// Or the app decides: Theme::Light, Theme::Dark, or Theme::System (the default)
+dapp.set_theme(Theme::Dark);
+
+// true while the page is dark, for drawing in colours of your own
+let dark = dapp.dark_mode();
+dapp.text(dark.map(|dark| if *dark { "Dark" } else { "Light" }));
+# }
+```
+
+- **`theme_switch(label)`** starts from the theme the page shows, and
+  follows the system setting until the viewer uses it. Its value, a
+  `Field<bool>`, is `true` while the page is dark.
+- **`set_theme`** takes a `Theme`, or a Signal of one to follow. `Theme`
+  reads as "System", "Light" and "Dark", so it can be the options of a
+  `select` or a `radio`:
+  `dapp.set_theme(dapp.radio("Theme", &[Theme::System, Theme::Light, Theme::Dark]).value())`.
+  The theme is the whole page's, whichever container you call it on, and
+  the latest call, or the viewer's switch, wins.
+- **`dark_mode()`** is a `Signal<bool>` that changes with the system
+  setting, `set_theme` and the switch. Dappr's own components don't need
+  it; it is for drawings from other crates, which use colours of their own
+  (see [Bring your own drawing](drawing.md#light-and-dark)).
+
+Your own CSS follows the theme too when it uses Pico's variables, as below.
 
 ## Your own CSS: `style!`
 

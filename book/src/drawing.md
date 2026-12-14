@@ -128,3 +128,32 @@ dapp.canvas(640, 480).draw_on(&power, |canvas, power| {
 ```
 
 ![poloto and plotters, each following a slider](images/chart-crates.png)
+
+## Light and dark
+
+Everything Dappr draws changes with the page's theme by itself. These crates
+draw in colours of their own, so the drawing has to be redone when the page
+turns light or dark. `dapp.dark_mode()` is a `Signal<bool>`, `true` while the
+page is dark: zip it with the inputs, and pass it on.
+
+```rust
+# use dappr::prelude::*;
+# fn bell_curve_svg(sigma: f64, dark: bool) -> String { String::new() }
+# fn demo(dapp: &Dapp) {
+let sigma = dapp.slider("Sigma", 0.3, 2.0, 1.0).step(0.1).value();
+let curve = sigma.zip(&dapp.dark_mode());
+dapp.svg(curve.map(|(sigma, dark)| bell_curve_svg(*sigma, *dark)));
+# }
+```
+
+Then draw for the theme:
+
+- **poloto** has a theme for each: `poloto::header().dark_theme()` instead of
+  `light_theme()`.
+- **plotters** takes colours: fill with the page's background (`#13171f`
+  when dark, as Pico's) instead of `WHITE`, and draw the caption, axes and
+  labels in a light colour.
+
+The [`chart_crates` example](https://github.com/davidedelpapa/dappr/tree/main/examples/chart_crates)
+does both, with a `theme_switch` for the viewer. More on the theme in
+[Styling](styling.md#light-and-dark).

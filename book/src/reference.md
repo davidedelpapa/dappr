@@ -99,5 +99,7 @@ Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`.
 
 ## Other
 
-`dapp.style(css)`, `style!`, `style_file!`; `format_value`, `format_compact`;
-`parse_date`, `parse_date_with`.
+`dapp.style(css)`, `style!`, `style_file!`; `set_theme(theme)` (a `Theme`,
+or a Signal of one), `theme_switch(label)` (a `Field<bool>`), `dark_mode()`
+(a `Signal<bool>`); `format_value`, `format_compact`; `parse_date`,
+`parse_date_with`.

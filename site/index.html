@@ -13,10 +13,11 @@
 <link rel="stylesheet" href="/site.css">
 <script>
   // Before the page draws: which of the two marks this visit gets, and a
-  // theme chosen earlier, which wins over the system's.
+  // theme chosen earlier, which wins over the system's. "dappr-theme" is the
+  // key Dappr's theme_switch uses, so the choice carries over to the apps.
   document.documentElement.dataset.mark = Math.random() < 0.5 ? "tie" : "gentleman";
   try {
-    const theme = localStorage.getItem("theme");
+    const theme = localStorage.getItem("dappr-theme");
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
   } catch (_) {}
 </script>
@@ -166,7 +167,7 @@ cargo add dappr</code></pre>
     };
     button.addEventListener("click", () => {
       root.dataset.theme = current() === "dark" ? "light" : "dark";
-      try { localStorage.setItem("theme", root.dataset.theme); } catch (_) {}
+      try { localStorage.setItem("dappr-theme", root.dataset.theme); } catch (_) {}
       show();
     });
     // The app's frame grows to fit the app, so it never scrolls inside.
