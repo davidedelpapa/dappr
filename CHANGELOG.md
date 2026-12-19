@@ -63,6 +63,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `columns_n(n)`: equal columns as a `Vec`, for a count known only as the
   app runs, such as one column per region in the data. ([#37])
 - `sidebar`: one per app, left of the page, above it on narrow screens.
+- A nav bar across the top of every app, which stays in view while the page
+  scrolls, with a button that turns the page light or dark and keeps the
+  viewer's choice. `dapp.nav()` gives it: `title(..)` (fixed or following a
+  Signal) and `theme_button()`; `visible(false)` hides either. An app opened
+  with `?embed=true` starts with it hidden. ([#39])
 - `Dapp::with` runs a block with a container as the target of `text!` and
   `dapp!`, the counterpart of Streamlit's `with` block. Containers nest to any
   depth.
@@ -493,3 +498,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#36]: https://github.com/davidedelpapa/dappr/pull/36
 [#37]: https://github.com/davidedelpapa/dappr/pull/37
 [#38]: https://github.com/davidedelpapa/dappr/pull/38
+[#39]: https://github.com/davidedelpapa/dappr/pull/39

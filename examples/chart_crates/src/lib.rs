@@ -87,8 +87,8 @@ fn draw_power_curve(canvas: &Canvas, power: i32, dark: bool) -> Option<()> {
 #[dappr::main]
 fn app(dapp: &Dapp) {
     title!("Charts from other crates");
-    // A switch for the viewer; the drawings below follow it.
-    dapp.theme_switch("Dark mode");
+    // true while the page is dark: the nav bar's button, or the system
+    // setting, turns it. The drawings below follow it.
     let dark = dapp.dark_mode();
     let [left, right] = dapp.columns();
 

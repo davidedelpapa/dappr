@@ -19,6 +19,7 @@ Needs Trunk and mdBook. Run from anywhere:
     python3 site/build.py --page      # the front page and the demo only
 """
 import html
+import json
 import re
 import shutil
 import subprocess
@@ -108,28 +109,37 @@ SITE_URL = "https://dappr.dev"
 # app's (Pico's) arrives with the app, after the page has drawn. Next to a
 # sidebar the page is a grid, which the bar spans.
 EXAMPLE_BAR_STYLE = """<style>
-.dappr-site-bar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;
-padding:10px 20px;border-bottom:1px solid #e7eaf0;background:#fff;
-font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.dappr-site-bar a{color:#0172ad;text-decoration:none}
-.dappr-site-bar a:hover{text-decoration:underline}
-.dappr-site-bar .home{display:inline-flex;align-items:center;gap:7px;color:#2d3138;
-font-size:17px;font-weight:700;letter-spacing:-.02em}
-.dappr-site-bar .home:hover{text-decoration:none}
-.dappr-site-bar img{width:24px;height:24px}
-.dappr-site-bar .source{margin-left:auto}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .dappr-site-bar{background:#13171f;border-color:#202632}
-:root:not([data-theme=light]) .dappr-site-bar a{color:#01aaff}
-:root:not([data-theme=light]) .dappr-site-bar .home{color:#f0f1f3}}
-[data-theme=dark] .dappr-site-bar{background:#13171f;border-color:#202632}
-[data-theme=dark] .dappr-site-bar a{color:#01aaff}
-[data-theme=dark] .dappr-site-bar .home{color:#f0f1f3}
+/* The site's links, in the app's own nav bar (see EXAMPLE_BAR_SCRIPT). */
+.dappr-site-home{--pico-color:var(--pico-contrast);display:inline-flex;align-items:center;
+gap:.4rem;font-weight:700;letter-spacing:-.02em}
+.dappr-site-home:hover{text-decoration:none}
+.dappr-site-home img{width:1.25rem;height:1.25rem}
+@media (max-width:575px){.dappr-site-wide{display:none}}
 </style>"""
+
+# Dappr adds its nav bar when the app starts. The site's links go into it,
+# so an example on the site has one bar: home and the examples on the left,
+# its source and the theme button on the right.
+EXAMPLE_BAR_SCRIPT = """<script>
+(() => {
+  const fill = (bar) => {
+    const [start, end] = bar.querySelectorAll("nav > ul");
+    start.insertAdjacentHTML("afterbegin", START);
+    end.insertAdjacentHTML("afterbegin", END);
+  };
+  const bar = document.getElementById("dappr-nav");
+  if (bar) return fill(bar);
+  new MutationObserver((_, watch) => {
+    const bar = document.getElementById("dappr-nav");
+    if (bar) { watch.disconnect(); fill(bar); }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>"""
 
 
 def wrap_example(page: str, item: dict) -> str:
-    """An example's built page, with the site's bar, and a title,
-    description and preview image of its own."""
+    """An example's built page, with the site's links in its nav bar, and a
+    title, description and preview image of its own."""
     name, title, text = item["name"], html.escape(item["title"]), html.escape(item["text"])
     url = f"{SITE_URL}/examples/{name}/"
     head = f"""<title>{title} | Dappr examples</title>
@@ -142,12 +152,15 @@ def wrap_example(page: str, item: dict) -> str:
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 {EXAMPLE_BAR_STYLE}
 """
-    bar = f"""<div class="dappr-site-bar" role="navigation" aria-label="Dappr site">
-<a class="home" href="/"><img src="/favicon.svg" alt="">dappr</a>
-<a href="/#examples">All examples</a>
-<a class="source" href="{REPO}/tree/main/examples/{name}">Source on GitHub</a>
-</div>
-"""
+    start = (
+        '<li><a class="dappr-site-home" href="/"><img src="/favicon.svg" alt="">dappr</a></li>'
+        '<li><a href="/#examples">Examples</a></li>'
+    )
+    end = (
+        f'<li><a href="{REPO}/tree/main/examples/{name}">'
+        'Source<span class="dappr-site-wide"> on GitHub</span></a></li>'
+    )
+    bar = EXAMPLE_BAR_SCRIPT.replace("START", json.dumps(start)).replace("END", json.dumps(end)) + "\n"
     page = re.sub(r"<title>.*?</title>\s*", "", page, count=1, flags=re.S)
     if page.count("</head>") != 1 or len(re.findall(r"<body[^>]*>", page)) != 1:
         raise SystemExit(f"examples/{name}: unexpected index.html from Trunk")

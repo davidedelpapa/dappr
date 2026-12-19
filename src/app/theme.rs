@@ -1,5 +1,7 @@
 //! Light and dark: the page follows the viewer's system setting until the
-//! app or the viewer picks one.
+//! app or the viewer picks one. The viewer picks with the button in the
+//! [nav bar](Dapp::nav), which every app has, or with a
+//! [`theme_switch`](Dapp::theme_switch) placed anywhere.
 //!
 //! | Method | Does |
 //! |---|---|
@@ -13,6 +15,7 @@
 use crate::app::Dapp;
 use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::components::button::Button;
 use crate::components::field::Field;
 use crate::framework::dom;
 use crate::framework::traits::Component;
@@ -54,8 +57,9 @@ impl fmt::Display for Theme {
     }
 }
 
-/// Where [`theme_switch`](Dapp::theme_switch) keeps the viewer's choice, in
-/// the browser's `localStorage`: `"light"` or `"dark"`.
+/// Where the nav bar's button and [`theme_switch`](Dapp::theme_switch) keep
+/// the viewer's choice, in the browser's `localStorage`: `"light"` or
+/// `"dark"`.
 const STORAGE_KEY: &str = "dappr-theme";
 
 /// Light and dark
@@ -65,8 +69,10 @@ impl Dapp {
     /// follow it.
     ///
     /// The theme is the whole page's, whichever container this is called
-    /// on. Calling it again, or the viewer using a
+    /// on. Calling it again, or the viewer using the nav bar's button or a
     /// [`theme_switch`](Dapp::theme_switch), replaces the earlier choice.
+    /// An app that sets one theme for good can hide the button:
+    /// `dapp.nav().theme_button().visible(false)`.
     ///
     /// ```no_run
     /// # use dappr::prelude::*;
@@ -75,13 +81,12 @@ impl Dapp {
     /// dapp.set_theme(Theme::Dark);
     /// ```
     pub fn set_theme(&self, theme: impl IntoSignal<Theme>) {
-        dom::follow(&root(), "dappr-theme", theme.into_signal(), |theme| {
-            apply(*theme)
-        });
+        set_page_theme(theme);
     }
 
     /// Whether the page is dark right now: a `Signal<bool>` that changes
-    /// when the system setting, [`set_theme`](Dapp::set_theme) or a
+    /// when the system setting, [`set_theme`](Dapp::set_theme), the
+    /// [nav bar](Dapp::nav)'s button or a
     /// [`theme_switch`](Dapp::theme_switch) changes the theme.
     ///
     /// Dappr's own components change colour by themselves. This is for what
@@ -98,9 +103,11 @@ impl Dapp {
         dark_signal()
     }
 
-    /// A switch for the viewer to pick light or dark. It starts from the
-    /// theme the page shows, and follows the system setting until the
-    /// viewer uses it.
+    /// A labelled switch for the viewer to pick light or dark. It starts from
+    /// the theme the page shows, and follows the system setting until the
+    /// viewer uses it. It always agrees with the [nav bar](Dapp::nav)'s
+    /// button, which is enough for most apps; the switch is for an app with
+    /// its bar hidden, or for a settings panel.
     ///
     /// The viewer's choice is kept in the browser (`localStorage`), so the
     /// app opens in it on their next visit. The returned field's value is
@@ -112,9 +119,7 @@ impl Dapp {
     /// dapp.sidebar().theme_switch("Dark mode");
     /// ```
     pub fn theme_switch(&self, label: &str) -> Field<bool> {
-        if let Some(saved) = saved_choice() {
-            self.set_theme(saved);
-        }
+        restore_saved_choice();
         let dark = dark_signal();
         let field = self.switch(label, dark.get());
 
@@ -131,22 +136,73 @@ impl Dapp {
 
         // The viewer's flips: only these are remembered. The field's own
         // listener has already updated its value.
-        let (page, value) = (self.clone(), field.value());
+        let value = field.value();
         let control = field.control().clone();
         dom::bind(
             &control,
             dom::on(&control, "change", move |_| {
-                let theme = if value.get() {
+                choose(if value.get() {
                     Theme::Dark
                 } else {
                     Theme::Light
-                };
-                page.set_theme(theme);
-                save_choice(theme);
+                })
             }),
         );
         field
     }
+}
+
+/// What [`Dapp::set_theme`] does; it needs no Dapp.
+fn set_page_theme(theme: impl IntoSignal<Theme>) {
+    dom::follow(&root(), "dappr-theme", theme.into_signal(), |theme| {
+        apply(*theme)
+    });
+}
+
+/// The viewer picked `theme`: show it, and keep it for their next visit.
+fn choose(theme: Theme) {
+    set_page_theme(theme);
+    save_choice(theme);
+}
+
+/// Opens the page in the theme the viewer picked on an earlier visit, if
+/// the browser kept one. The nav bar does this when the app starts.
+pub(crate) fn restore_saved_choice() {
+    if let Some(saved) = saved_choice() {
+        set_page_theme(saved);
+    }
+}
+
+/// A circle, half filled: light and dark at once.
+const THEME_ICON: &str = r#"<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>"#;
+
+/// The nav bar's button: a click turns the page light or dark, and the
+/// choice is kept like a [`theme_switch`](Dapp::theme_switch)'s. Its label,
+/// read out and shown on hover, says what a click will do.
+pub(crate) fn theme_button() -> Button {
+    let button = Button::new("");
+    let el = button.get_element().clone();
+    el.set_inner_html(THEME_ICON);
+    el.set_class_name(crate::DAPPR_STYLE::dappr_theme_button);
+    let _ = el.set_attribute("type", "button");
+    let target = el.clone();
+    dom::follow(&el, "theme-label", dark_signal(), move |dark| {
+        let label = if *dark {
+            "Switch to the light theme"
+        } else {
+            "Switch to the dark theme"
+        };
+        let _ = target.set_attribute("aria-label", label);
+        let _ = target.set_attribute("title", label);
+    });
+    button.pressed(|| {
+        choose(if is_dark_now() {
+            Theme::Light
+        } else {
+            Theme::Dark
+        })
+    });
+    button
 }
 
 /// The `<html>` element, where `data-theme` goes, as Pico expects.

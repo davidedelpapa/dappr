@@ -4,7 +4,7 @@ When Dappr's own charts are not enough, bring a plotting crate: SVG text goes th
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
-  <img alt="Charts from other crates: a Dark mode switch, then a poloto bell curve on the left and a plotters curve on a canvas on the right, each under its own slider" src="screenshot-light.png">
+  <img alt="Charts from other crates: a poloto bell curve on the left and a plotters curve on a canvas on the right, each under its own slider" src="screenshot-light.png">
 </picture>
 
 ## What it shows
@@ -16,16 +16,16 @@ When Dappr's own charts are not enough, bring a plotting crate: SVG text goes th
   each drawing also follows `dapp.dark_mode()`, a `Signal<bool>`: poloto
   switches to its dark theme, and plotters draws on the page's background
   in its text colour.
-- `dapp.theme_switch("Dark mode")` lets the viewer pick, and is remembered
-  on their next visit.
+- The button in the nav bar, which every app has, turns the page light or
+  dark, and both drawings follow.
 
 ## The heart of it
 
 From [`src/lib.rs`](src/lib.rs):
 
 ```rust
-// A switch for the viewer; the drawings below follow it.
-dapp.theme_switch("Dark mode");
+// true while the page is dark: the nav bar's button, or the system
+// setting, turns it. The drawings below follow it.
 let dark = dapp.dark_mode();
 
 // SVG text: poloto -> dapp.svg, redrawn when sigma or the theme changes.

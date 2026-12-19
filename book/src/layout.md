@@ -112,6 +112,40 @@ dapp.text(live!("Weather in {}", city.value()));
 
 Calling `sidebar()` again, from anywhere, returns the same sidebar.
 
+## The nav bar
+
+Every app has a slim bar across the top, which stays in view while the page
+scrolls. On the right is a button that turns the page light or dark, and the
+viewer's choice is kept for their next visit (see
+[Light and dark](styling.md#light-and-dark)). The left is empty until you
+give the bar a title:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+dapp.nav().title("Orders explorer");
+
+// A title can follow a Signal, like any text
+let region = dapp.sidebar().select("Region", &["North", "South"]);
+dapp.nav().title(live!("Sales: {}", region.value()));
+# }
+```
+
+`nav()` returns a `Nav`, the same bar whoever asks. Like any component it
+can be hidden, and so can its button:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+dapp.nav().theme_button().visible(false); // an app with one theme
+dapp.nav().visible(false);                // no bar at all
+# }
+```
+
+A page that shows the app inside a frame of its own can open it with
+`?embed=true` in the address (`https://example.com/app/?embed=true`): the
+app then starts with the bar hidden.
+
 ## Nesting
 
 Containers have every method the page has, including the layout ones:

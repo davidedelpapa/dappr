@@ -25,8 +25,61 @@
   min-width: 0;
 }
 
+/* ---- Nav bar ---------------------------------------------------------------
+   Added by Dapp::new() above the app, across the sidebar's column too. It
+   stays at the top while the page scrolls, so its height is a variable: the
+   sticky sidebar starts below it, and a link to an anchor scrolls clear of
+   it. A hidden nav bar takes no room. */
+:root {
+  --dappr-nav-height: 0px;
+}
+:root:has(.dappr-nav:not([hidden])) {
+  --dappr-nav-height: 3rem;
+  scroll-padding-top: var(--dappr-nav-height);
+}
+.dappr-nav {
+  --pico-nav-element-spacing-vertical: 0.25rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  grid-column: 1 / -1;
+  height: var(--dappr-nav-height);
+  border-bottom: var(--pico-border-width) solid var(--pico-muted-border-color);
+  background-color: var(--pico-background-color);
+}
+.dappr-nav > nav {
+  height: 100%;
+}
+.dappr-nav-title {
+  font-weight: 600;
+}
+/* The light/dark button: an icon, not one of Pico's filled buttons. Pico's
+   button variables are reset rather than its rules, so the focus ring
+   stays. */
+.dappr-theme-button {
+  --pico-background-color: transparent;
+  --pico-border-color: transparent;
+  --pico-color: var(--pico-muted-color);
+  display: inline-grid;
+  place-items: center;
+  margin: 0;
+  padding: 0.4rem;
+}
+.dappr-theme-button:is(:hover, :active, :focus) {
+  --pico-background-color: transparent;
+  --pico-border-color: transparent;
+  --pico-color: var(--pico-primary);
+}
+.dappr-theme-button:focus:not(:focus-visible) {
+  --pico-box-shadow: none;
+}
+.dappr-theme-button svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 /* Sidebar: above the app on small screens, a fixed-height left column that
-   scrolls on its own from 992px up. */
+   scrolls on its own from 992px up, below the nav bar. */
 .dappr-sidebar {
   padding: var(--pico-spacing);
   background-color: var(--pico-card-sectioning-background-color);
@@ -50,8 +103,8 @@
   }
   .dappr-sidebar {
     position: sticky;
-    top: 0;
-    height: 100vh;
+    top: var(--dappr-nav-height);
+    height: calc(100vh - var(--dappr-nav-height));
     overflow-y: auto;
   }
 }
