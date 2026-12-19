@@ -48,7 +48,8 @@ Components:
 - Nav and menus *(rustream: sticky, collapsible `<NavBar>` with `<Logo>` and `<NavMenu>`)*
   - Nav bar -- OK (`nav`: on every page, staying in view, with an optional
     `title` and the light/dark button; hidden with `?embed=true`)
-  - Menu in the nav bar -- next
+  - Menu in the nav bar -- OK (`link`, and `dropdown` one level deep; folds
+    behind a ☰ button below 768px)
 
 - Light and dark -- OK (`set_theme`, `theme_switch`, `dark_mode`, and the nav
   bar's button)

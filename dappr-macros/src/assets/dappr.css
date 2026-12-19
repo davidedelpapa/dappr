@@ -49,14 +49,36 @@
 }
 .dappr-nav > nav {
   height: 100%;
+  justify-content: flex-start;
 }
 .dappr-nav-title {
   font-weight: 600;
 }
-/* The light/dark button: an icon, not one of Pico's filled buttons. Pico's
+/* The menu sits on the right, next to the buttons. A dropdown's label reads
+   as one of its links, not as a form field (the focus ring stays for the
+   keyboard), and its list opens leftwards, inside the page. */
+.dappr-nav-menu {
+  margin-left: auto;
+}
+.dappr-nav-menu details.dropdown > summary:not(:focus-visible) {
+  --pico-form-element-background-color: transparent;
+  --pico-form-element-border-color: transparent;
+  --pico-form-element-active-background-color: transparent;
+  --pico-form-element-active-border-color: transparent;
+  --pico-form-element-focus-color: transparent;
+}
+.dappr-nav-menu details.dropdown > summary {
+  color: var(--pico-primary);
+}
+.dappr-nav-menu details.dropdown > summary + ul {
+  right: 0;
+  left: auto;
+}
+/* The light/dark and menu buttons: icons, not Pico's filled buttons. Pico's
    button variables are reset rather than its rules, so the focus ring
    stays. */
-.dappr-theme-button {
+.dappr-theme-button,
+.dappr-nav-toggle {
   --pico-background-color: transparent;
   --pico-border-color: transparent;
   --pico-color: var(--pico-muted-color);
@@ -65,17 +87,62 @@
   margin: 0;
   padding: 0.4rem;
 }
-.dappr-theme-button:is(:hover, :active, :focus) {
+.dappr-theme-button:is(:hover, :active, :focus),
+.dappr-nav-toggle:is(:hover, :active, :focus) {
   --pico-background-color: transparent;
   --pico-border-color: transparent;
   --pico-color: var(--pico-primary);
 }
-.dappr-theme-button:focus:not(:focus-visible) {
+.dappr-theme-button:focus:not(:focus-visible),
+.dappr-nav-toggle:focus:not(:focus-visible) {
   --pico-box-shadow: none;
 }
-.dappr-theme-button svg {
+.dappr-theme-button svg,
+.dappr-nav-toggle svg {
   width: 1.25rem;
   height: 1.25rem;
+}
+/* The ☰ button: only on narrow screens, and only with a menu to open. */
+.dappr-nav-toggle,
+.dappr-nav-toggle:is(:hover, :active, :focus) {
+  display: none;
+}
+/* Below 768px the menu folds: the ☰ button opens it as a list below the
+   bar, its dropdowns opening in place. */
+@media (max-width: 767.98px) {
+  .dappr-nav:has(.dappr-nav-menu > li) .dappr-nav-toggle {
+    display: inline-grid;
+  }
+  .dappr-nav-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+    padding: calc(var(--pico-spacing) / 2) var(--pico-spacing);
+    border-bottom: var(--pico-border-width) solid var(--pico-muted-border-color);
+    background-color: var(--pico-background-color);
+  }
+  .dappr-nav-open .dappr-nav-menu {
+    display: flex;
+  }
+  .dappr-nav-end {
+    margin-left: auto;
+  }
+  .dappr-nav-menu details.dropdown > summary + ul {
+    position: static;
+    margin-top: 0;
+    box-shadow: none;
+  }
+  /* Pico closes an open dropdown on a click anywhere, by a layer over the
+     page that takes the click. In the folded menu that layer would take the
+     tap on the links above it. */
+  .dappr-nav-menu details.dropdown[open] > summary::before {
+    display: none;
+  }
 }
 
 /* Sidebar: above the app on small screens, a fixed-height left column that
