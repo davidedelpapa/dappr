@@ -174,6 +174,12 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - The date axis is drawn in the offset the times on x share, and in UTC when
   they differ; `Chart::time_in_utc` and `Chart::time_offset("+05:30")` choose
   ([#22]).
+- `Chart::series_by(column)`: one series per value of a column, for data with
+  a row per x and per thing (downloads per day and crate). Charting a
+  `Signal<DTable>` filtered to what was picked compares series chosen while
+  the app runs. Rows sharing an x and a series are added together, numbers
+  and dates on x are put in order, and a line passes over an x where its
+  series has no row. Line, area, bar and scatter charts ([#44]).
 - `dapp.metric`: a headline figure with an optional `delta()`, marked by an
   arrow and sign as well as colour, and `lower_is_better()` for costs.
   `format_compact` shortens large numbers (`12.9K`, `4.2M`).
@@ -524,3 +530,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#41]: https://github.com/davidedelpapa/dappr/pull/41
 [#42]: https://github.com/davidedelpapa/dappr/pull/42
 [#43]: https://github.com/davidedelpapa/dappr/pull/43
+[#44]: https://github.com/davidedelpapa/dappr/pull/44

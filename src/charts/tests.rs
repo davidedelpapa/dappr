@@ -1,6 +1,6 @@
 //! Tests that draw charts with [`render`] and check the result.
 use super::*;
-use crate::data::table::DTable;
+use crate::data::table::{Cell, DTable};
 
 fn sales() -> DTable {
     let mut table = DTable::with_columns(&["month", "north", "south"]);
@@ -777,4 +777,196 @@ fn horizontal_bars_can_be_grouped_or_stacked() {
     let south_end = stacked.layout.as_ref().unwrap().series[1].points[3].unwrap();
     assert!(south_end.y <= stacked.layout.as_ref().unwrap().right + 1e-9);
     assert_eq!(south_end.value, 130.0);
+}
+
+// ---- series_by -------------------------------------------------------------
+
+/// Downloads per day and crate, as a long table: one row per crate per day,
+/// with serde's days listed before tokio's, which start a day earlier.
+fn downloads() -> DTable {
+    let mut table = DTable::with_columns(&["date", "crate", "downloads"]);
+    table.push_row(("2026-03-02", "serde", 410));
+    table.push_row(("2026-03-03", "serde", 430));
+    table.push_row(("2026-03-04", "serde", 470));
+    table.push_row(("2026-03-01", "tokio", 240));
+    table.push_row(("2026-03-02", "tokio", 250));
+    table.push_row(("2026-03-04", "tokio", 290));
+    table
+}
+
+fn split_by(kind: ChartKind, x: &str, y: &[&str], by: &str) -> ChartSpec {
+    let mut spec = ChartSpec::new(kind, x, y);
+    spec.series_by = Some(by.to_string());
+    spec
+}
+
+/// The path of series `index`'s line.
+fn line_path(svg: &str, index: usize) -> &str {
+    let path = svg
+        .split(&format!("dappr-chart-line dappr-s{index}\" d=\""))
+        .nth(1)
+        .unwrap();
+    &path[..path.find('"').unwrap()]
+}
+
+#[test]
+fn series_by_gives_a_series_per_value_in_order_along_x() {
+    let spec = split_by(ChartKind::Line, "date", &["downloads"], "crate");
+    let data = downloads();
+    let prepared = prepare(&spec, &data).unwrap();
+    // The series in the order they first appear; the dates in order, each
+    // once, though tokio's first day came last in the data.
+    assert_eq!(prepared.spec.y, ["serde", "tokio"]);
+    assert_eq!(prepared.data.headers(), ["date", "serde", "tokio"]);
+    let dates: Vec<String> = prepared
+        .data
+        .column("date")
+        .unwrap()
+        .cells()
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(
+        dates,
+        ["2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04"]
+    );
+    let tokio: Vec<Option<f64>> = prepared
+        .data
+        .column("tokio")
+        .unwrap()
+        .cells()
+        .iter()
+        .map(Cell::as_f64)
+        .collect();
+    assert_eq!(tokio, [Some(240.0), Some(250.0), None, Some(290.0)]);
+
+    let plot = render(&spec, &downloads(), 640.0);
+    let layout = plot.layout.unwrap();
+    assert_eq!(layout.series.len(), 2);
+    assert_eq!(layout.series[1].name, "tokio");
+    assert!(layout.rows.windows(2).all(|w| w[0].x < w[1].x));
+    assert!(plot.svg.contains("Line chart of serde, tokio by date"));
+}
+
+#[test]
+fn series_by_bridges_a_day_without_a_row_but_not_a_missing_value() {
+    let spec = split_by(ChartKind::Line, "date", &["downloads"], "crate");
+    // tokio has no row on the 3rd: its line passes over it, in one stroke.
+    let plot = render(&spec, &downloads(), 640.0);
+    assert_eq!(line_path(&plot.svg, 1).matches('M').count(), 1);
+    assert_eq!(line_path(&plot.svg, 1).matches('L').count(), 2);
+    assert!(!plot.svg.contains("dappr-chart-dot dappr-s1"));
+
+    // A row whose value is missing still breaks the line.
+    let mut gap = downloads();
+    gap.push_row(("2026-03-03", "tokio", None::<f64>));
+    let plot = render(&spec, &gap, 640.0);
+    assert_eq!(line_path(&plot.svg, 1).matches('M').count(), 2);
+}
+
+#[test]
+fn series_by_adds_up_rows_that_share_x_and_series() {
+    let mut orders = DTable::with_columns(&["region", "product", "revenue"]);
+    orders.push_row(("North", "Kettle", 10));
+    orders.push_row(("South", "Kettle", 5));
+    orders.push_row(("North", "Kettle", 7));
+    orders.push_row(("North", "Grinder", 30));
+    let spec = split_by(ChartKind::Bar, "region", &["revenue"], "product");
+    let prepared = prepare(&spec, &orders).unwrap();
+    // Categories keep the order they first appear in.
+    assert_eq!(prepared.data.row(0).unwrap().text("region"), Some("North"));
+    assert_eq!(prepared.data.row(0).unwrap().number("Kettle"), Some(17.0));
+    assert_eq!(prepared.data.row(0).unwrap().number("Grinder"), Some(30.0));
+    assert_eq!(prepared.data.row(1).unwrap().number("Grinder"), None);
+    let plot = render(&spec, &orders, 640.0);
+    assert_eq!(plot.layout.unwrap().series.len(), 2);
+}
+
+#[test]
+fn series_by_keeps_every_row_of_a_scatter_chart() {
+    let mut trips = DTable::with_columns(&["minutes", "km", "mode"]);
+    trips.push_row((12, 3.1, "bike"));
+    trips.push_row((12, 1.0, "walk"));
+    trips.push_row((12, 3.4, "bike"));
+    let spec = split_by(ChartKind::Scatter, "minutes", &["km"], "mode");
+    let prepared = prepare(&spec, &trips).unwrap();
+    assert_eq!(prepared.data.n_rows(), 3);
+    assert_eq!(prepared.data.column("bike").unwrap().numbers().len(), 2);
+}
+
+#[test]
+fn series_by_reports_what_it_cannot_split() {
+    let data = downloads();
+    let two_y = split_by(ChartKind::Line, "date", &["downloads", "crate"], "crate");
+    assert_eq!(
+        prepare(&two_y, &data).err().unwrap(),
+        "Give one y column to split by \"crate\""
+    );
+    let no_column = split_by(ChartKind::Line, "date", &["downloads"], "name");
+    assert_eq!(
+        prepare(&no_column, &data).err().unwrap(),
+        "No column named \"name\""
+    );
+    // The message is drawn in place of the chart.
+    let plot = render(&no_column, &data, 640.0);
+    assert!(plot.layout.is_none());
+    assert!(plot.svg.contains("No column named &quot;name&quot;"));
+}
+
+#[test]
+fn series_by_reports_series_past_the_limit_and_skips_rows_without_one() {
+    let mut table = DTable::with_columns(&["x", "group", "v"]);
+    for group in 0..10 {
+        table.push_row((1, format!("g{group}"), group));
+    }
+    table.push_row((1, None::<f64>, 99));
+    let plot = render(
+        &split_by(ChartKind::Bar, "x", &["v"], "group"),
+        &table,
+        640.0,
+    );
+    assert_eq!(plot.note.unwrap(), "Showing the first 8 of 10 series");
+    let values: Vec<f64> = plot
+        .layout
+        .unwrap()
+        .series
+        .iter()
+        .map(|s| s.points[0].unwrap().value)
+        .collect();
+    assert!(!values.contains(&99.0));
+}
+
+#[test]
+fn series_by_keeps_a_series_named_like_x_apart_from_x() {
+    let mut table = DTable::with_columns(&["date", "crate", "downloads"]);
+    table.push_row(("2026-03-01", "date", 5));
+    table.push_row(("2026-03-02", "date", 6));
+    let plot = render(
+        &split_by(ChartKind::Line, "date", &["downloads"], "crate"),
+        &table,
+        640.0,
+    );
+    let layout = plot.layout.unwrap();
+    assert_eq!(layout.rows.len(), 2);
+    assert_eq!(layout.series[0].name, "date");
+    assert_eq!(layout.series[0].points[1].unwrap().value, 6.0);
+}
+
+#[test]
+fn series_by_names_numbers_as_they_are_written() {
+    let mut table = DTable::with_columns(&["month", "year", "sales"]);
+    table.push_row(("Jan", 2024, 5));
+    table.push_row(("Jan", 2025, 7));
+    let spec = split_by(ChartKind::Bar, "month", &["sales"], "year");
+    assert_eq!(prepare(&spec, &table).unwrap().spec.y, ["2024", "2025"]);
+}
+
+#[test]
+fn series_by_is_ignored_by_a_histogram() {
+    let mut table = DTable::with_columns(&["minutes", "mode"]);
+    table.push_row((12, "bike"));
+    table.push_row((30, "walk"));
+    let mut spec = ChartSpec::new(ChartKind::Histogram, "minutes", &[]);
+    spec.series_by = Some("mode".to_string());
+    assert!(render(&spec, &table, 640.0).layout.is_some());
 }

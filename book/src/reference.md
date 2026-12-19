@@ -75,7 +75,8 @@ clone is another handle to the same component.
 | `svg(text)`, `canvas(w, h)` | your own drawing |
 
 Chart options: `title`, `x_label`, `y_label`, `height`, `stacked`,
-`horizontal`, `bins`, `date_format`.
+`horizontal`, `bins`, `date_format`, `time_in_utc`, `time_offset`,
+`series_by` (one series per value of a column).
 
 `source` is a `DTable`, a `Signal<DTable>`, or a `Signal<Loadable<DTable>>`
 (each also by reference).

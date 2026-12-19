@@ -15,7 +15,7 @@ dapp.line_chart(&sales, "month", &["north", "south"])
 # }
 ```
 
-![Line, stacked bar, area, bar, scatter and histogram charts, and dates on a time axis](images/charts.png)
+![Line, stacked bar and area charts, a line per region from a table of orders, bar, scatter and histogram charts, and dates on a time axis](images/charts.png)
 
 ## Which chart
 
@@ -128,6 +128,7 @@ Every chart takes these, chained:
 | `.stacked()` | bar charts: stack the series |
 | `.horizontal()` | bar charts: sideways |
 | `.bins(n)` | histograms: roughly how many bars |
+| `.series_by("…")` | one series per value of a column ([below](#one-series-per-value-comparing-what-was-picked)) |
 | `.date_format("…")` | how dates on the x-axis are written (below) |
 
 ## Dates on the x-axis
@@ -183,6 +184,48 @@ dapp.histogram(&selected, "revenue");
 # }
 ```
 
+## One series per value: comparing what was picked
+
+Data often comes with a row per date *and* per thing: downloads per day and
+crate, sales per month and region. `.series_by(column)` draws one series per
+value of that column, from the one `y` column:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let downloads = DTable::from_csv(
+    "date,crate,downloads\n\
+     2026-03-01,serde,410\n2026-03-01,tokio,250\n2026-03-01,rand,90\n\
+     2026-03-02,serde,430\n2026-03-02,tokio,270\n2026-03-02,rand,95",
+).unwrap();
+
+// Which crates to compare: "serde, tokio".
+let picked = dapp.text_input("Compare").with_value("serde, tokio".to_string());
+let shown = picked.value().map(move |picked| {
+    let names: Vec<&str> = picked.split(',').map(str::trim).collect();
+    downloads.filter(|row| row.text("crate").is_some_and(|name| names.contains(&name)))
+});
+
+// One line per crate picked; the chart follows the picks.
+dapp.line_chart(&shown, "date", &["downloads"])
+    .series_by("crate")
+    .title("Downloads per day");
+# }
+```
+
+- **Order and colours:** the series come in the order their values first
+  appear in the data, and take their colours in that order.
+- **Rows that share an x and a series are added together,** so a table of
+  orders gives revenue per region and product without adding up first. On a
+  scatter chart, each row stays a dot of its own.
+- **Numbers and dates on x are put in order,** wherever they are in the data.
+- **Gaps:** a line passes over a date where its series has no row, and breaks
+  where a row's value is missing, as it does for a column.
+- **Rows with no value** in the `series_by` column are left out.
+
+It works on line, area, bar and scatter charts. The same limits apply: 8
+series, or 3 on a scatter chart, and the chart says when it leaves some out.
+
 ## What every chart comes with
 
 - **A legend**, when there is more than one series.
@@ -191,8 +234,9 @@ dapp.histogram(&selected, "revenue");
   keys, `Home` and `End`.
 - **"Show data"**: a table of exactly what is plotted, under every chart.
 - **Light and dark**: it follows the page's theme.
-- **Colour-blind-safe colours**, in a fixed order: a series keeps its colour
-  whatever the data is filtered to.
+- **Colour-blind-safe colours**, in a fixed order: a column keeps its colour
+  whatever the data is filtered to. (With `series_by`, the colours go in the
+  order the values first appear.)
 
 The colour order is also why there is a limit: a line, area or bar chart draws
 at most 8 series, and a scatter chart 3. Beyond that, colours can no longer be

@@ -11,7 +11,9 @@
 //!   chart has keyboard focus;
 //! - a **"Show data" table** with the plotted values, so nothing can only
 //!   be read by hovering or by telling colours apart.
-use crate::charts::{format_value, histogram_table_named, render, ChartKind, ChartSpec, Layout};
+use crate::charts::{
+    format_value, histogram_table_named, prepare, render_prepared, ChartKind, ChartSpec, Layout,
+};
 use crate::communication::signals::Signal;
 use crate::communication::subscription::Subscription;
 use crate::communication::IntoSignal;
@@ -328,6 +330,40 @@ impl Chart {
         self.update(|state| state.spec.bins = bins)
     }
 
+    /// One series per value of `column`, for data with a row per x and
+    /// series: a table of dates, crates and downloads gives one line per
+    /// crate. Give the chart one `y` column, the values to split. Line,
+    /// area, bar and scatter charts. Chainable.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let downloads = DTable::from_csv(
+    ///     "date,crate,downloads\n\
+    ///      2026-03-01,serde,410\n2026-03-01,tokio,250\n\
+    ///      2026-03-02,serde,430\n2026-03-02,tokio,270",
+    /// )
+    /// .unwrap();
+    /// dapp.line_chart(&downloads, "date", &["downloads"])
+    ///     .series_by("crate")
+    ///     .title("Downloads per day");
+    /// ```
+    ///
+    /// - The series come in the order their values first appear in the
+    ///   data, and take their colours in that order.
+    /// - Rows with the same x and the same series are added together. On a
+    ///   scatter chart, each row stays a dot of its own.
+    /// - Numbers and dates on x are put in order.
+    /// - A line passes over an x where its series has no row, and breaks
+    ///   where a row's value is missing.
+    /// - Rows with no value in `column` are left out.
+    ///
+    /// To compare series picked while the app runs, chart a
+    /// `Signal<DTable>` filtered to them: the chart follows the filter.
+    pub fn series_by(self, column: &str) -> Self {
+        self.update(|state| state.spec.series_by = Some(column.to_string()))
+    }
+
     /// The data being charted. Set it to change what the chart shows.
     pub fn data(&self) -> Signal<DTable> {
         self.data.clone()
@@ -596,8 +632,12 @@ fn select(state: &Rc<RefCell<State>>, parts: &Parts, target: Option<usize>) {
 /// Draws the chart from the current state.
 fn redraw(state: &Rc<RefCell<State>>, parts: &Parts) {
     let selected = {
-        let mut state = state.borrow_mut();
-        let plot = render(&state.spec, &state.data, state.width);
+        let mut guard = state.borrow_mut();
+        let state = &mut *guard;
+        // The series the chart draws: the `y` columns, or one per value of
+        // the `series_by` column.
+        let prepared = prepare(&state.spec, &state.data);
+        let plot = render_prepared(&state.spec, &prepared, state.width);
         // Our own SVG, with every piece of data text escaped by `render`.
         parts.drawing.set_inner_html(&plot.svg);
         state.layout = plot.layout;
@@ -617,9 +657,13 @@ fn redraw(state: &Rc<RefCell<State>>, parts: &Parts) {
             )
             .unwrap_or_default(),
             _ => {
-                let mut columns = vec![state.spec.x.as_str()];
-                columns.extend(state.spec.drawn_series().iter().map(String::as_str));
-                state.data.select(&columns)
+                let (spec, data) = match &prepared {
+                    Ok(prepared) => (&*prepared.spec, &*prepared.data),
+                    Err(_) => (&state.spec, &state.data),
+                };
+                let mut columns = vec![spec.x.as_str()];
+                columns.extend(spec.drawn_series().iter().map(String::as_str));
+                data.select(&columns)
             }
         };
         parts.table.set(table);
@@ -627,7 +671,10 @@ fn redraw(state: &Rc<RefCell<State>>, parts: &Parts) {
         // A legend names the series when there are several. With one, the
         // title already says what is plotted.
         parts.legend.set_text_content(None);
-        let series = state.spec.drawn_series();
+        let series = match &prepared {
+            Ok(prepared) => prepared.spec.drawn_series(),
+            Err(_) => state.spec.drawn_series(),
+        };
         parts.legend.set_hidden(series.len() < 2);
         if series.len() >= 2 {
             let swatch = swatch(state.spec.kind);
