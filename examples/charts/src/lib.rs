@@ -11,6 +11,9 @@
 //! Every chart comes with a legend (when it has several series), a read-out
 //! that follows the pointer or the arrow keys, and a "Show data" table.
 //!
+//! `log_y` and `log_x` put numbers that span powers of ten on log scales,
+//! where each power of ten gets the same room.
+//!
 //! Dates on the x-axis give a time axis, however they are written, as long
 //! as they cannot be misread; the last section reads four different forms.
 //!
@@ -23,21 +26,25 @@ const BALANCE_CSV: &str = include_str!("../balance.csv");
 const WEATHER_CSV: &str = include_str!("../weather.csv");
 const SERVERS_CSV: &str = include_str!("../servers.csv");
 const DOWNLOADS_CSV: &str = include_str!("../downloads.csv");
+const CRATES_CSV: &str = include_str!("../crates.csv");
 const ALL_PRODUCTS: &str = "All products";
 
 #[dappr::main]
 fn app(dapp: &Dapp) {
     title!("Charts");
 
-    let [Ok(monthly), Ok(mut orders), Ok(balance), Ok(weather), Ok(servers), Ok(downloads)] = [
-        MONTHLY_CSV,
-        ORDERS_CSV,
-        BALANCE_CSV,
-        WEATHER_CSV,
-        SERVERS_CSV,
-        DOWNLOADS_CSV,
-    ]
-    .map(DTable::from_csv) else {
+    let [Ok(monthly), Ok(mut orders), Ok(balance), Ok(weather), Ok(servers), Ok(downloads), Ok(crates)] =
+        [
+            MONTHLY_CSV,
+            ORDERS_CSV,
+            BALANCE_CSV,
+            WEATHER_CSV,
+            SERVERS_CSV,
+            DOWNLOADS_CSV,
+            CRATES_CSV,
+        ]
+        .map(DTable::from_csv)
+    else {
         dapp.text("Could not read the example data.");
         return;
     };
@@ -158,6 +165,31 @@ fn app(dapp: &Dapp) {
         .x_label("Revenue of the order")
         .y_label("Orders")
         .height(260);
+
+    // ---- Log scales ----------------------------------------------------
+    header!("Numbers that span powers of ten");
+    dapp.text(
+        "On a log scale each power of ten gets the same room, so a crate \
+         with 48 downloads and one with 312 million fit on one chart. \
+         The crates are made up.",
+    );
+
+    let [left, right] = dapp.columns();
+    // On a plain scale every bar after the third would be a sliver.
+    left.bar_chart(&crates, "crate", &["downloads"])
+        .horizontal()
+        .log_y()
+        .title("Downloads per crate")
+        .height(320);
+    // Both axes on log scales: crates with more versions have many more
+    // downloads, close to a straight line.
+    right
+        .scatter_chart(&crates, "versions", &["downloads"])
+        .log_x()
+        .log_y()
+        .title("Versions and downloads")
+        .x_label("Versions published")
+        .height(320);
 
     // ---- Dates as they come -------------------------------------------
     header!("Dates as they come");

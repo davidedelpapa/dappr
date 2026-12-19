@@ -330,6 +330,48 @@ impl Chart {
         self.update(|state| state.spec.bins = bins)
     }
 
+    /// Puts the values on a log scale: each step up the axis is ten times
+    /// the one below (1, 10, 100, 1K), so values from tens to millions all
+    /// stay readable. On sideways bars, the bars' length. Chainable.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// # let downloads = DTable::new();
+    /// dapp.line_chart(&downloads, "date", &["downloads"])
+    ///     .series_by("crate")
+    ///     .log_y();
+    /// ```
+    ///
+    /// A log scale has no place for zero or below: such values are left
+    /// out, and a note under the chart says how many. Bars and areas grow
+    /// from the bottom of the axis, since there is no zero to grow from.
+    /// Stacked bars still stack, but a segment's height then shows a ratio,
+    /// not a share of the total.
+    pub fn log_y(self) -> Self {
+        self.update(|state| state.spec.log_y = true)
+    }
+
+    /// Puts numbers on x on a log scale: line, area and scatter charts, and
+    /// histograms, whose ranges are then even on that scale (1–10, 10–100,
+    /// or finer), which suits values spread over many powers of ten.
+    /// Chainable.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// # let crates = DTable::new();
+    /// // How many crates have 10, 100, 1,000... downloads.
+    /// dapp.histogram(&crates, "downloads").log_x();
+    /// ```
+    ///
+    /// Rows with x at or below zero are left out, and a note says how
+    /// many. Dates, and the categories of a bar chart, are not numbers to
+    /// scale, and ignore it.
+    pub fn log_x(self) -> Self {
+        self.update(|state| state.spec.log_x = true)
+    }
+
     /// One series per value of `column`, for data with a row per x and
     /// series: a table of dates, crates and downloads gives one line per
     /// crate. Give the chart one `y` column, the values to split. Line,
@@ -654,6 +696,7 @@ fn redraw(state: &Rc<RefCell<State>>, parts: &Parts) {
                 &state.spec.x,
                 state.spec.bins,
                 state.spec.count_name(),
+                state.spec.log_x,
             )
             .unwrap_or_default(),
             _ => {

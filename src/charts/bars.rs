@@ -1,8 +1,10 @@
 //! Bars: stacking, the shape of one bar segment, and bar charts turned on
 //! their side.
-use super::format::{escape, format_tick, format_value, shorten, text_width};
-use super::render::message;
-use super::scale::{nice_ticks, Scale};
+use super::format::{
+    escape, format_log_tick, format_tick, format_value, left_out_note, shorten, text_width,
+};
+use super::render::{join_notes, message};
+use super::scale::{log_ticks, nice_ticks, Scale};
 use super::{
     ChartKind, ChartSpec, Layout, Plot, PointLayout, RowLayout, SeriesLayout, CHAR_WIDTH, FONT_SIZE,
 };
@@ -117,7 +119,7 @@ pub(super) fn render_horizontal_bars(spec: &ChartSpec, data: &DTable, width: f64
     if n == 0 {
         return message(width, spec.height, "No data to plot");
     }
-    let values: Vec<Vec<Option<f64>>> = drawn
+    let mut values: Vec<Vec<Option<f64>>> = drawn
         .iter()
         .map(|name| {
             data.column(name)
@@ -131,6 +133,17 @@ pub(super) fn render_horizontal_bars(spec: &ChartSpec, data: &DTable, width: f64
                 .unwrap_or_default()
         })
         .collect();
+    // A log scale has no place for zero or below: those values are left out.
+    let mut left_out = 0;
+    if spec.log_y {
+        for value in values.iter_mut().flatten() {
+            if value.is_some_and(|v| v <= 0.0) {
+                *value = None;
+                left_out += 1;
+            }
+        }
+    }
+    let note = join_notes(note, left_out_note(left_out));
     let stacked = spec.stacked && drawn.len() > 1;
     let stacks = if stacked {
         stack(&values, n)
@@ -148,7 +161,12 @@ pub(super) fn render_horizontal_bars(spec: &ChartSpec, data: &DTable, width: f64
         values.iter().flatten().flatten().copied().collect()
     };
     if extent.is_empty() {
-        return message(width, spec.height, "No numbers to plot");
+        let text = if spec.log_y {
+            "No numbers above zero for a log scale"
+        } else {
+            "No numbers to plot"
+        };
+        return message(width, spec.height, text);
     }
 
     // ---- Labels down the left, at most 40% of the width ----
@@ -177,17 +195,33 @@ pub(super) fn render_horizontal_bars(spec: &ChartSpec, data: &DTable, width: f64
         }
     };
 
-    // ---- Value scale, along the bottom, always including zero ----
-    let value_min = extent.iter().copied().fold(0.0, f64::min);
-    let value_max = extent.iter().copied().fold(0.0, f64::max);
+    // ---- Value scale, along the bottom: including zero, or on a log
+    // scale, which the bars grow along from its start ----
     let target = (((right - left) / 90.0).floor() as usize).clamp(2, 8);
-    let (first, step, count) = nice_ticks(value_min, value_max, target);
-    let last = first + step * (count - 1) as f64;
-    let compact = first.abs().max(last.abs()) >= 10_000.0;
-    let scale = Scale {
-        domain: (first, last),
-        range: (left, right),
+    let tick_values: Vec<(f64, String)> = if spec.log_y {
+        let value_min = extent.iter().copied().fold(f64::INFINITY, f64::min);
+        let value_max = extent.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let ticks = log_ticks(value_min, value_max, target);
+        let compact = ticks[ticks.len() - 1] >= 10_000.0;
+        ticks
+            .into_iter()
+            .map(|value| (value, format_log_tick(value, compact)))
+            .collect()
+    } else {
+        let value_min = extent.iter().copied().fold(0.0, f64::min);
+        let value_max = extent.iter().copied().fold(0.0, f64::max);
+        let (first, step, count) = nice_ticks(value_min, value_max, target);
+        let last = first + step * (count - 1) as f64;
+        let compact = first.abs().max(last.abs()) >= 10_000.0;
+        (0..count)
+            .map(|i| {
+                let value = first + step * i as f64;
+                (value, format_tick(value, step, compact))
+            })
+            .collect()
     };
+    let (first, last) = (tick_values[0].0, tick_values[tick_values.len() - 1].0);
+    let scale = Scale::new((first, last), (left, right), spec.log_y);
 
     // ---- Rows: at least as tall as the bars need, and the chart at least
     // as tall as asked ----
@@ -245,11 +279,9 @@ pub(super) fn render_horizontal_bars(spec: &ChartSpec, data: &DTable, width: f64
         ))
     );
     svg.push_str("<g class=\"dappr-chart-grid\">");
-    let ticks: Vec<(f64, String)> = (0..count)
-        .map(|i| {
-            let value = first + step * i as f64;
-            (scale.at(value), format_tick(value, step, compact))
-        })
+    let ticks: Vec<(f64, String)> = tick_values
+        .into_iter()
+        .map(|(value, label)| (scale.at(value), label))
         .collect();
     for (x, _) in &ticks {
         let _ = write!(

@@ -1,4 +1,5 @@
-//! The value axis: round tick values, and the scale from data to pixels.
+//! The axes: round tick values, and the scale from data to pixels, even or
+//! logarithmic.
 
 /// Round tick values covering `min..=max`: returns the first tick, the step
 /// and how many ticks there are. The ticks land on 1, 2, 2.5 or 5 times a
@@ -56,15 +57,62 @@ pub(super) fn padded(min: f64, max: f64, fraction: f64) -> (f64, f64) {
     (low, high)
 }
 
+/// Ticks for a log scale covering `min..=max` (both above zero). The first
+/// and last are the ends of the axis. Within a few decades they land on 1, 2
+/// and 5 times a power of ten (100, 200, 500, 1,000); over more, on powers
+/// of ten, every other one or fewer when there are too many for `target`.
+pub(super) fn log_ticks(min: f64, max: f64, target: usize) -> Vec<f64> {
+    let target = target.max(2);
+    let (low, high) = (min.log10().floor() as i32, max.log10().ceil() as i32);
+    // 1, 2 and 5 times each power of ten, the last one at or below `min`
+    // to the first one at or above `max`.
+    let marks: Vec<f64> = (low..=high)
+        .flat_map(|power| [1.0, 2.0, 5.0].map(|m| m * 10f64.powi(power)))
+        .collect();
+    let first = marks
+        .iter()
+        .rposition(|m| *m <= min * (1.0 + 1e-9))
+        .unwrap_or(0);
+    let last = marks
+        .iter()
+        .position(|m| *m >= max * (1.0 - 1e-9))
+        .unwrap_or(marks.len() - 1);
+    let last = last.max(first + 1);
+    if last - first < target + 2 {
+        return marks[first..=last].to_vec();
+    }
+    // Powers of ten, `every` decades apart.
+    let high = high.max(low + 1);
+    let every = ((high - low) as f64 / target as f64).ceil().max(1.0) as i32;
+    let count = ((high - low) as f64 / every as f64).ceil() as i32;
+    (0..=count).map(|i| 10f64.powi(low + i * every)).collect()
+}
+
 pub(super) struct Scale {
     pub(super) domain: (f64, f64),
     pub(super) range: (f64, f64),
+    /// Logarithmic: equal ratios take equal room (1 to 10 as much as 10 to
+    /// 100). The domain is then above zero.
+    pub(super) log: bool,
 }
 
 impl Scale {
+    /// A scale, even (equal differences take equal room) or logarithmic
+    /// as `log` says.
+    pub(super) fn new(domain: (f64, f64), range: (f64, f64), log: bool) -> Scale {
+        Scale { domain, range, log }
+    }
+
     pub(super) fn at(&self, value: f64) -> f64 {
-        let (d0, d1) = self.domain;
         let (r0, r1) = self.range;
+        let (d0, d1, value) = if self.log {
+            // A value at or below zero (where a bar starts) goes to the
+            // start of the axis.
+            let (d0, d1) = self.domain;
+            (d0.log10(), d1.log10(), value.max(d0).log10())
+        } else {
+            (self.domain.0, self.domain.1, value)
+        };
         if d1 == d0 {
             return (r0 + r1) / 2.0;
         }
@@ -96,6 +144,30 @@ mod tests {
         assert_eq!(whole_ticks(0.0, 1.0, 5), (0.0, 1.0, 2));
         assert_eq!(whole_ticks(0.0, 3.0, 5), (0.0, 1.0, 4));
         assert_eq!(whole_ticks(0.0, 120.0, 5), (0.0, 25.0, 6));
+    }
+
+    #[test]
+    fn log_ticks_use_1_2_5_over_a_few_decades_and_powers_of_ten_over_many() {
+        assert_eq!(log_ticks(3.0, 70.0, 5), [2.0, 5.0, 10.0, 20.0, 50.0, 100.0]);
+        assert_eq!(log_ticks(100.0, 1000.0, 5), [100.0, 200.0, 500.0, 1000.0]);
+        // Within one 1-2-5 step: still two ticks, around the values.
+        assert_eq!(log_ticks(250.0, 400.0, 5), [200.0, 500.0]);
+        assert_eq!(log_ticks(10.0, 1e8, 5), [10.0, 1e3, 1e5, 1e7, 1e9]);
+        assert_eq!(
+            log_ticks(12.0, 9_000.0, 5),
+            [10.0, 100.0, 1_000.0, 10_000.0]
+        );
+        let small = log_ticks(0.003, 0.4, 5);
+        assert!((small[0] - 0.001).abs() < 1e-12 && (small[small.len() - 1] - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_log_scale_gives_equal_ratios_equal_room() {
+        let scale = Scale::new((1.0, 1000.0), (0.0, 300.0), true);
+        assert!((scale.at(10.0) - 100.0).abs() < 1e-9);
+        assert!((scale.at(100.0) - 200.0).abs() < 1e-9);
+        // Zero, where a bar starts, is the start of the axis.
+        assert_eq!(scale.at(0.0), 0.0);
     }
 
     #[test]

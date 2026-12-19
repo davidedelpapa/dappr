@@ -76,7 +76,8 @@ clone is another handle to the same component.
 
 Chart options: `title`, `x_label`, `y_label`, `height`, `stacked`,
 `horizontal`, `bins`, `date_format`, `time_in_utc`, `time_offset`,
-`series_by` (one series per value of a column).
+`series_by` (one series per value of a column), `log_y` and `log_x` (log
+scales).
 
 `source` is a `DTable`, a `Signal<DTable>`, or a `Signal<Loadable<DTable>>`
 (each also by reference).

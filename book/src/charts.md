@@ -15,7 +15,7 @@ dapp.line_chart(&sales, "month", &["north", "south"])
 # }
 ```
 
-![Line, stacked bar and area charts, a line per region from a table of orders, bar, scatter and histogram charts, and dates on a time axis](images/charts.png)
+![Line, stacked bar and area charts, a line per region from a table of orders, bar, scatter and histogram charts, two charts on log scales, and dates on a time axis](images/charts.png)
 
 ## Which chart
 
@@ -129,6 +129,7 @@ Every chart takes these, chained:
 | `.horizontal()` | bar charts: sideways |
 | `.bins(n)` | histograms: roughly how many bars |
 | `.series_by("…")` | one series per value of a column ([below](#one-series-per-value-comparing-what-was-picked)) |
+| `.log_y()`, `.log_x()` | log scales, for numbers that span powers of ten ([below](#numbers-that-span-powers-of-ten-log-scales)) |
 | `.date_format("…")` | how dates on the x-axis are written (below) |
 
 ## Dates on the x-axis
@@ -225,6 +226,48 @@ dapp.line_chart(&shown, "date", &["downloads"])
 
 It works on line, area, bar and scatter charts. The same limits apply: 8
 series, or 3 on a scatter chart, and the chart says when it leaves some out.
+
+## Numbers that span powers of ten: log scales
+
+Downloads per crate run from a few dozen to hundreds of millions. On a plain
+scale, all but the biggest few would be slivers. `.log_y()` puts the values on
+a log scale, where each power of ten gets the same room:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let crates = DTable::from_csv(
+    "crate,downloads,versions\n\
+     anchor,312000000,148\ncobble,45200000,71\nhearth,38000,9\nlumen,48,1",
+).unwrap();
+
+dapp.bar_chart(&crates, "crate", &["downloads"])
+    .horizontal()
+    .log_y();
+
+// Both axes on log scales: a straight line means one number grows as a
+// power of the other.
+dapp.scatter_chart(&crates, "versions", &["downloads"])
+    .log_x()
+    .log_y();
+# }
+```
+
+- **`.log_y()` is for the values,** whichever way the chart lies: on sideways
+  bars, it's the bars' length. **`.log_x()`** is for numbers on x: line, area
+  and scatter charts, and histograms. Dates and the categories of a bar chart
+  aren't numbers to scale, and ignore it.
+- **Ticks** go at 1, 2 and 5 in each power of ten when they fit, and at powers
+  of ten otherwise, written short (`10K`, `1M`). The read-out and the table
+  keep the exact numbers.
+- **Zero and below** have no place on a log scale. Those values are left out,
+  and a note under the chart says how many.
+- **Bars and areas** grow from the bottom of the axis, since there is no zero
+  to grow from. Stacked bars still stack, but a segment's height then shows a
+  ratio, not a share of the total.
+- **Histograms with `.log_x()`** make ranges that are even on the log scale
+  (1–10, 10–100, or finer), so a long tail of large values gets bars of its
+  own.
 
 ## What every chart comes with
 

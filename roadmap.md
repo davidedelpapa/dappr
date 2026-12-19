@@ -125,6 +125,8 @@ Data types
     that could be misread)
   - one series per value of a column -- OK (`.series_by()`: comparing what
     was picked while the app runs, as Crate Pulse compares crates)
+  - log scales -- OK (`.log_y()` and `.log_x()`, for numbers that span
+    powers of ten, such as downloads per crate)
   - a headline figure -- OK (`metric`, with `.delta()`)
   - integrate existing Rust chart crates -- OK, see `examples/chart_crates`
     *(rustream: `poloto` through RawSvg, `plotters` through Canvas)*

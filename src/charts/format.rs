@@ -105,6 +105,28 @@ pub fn format_compact(value: f64) -> String {
 
 /// A tick label. Axes that reach 10,000 use compact labels (`10K`, `1.5M`)
 /// throughout; smaller ones are written in full (`2,500`, `0.25`).
+/// A tick on a log axis: `1`, `20`, `500`, `1,000`, or with `compact`
+/// (an axis that reaches ten thousand) `1K`, `20K`, `5M`.
+pub(super) fn format_log_tick(value: f64, compact: bool) -> String {
+    if compact && value >= 1000.0 {
+        format_tick(value, 1.0, true)
+    } else {
+        format_value(value)
+    }
+}
+
+/// When the values on a log axis that are at or below zero were left out:
+/// says how many, or `None` when there were none.
+pub(super) fn left_out_note(count: usize) -> Option<String> {
+    match count {
+        0 => None,
+        1 => Some("Left out 1 value at or below zero: a log scale cannot show it".to_string()),
+        n => Some(format!(
+            "Left out {n} values at or below zero: a log scale cannot show them"
+        )),
+    }
+}
+
 pub(super) fn format_tick(value: f64, step: f64, compact: bool) -> String {
     if compact {
         let (scaled, suffix) = match value.abs() {

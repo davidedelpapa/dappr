@@ -12,6 +12,7 @@ Line, area, bar, scatter and histogram charts, drawn in Rust as SVG, with a lege
 - Each chart takes a table, the x column and the columns to plot. Give it a `Signal<DTable>` and it redraws as the inputs change.
 - `series_by("region")` draws a line per region from a table with a row per order, adding up each region's orders per month.
 - Stacked and horizontal bars, a histogram with tidy ranges, and headline metrics with a change marked by an arrow and a sign, not only by colour.
+- `log_y()` and `log_x()` put made-up download counts, from 48 to 312 million, on log scales: sideways bars, and a scatter chart with both axes on log scales.
 - Dates on the x-axis get a time axis, however they are written: the last section reads `5 Mar 2026`, `05.03.2026`, times in two time zones, and US dates given a format.
 - The read-out works with the arrow keys too, and colours are chosen to stay distinguishable for colour-blind readers.
 

@@ -970,3 +970,255 @@ fn series_by_is_ignored_by_a_histogram() {
     spec.series_by = Some("mode".to_string());
     assert!(render(&spec, &table, 640.0).layout.is_some());
 }
+
+// ---- Log scales ------------------------------------------------------------
+
+fn with_log(mut spec: ChartSpec, x: bool, y: bool) -> ChartSpec {
+    spec.log_x = x;
+    spec.log_y = y;
+    spec
+}
+
+/// The text of every tick label in the drawing.
+fn tick_labels(svg: &str) -> Vec<String> {
+    let ticks = svg.split("<g class=\"dappr-chart-ticks\">").nth(1).unwrap();
+    let ticks = &ticks[..ticks.find("</g>").unwrap()];
+    ticks
+        .split("<text")
+        .skip(1)
+        .filter_map(|t| Some(t[t.find('>')? + 1..t.find("</text>")?].to_string()))
+        .collect()
+}
+
+#[test]
+fn log_y_gives_each_power_of_ten_the_same_room() {
+    let mut table = DTable::with_columns(&["step", "v"]);
+    table.push_row(("a", 10));
+    table.push_row(("b", 1_000));
+    table.push_row(("c", 100_000));
+    let spec = with_log(ChartSpec::new(ChartKind::Line, "step", &["v"]), false, true);
+    let plot = render(&spec, &table, 640.0);
+    let points: Vec<f64> = plot.layout.unwrap().series[0]
+        .points
+        .iter()
+        .map(|p| p.unwrap().y)
+        .collect();
+    // Two powers of ten up each time: the same distance each time.
+    assert!(((points[0] - points[1]) - (points[1] - points[2])).abs() < 0.5);
+    let labels = tick_labels(&plot.svg);
+    assert_eq!(labels[..4], ["10", "100", "1K", "10K"]);
+    assert!(labels.contains(&"100K".to_string()));
+    assert!(plot.note.is_none());
+}
+
+#[test]
+fn log_y_leaves_out_zero_and_below_and_says_so() {
+    let mut table = DTable::with_columns(&["step", "v"]);
+    table.push_row(("a", 10));
+    table.push_row(("b", 0));
+    table.push_row(("c", -5));
+    table.push_row(("d", 40));
+    let spec = with_log(ChartSpec::new(ChartKind::Line, "step", &["v"]), false, true);
+    let plot = render(&spec, &table, 640.0);
+    assert_eq!(
+        plot.note.as_deref(),
+        Some("Left out 2 values at or below zero: a log scale cannot show them")
+    );
+    let layout = plot.layout.unwrap();
+    assert!(layout.series[0].points[1].is_none() && layout.series[0].points[2].is_none());
+
+    // With nothing above zero, the chart says so.
+    let mut none = DTable::with_columns(&["step", "v"]);
+    none.push_row(("a", 0));
+    let plot = render(&spec, &none, 640.0);
+    assert!(plot.svg.contains("No numbers above zero for a log scale"));
+}
+
+#[test]
+fn log_y_bars_grow_from_the_bottom_of_the_axis() {
+    let mut table = DTable::with_columns(&["crate", "downloads"]);
+    table.push_row(("small", 20));
+    table.push_row(("big", 2_000_000));
+    let spec = with_log(
+        ChartSpec::new(ChartKind::Bar, "crate", &["downloads"]),
+        false,
+        true,
+    );
+    let plot = render(&spec, &table, 640.0);
+    let layout = plot.layout.unwrap();
+    // The axis starts at the power of ten below the smallest value, so the
+    // small bar still has some height, and the big one nearly fills the plot.
+    let small = layout.series[0].points[0].unwrap().y;
+    let big = layout.series[0].points[1].unwrap().y;
+    assert!(small < layout.bottom - 5.0 && big < small);
+    assert!(tick_labels(&plot.svg)[0] == "10");
+    assert!(plot.svg.contains(&format!(
+        "class=\"dappr-chart-baseline\" x1=\"{:.1}\" x2=\"{:.1}\" y1=\"{:.1}\"",
+        layout.left, layout.right, layout.bottom
+    )));
+}
+
+#[test]
+fn log_x_spaces_numbers_by_their_ratio() {
+    let mut table = DTable::with_columns(&["size", "time"]);
+    table.push_row((1, 3.0));
+    table.push_row((10, 4.0));
+    table.push_row((100, 5.0));
+    table.push_row((0, 6.0));
+    let spec = with_log(
+        ChartSpec::new(ChartKind::Scatter, "size", &["time"]),
+        true,
+        false,
+    );
+    let plot = render(&spec, &table, 640.0);
+    let layout = plot.layout.unwrap();
+    // The row at zero is left out; the others are evenly spaced.
+    assert_eq!(layout.rows.len(), 3);
+    let xs: Vec<f64> = layout.rows.iter().map(|r| r.x).collect();
+    assert!(((xs[1] - xs[0]) - (xs[2] - xs[1])).abs() < 0.5);
+    assert_eq!(
+        plot.note.as_deref(),
+        Some("Left out 1 value at or below zero: a log scale cannot show it")
+    );
+}
+
+#[test]
+fn log_x_is_ignored_by_dates_and_categories() {
+    let spec = with_log(
+        ChartSpec::new(ChartKind::Line, "month", &["north"]),
+        true,
+        false,
+    );
+    let plot = render(&spec, &sales(), 640.0);
+    assert_eq!(plot.layout.unwrap().rows.len(), 4);
+    assert!(plot.note.is_none());
+
+    let mut visits = DTable::with_columns(&["day", "visits"]);
+    visits.push_row(("2026-03-01", 5));
+    visits.push_row(("2026-03-02", 7));
+    visits.push_row(("2026-03-04", 9));
+    let spec = with_log(
+        ChartSpec::new(ChartKind::Line, "day", &["visits"]),
+        true,
+        false,
+    );
+    let layout = render(&spec, &visits, 640.0).layout.unwrap();
+    // Still a time axis: two days' gap is twice one day's.
+    let gap = |a: usize, b: usize| layout.rows[b].x - layout.rows[a].x;
+    assert!((gap(1, 2) - 2.0 * gap(0, 1)).abs() < 0.5);
+}
+
+#[test]
+fn a_log_x_histogram_has_ranges_even_on_the_log_scale() {
+    let mut table = DTable::with_columns(&["downloads"]);
+    for value in [3.0, 40.0, 55.0, 700.0, 8_000.0, 9_500.0, 120_000.0, 0.0] {
+        table.push_row([value]);
+    }
+    let spec = with_log(
+        ChartSpec::new(ChartKind::Histogram, "downloads", &[]),
+        true,
+        false,
+    );
+    let plot = render(&spec, &table, 640.0);
+    let layout = plot.layout.unwrap();
+    let counts: f64 = layout.series[0]
+        .points
+        .iter()
+        .flatten()
+        .map(|p| p.value)
+        .sum();
+    assert_eq!(counts, 7.0);
+    // Equal widths on screen.
+    let xs: Vec<f64> = layout.rows.iter().map(|r| r.x).collect();
+    assert!(xs
+        .windows(3)
+        .all(|w| ((w[1] - w[0]) - (w[2] - w[1])).abs() < 0.5));
+    // Labelled at powers of ten.
+    let labels = tick_labels(&plot.svg);
+    assert!(labels.contains(&"1".to_string()) || labels.contains(&"10".to_string()));
+    assert!(labels
+        .iter()
+        .all(
+            |l| ["1", "10", "100", "1,000", "1K", "10K", "100K", "1M"].contains(&l.as_str())
+                || l.parse::<f64>().is_ok()
+        ));
+    assert_eq!(
+        plot.note.as_deref(),
+        Some("Left out 1 value at or below zero: a log scale cannot show it")
+    );
+
+    // The table view's ranges are written with three figures at most.
+    let table = histogram_table_named(&table, "downloads", 0, "rows", true).unwrap();
+    for cell in table.column("from").unwrap().cells() {
+        let text = cell.to_string();
+        let digits = text
+            .chars()
+            .filter(char::is_ascii_digit)
+            .collect::<String>();
+        assert!(
+            digits.trim_start_matches('0').trim_end_matches('0').len() <= 3,
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn a_log_y_histogram_does_not_count_empty_ranges_as_left_out() {
+    let mut table = DTable::with_columns(&["minutes"]);
+    for value in [1.0, 2.0, 2.5, 50.0] {
+        table.push_row([value]);
+    }
+    let spec = with_log(
+        ChartSpec::new(ChartKind::Histogram, "minutes", &[]),
+        false,
+        true,
+    );
+    let plot = render(&spec, &table, 640.0);
+    assert!(plot.layout.is_some());
+    assert!(plot.note.is_none());
+}
+
+#[test]
+fn sideways_bars_put_their_length_on_a_log_scale() {
+    let mut table = DTable::with_columns(&["crate", "downloads"]);
+    table.push_row(("a", 10));
+    table.push_row(("b", 1_000));
+    table.push_row(("c", 100_000));
+    table.push_row(("d", 0));
+    let mut spec = with_log(
+        ChartSpec::new(ChartKind::Bar, "crate", &["downloads"]),
+        false,
+        true,
+    );
+    spec.horizontal = true;
+    let plot = render(&spec, &table, 640.0);
+    let layout = plot.layout.unwrap();
+    let ends: Vec<f64> = layout.series[0].points[..3]
+        .iter()
+        .map(|p| p.unwrap().y)
+        .collect();
+    assert!(((ends[1] - ends[0]) - (ends[2] - ends[1])).abs() < 0.5);
+    assert!(layout.series[0].points[3].is_none());
+    assert!(plot.note.unwrap().starts_with("Left out 1 value"));
+}
+
+#[test]
+fn stacked_bars_on_a_log_scale_reach_their_totals() {
+    let mut table = DTable::with_columns(&["month", "a", "b"]);
+    table.push_row(("Jan", 90, 10));
+    table.push_row(("Feb", 900, 100));
+    let mut spec = with_log(
+        ChartSpec::new(ChartKind::Bar, "month", &["a", "b"]),
+        false,
+        true,
+    );
+    spec.stacked = true;
+    let plot = render(&spec, &table, 640.0);
+    assert!(plot.note.is_none());
+    // Totals of 100 and 1,000: the top segments end a power of ten apart,
+    // and the first segments start at the bottom of the axis.
+    let bars = plot.svg.split("dappr-chart-bars dappr-s1").nth(1).unwrap();
+    assert_eq!(bars.matches("<path").count(), 2);
+    let ticks = tick_labels(&plot.svg);
+    assert!(ticks.contains(&"100".to_string()) && ticks.contains(&"1,000".to_string()));
+}

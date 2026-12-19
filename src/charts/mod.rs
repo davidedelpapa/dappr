@@ -104,6 +104,13 @@ pub struct ChartSpec {
     /// the one `y` column into series, one per value. `None` draws the `y`
     /// columns as they are.
     pub series_by: Option<String>,
+    /// Numbers on x on a log scale: line, area and scatter charts, and
+    /// histograms (whose ranges are then even on that scale). Rows with x
+    /// at or below zero are left out. Dates and categories ignore it.
+    pub log_x: bool,
+    /// The values on a log scale (the bars' length on sideways bars).
+    /// Values at or below zero are left out.
+    pub log_y: bool,
 }
 
 impl ChartSpec {
@@ -122,6 +129,8 @@ impl ChartSpec {
             date_format: None,
             time_offset: None,
             series_by: None,
+            log_x: false,
+            log_y: false,
         }
     }
 

@@ -180,6 +180,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   the app runs. Rows sharing an x and a series are added together, numbers
   and dates on x are put in order, and a line passes over an x where its
   series has no row. Line, area, bar and scatter charts ([#44]).
+- `Chart::log_y` and `Chart::log_x`: log scales, for numbers that span powers
+  of ten. Ticks at 1, 2 and 5 in each power of ten, or at powers of ten when
+  those are too many. Values at or below zero are left out, with a note that
+  says how many; bars and areas grow from the bottom of the axis; histograms
+  with `log_x` get ranges that are even on the log scale ([#45]).
 - `dapp.metric`: a headline figure with an optional `delta()`, marked by an
   arrow and sign as well as colour, and `lower_is_better()` for costs.
   `format_compact` shortens large numbers (`12.9K`, `4.2M`).
@@ -531,3 +536,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#42]: https://github.com/davidedelpapa/dappr/pull/42
 [#43]: https://github.com/davidedelpapa/dappr/pull/43
 [#44]: https://github.com/davidedelpapa/dappr/pull/44
+[#45]: https://github.com/davidedelpapa/dappr/pull/45
