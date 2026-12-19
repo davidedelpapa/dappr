@@ -42,10 +42,16 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
     if let Some(column) = orders.column("region") {
         regions.extend(column.unique().iter().map(|cell| cell.to_string()));
     }
-    let region = sidebar.select("Region", &regions).value();
+    // `in_address` keeps a choice in the page's address
+    // (`?region=North&product=kettle`), so a copied link opens on it.
+    let region = sidebar
+        .select("Region", &regions)
+        .in_address("region")
+        .value();
     let search = sidebar
         .text_input("Product contains")
         .placeholder("e.g. coffee")
+        .in_address("product")
         .value();
     let min_units = sidebar
         .slider("At least this many units", 1.0, 12.0, 1.0)

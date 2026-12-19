@@ -254,3 +254,47 @@ dapp.text(live!("Quantity: {}", quantity.value()));   // still yours
 
 `field.control()` gives the underlying `<input>` (or `<select>`, …) element,
 and `get_element()` the whole field including its label, for styling.
+
+## In the address: links that open the app as it was
+
+`in_address(name)` keeps a field's value in the page's address, as
+`?name=value`. Someone who copies the link and sends it opens the app on the
+same choices:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+// Opened as /app/?crate=tokio&year=2025, both start there; picking
+// another year makes the address /app/?crate=tokio&year=2026.
+let name = dapp.text_input("Crate").in_address("crate");
+let year = dapp.select("Year", &[2024, 2025, 2026]).in_address("year");
+# let _ = (name, year);
+# }
+```
+
+- **At the start, the address wins:** the field opens on the address's value.
+- **Values it can't use are ignored:** text that doesn't read as the field's
+  type, or isn't one of a select's or radio's options, is left out, and the
+  field keeps its own value.
+- **At its starting value, the parameter is left out,** so an app nobody has
+  touched keeps a plain address.
+- **The address changes in place:** no reload, and no step in the browser's
+  history for each change. Back and Forward still move the field when they
+  change the address.
+
+It works for any field whose value reads back from its text: text, numbers,
+switches, and selects and radios of numbers, strings or your own type (with
+`FromStr`).
+
+For the parameter itself, `dapp.query_param(name)` gives a `Signal<String>`
+that goes both ways: `""` while the address has none, and setting it to `""`
+takes it out.
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let tab = dapp.query_param("tab");
+text!("Showing the {} tab", tab.map(|tab| if tab.is_empty() { "first".to_string() } else { tab.clone() }));
+tab.set("downloads".to_string()); // the address is now ?tab=downloads
+# }
+```

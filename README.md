@@ -306,6 +306,10 @@ Available: `text_input`, `textarea`, `number`, `slider`, `integer`,
 of them: list Signals by name, or name an expression as above. See
 the [`inputs` example](https://github.com/davidedelpapa/dappr/tree/main/examples/inputs).
 
+Any input can live in the page's address: `dapp.select("Region",
+&regions).in_address("region")` opens on `?region=North` and writes the
+address when the choice changes, so a copied link opens the app as it was.
+
 A button runs code on each press with `pressed(..)`, and counts the presses
 with `clicks()`, a `Signal<u32>`: `text!("Pressed {} times", add.clicks())`.
 See the [`button` example](https://github.com/davidedelpapa/dappr/tree/main/examples/button).

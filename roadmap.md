@@ -68,6 +68,9 @@ Forms
 
 - Select -- OK (`select`)
 
+- Inputs in the address -- OK (`in_address`, `query_param`: a link opens the
+  app on the choices it was shared with; Crate Pulse's link per crate)
+
 - Checkboxes -- OK (`checkbox`)
 
 - Radios -- OK (`radio`)
