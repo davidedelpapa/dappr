@@ -82,6 +82,7 @@ pub mod __private {
 /// Prelude: all the needed imports to run a data app
 pub mod prelude {
     pub use crate::app::layout::Container;
+    pub use crate::app::theme::Theme;
     pub use crate::app::Dapp;
     #[doc(hidden)]
     pub use crate::app::DAPP_INSTANCE;

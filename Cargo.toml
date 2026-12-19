@@ -70,6 +70,8 @@ web-sys = { version = "0.3", features = [
     "DomRect",
     "NodeList",
     "HtmlLabelElement",
+    "MediaQueryList",
+    "Storage",
     "Response",
     "ResizeObserver",
     "MutationObserver",

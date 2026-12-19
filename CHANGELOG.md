@@ -45,6 +45,15 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `style!` / `style_file!` really scope their CSS: the generated module holds
   the scoped class names and a `CSS` constant with matching selectors, added
   to the page with the new `Dapp::style()`. ([#1])
+- Light and dark, picked by the app or the viewer ([#38]):
+  - `set_theme(Theme::Dark)`: `Theme::System` (the default, following the
+    viewer's setting), `Light` or `Dark`, fixed or following a Signal.
+    `Theme` reads as "System", "Light" and "Dark", for a `select` or `radio`.
+  - `theme_switch("Dark mode")`: a switch for the viewer, kept in the
+    browser (`localStorage`) for their next visit.
+  - `dark_mode()`: a `Signal<bool>`, `true` while the page is dark, for
+    drawings from other crates that use colours of their own. The
+    `chart_crates` example's poloto and plotters drawings now follow it.
 
 #### Layout ([#2])
 
@@ -483,3 +492,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#35]: https://github.com/davidedelpapa/dappr/pull/35
 [#36]: https://github.com/davidedelpapa/dappr/pull/36
 [#37]: https://github.com/davidedelpapa/dappr/pull/37
+[#38]: https://github.com/davidedelpapa/dappr/pull/38

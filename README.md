@@ -366,6 +366,11 @@ Apps are styled out of the box. [Pico CSS](https://picocss.com) comes with
 Dappr and is added to the page when the app starts, so your `index.html` needs
 no stylesheet link and your crate needs no `build.rs`.
 
+The page follows the viewer's light or dark setting.
+`dapp.theme_switch("Dark mode")` lets them pick (and remembers it),
+`dapp.set_theme(Theme::Dark)` picks for them, and `dapp.dark_mode()` is a
+`Signal<bool>` for drawings in colours of your own.
+
 For your own CSS, `style!` scopes it and generates matching class names:
 
 ```rust
