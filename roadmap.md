@@ -123,6 +123,8 @@ Data types
     `bar_chart` with `.stacked()` and `.horizontal()`, `scatter_chart`,
     `histogram`), with a time axis for dates (`.date_format()` for forms
     that could be misread)
+  - one series per value of a column -- OK (`.series_by()`: comparing what
+    was picked while the app runs, as Crate Pulse compares crates)
   - a headline figure -- OK (`metric`, with `.delta()`)
   - integrate existing Rust chart crates -- OK, see `examples/chart_crates`
     *(rustream: `poloto` through RawSvg, `plotters` through Canvas)*

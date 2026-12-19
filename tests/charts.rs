@@ -299,6 +299,58 @@ fn test_too_many_series_is_reported() {
         .starts_with("Showing the first 3 of 4 series"));
 }
 
+#[wasm_bindgen_test]
+async fn test_series_by_follows_the_crates_picked() {
+    let dapp = Dapp::new();
+    // A row per crate per day, as a nightly job would write it.
+    let downloads = DTable::from_csv(
+        "date,crate,downloads\n\
+         2026-03-01,serde,410\n2026-03-01,tokio,250\n2026-03-01,rand,90\n\
+         2026-03-02,serde,430\n2026-03-02,tokio,270\n2026-03-02,rand,95",
+    )
+    .unwrap();
+    let picked = dapp
+        .text_input("Compare")
+        .with_value("serde,tokio".to_string());
+    let shown = picked.value().map(move |picked| {
+        let names: Vec<&str> = picked.split(',').map(str::trim).collect();
+        downloads.filter(|row| row.text("crate").is_some_and(|name| names.contains(&name)))
+    });
+    let chart = dapp
+        .line_chart(&shown, "date", &["downloads"])
+        .series_by("crate");
+    let el = chart.get_element();
+    sleep(60).await;
+
+    // One line per crate picked, named in the legend; the table view has a
+    // column per crate.
+    assert_eq!(count(el, "svg .dappr-chart-line"), 2);
+    assert_eq!(
+        texts(el, ".dappr-chart-legend-item"),
+        vec!["serde", "tokio"]
+    );
+    assert_eq!(
+        texts(el, "details thead th"),
+        vec!["date", "serde", "tokio"]
+    );
+    assert_eq!(
+        texts(el, "details tbody tr:first-child td"),
+        vec!["2026-03-01", "410", "250"]
+    );
+
+    picked.set("serde, tokio, rand".to_string());
+    assert_eq!(count(el, "svg .dappr-chart-line"), 3);
+    assert_eq!(
+        texts(el, ".dappr-chart-legend-item"),
+        vec!["serde", "tokio", "rand"]
+    );
+
+    // One crate: one line, and no legend.
+    picked.set("rand".to_string());
+    assert_eq!(count(el, "svg .dappr-chart-line"), 1);
+    assert!(one(el, ".dappr-chart-legend").hidden());
+}
+
 // ---- More kinds of chart -----------------------------------------------------
 
 #[wasm_bindgen_test]

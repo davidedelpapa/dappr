@@ -4,6 +4,7 @@ use super::dates::{parse_date, parse_date_with, time_ticks, written_offset};
 use super::format::{escape, format_tick, format_value, shorten, text_width};
 use super::histogram::bins_of;
 use super::scale::{nice_ticks, padded, whole_ticks, Scale};
+use super::series::{prepare, Prepared};
 use super::{ChartKind, ChartSpec, Layout, Plot, PointLayout, RowLayout, SeriesLayout, FONT_SIZE};
 use crate::data::table::{Cell, DTable};
 use std::fmt::Write;
@@ -26,6 +27,24 @@ pub(super) fn message(width: f64, height: f64, text: &str) -> Plot {
 
 /// Draws `data` as `spec` describes, `width` pixels wide.
 pub fn render(spec: &ChartSpec, data: &DTable, width: f64) -> Plot {
+    render_prepared(spec, &prepare(spec, data), width)
+}
+
+/// Draws what [`prepare`] made of `spec` and its data.
+pub(crate) fn render_prepared(
+    spec: &ChartSpec,
+    prepared: &Result<Prepared, String>,
+    width: f64,
+) -> Plot {
+    match prepared {
+        Ok(prepared) => draw(&prepared.spec, &prepared.data, &prepared.absent, width),
+        Err(text) => message(width.max(160.0), spec.height.max(120.0), text),
+    }
+}
+
+/// Draws `data` as `spec` describes. `absent` marks, per series and row,
+/// where a split series has no row at all (see [`Prepared`]).
+fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Plot {
     let width = width.max(160.0);
     let height = spec.height.max(120.0);
     let kind = spec.kind;
@@ -475,7 +494,8 @@ pub fn render(spec: &ChartSpec, data: &DTable, width: f64) -> Plot {
         ChartKind::Line | ChartKind::Area => {
             for (index, series) in series.iter().enumerate() {
                 // A missing value breaks the line rather than being bridged:
-                // collect the unbroken runs of points.
+                // collect the unbroken runs of points. Only an x where a split
+                // series has no row at all is passed over.
                 let mut runs: Vec<Vec<(f64, f64)>> = Vec::new();
                 let mut pen_down = false;
                 for (position, point) in series.points.iter().enumerate() {
@@ -489,6 +509,9 @@ pub fn render(spec: &ChartSpec, data: &DTable, width: f64) -> Plot {
                                 .push((rows[position].x, point.y));
                             pen_down = true;
                         }
+                        None if absent
+                            .get(index)
+                            .is_some_and(|rows| rows[row_indices[position]]) => {}
                         None => pen_down = false,
                     }
                 }

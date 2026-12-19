@@ -14,7 +14,8 @@
 //! The drawing is spread over a few files: `render` (line, area, bar and
 //! scatter charts, and histograms), `bars` (stacking, and bars turned on
 //! their side), `scale` (the value axis), `dates` (time axes and reading
-//! dates), `histogram` (bins) and `format` (numbers and text).
+//! dates), `histogram` (bins), `series` (one series per value of a column)
+//! and `format` (numbers and text).
 
 mod bars;
 mod dates;
@@ -22,6 +23,7 @@ mod format;
 mod histogram;
 mod render;
 mod scale;
+mod series;
 #[cfg(test)]
 mod tests;
 
@@ -31,6 +33,8 @@ pub use format::{escape, format_compact, format_value};
 pub use histogram::histogram_table;
 pub(crate) use histogram::histogram_table_named;
 pub use render::render;
+pub(crate) use render::render_prepared;
+pub(crate) use series::prepare;
 
 /// How many series a line or bar chart draws. The palette has eight colours
 /// that stay tellable apart (including for colour-blind readers) when they
@@ -96,6 +100,10 @@ pub struct ChartSpec {
     /// `None` picks one: the offset every time on x is written with, when
     /// they share one, and UTC otherwise.
     pub time_offset: Option<i32>,
+    /// Line, area, bar and scatter charts: the column whose values split
+    /// the one `y` column into series, one per value. `None` draws the `y`
+    /// columns as they are.
+    pub series_by: Option<String>,
 }
 
 impl ChartSpec {
@@ -113,6 +121,7 @@ impl ChartSpec {
             horizontal: false,
             date_format: None,
             time_offset: None,
+            series_by: None,
         }
     }
 

@@ -183,6 +183,9 @@ dapp.histogram(&selected, "revenue").bins(10);
 // Long category names: sideways bars, largest first.
 dapp.bar_chart(&by_product, "product", &["revenue"]).horizontal();
 
+// A row per day and region: one line per region, orders added up.
+dapp.line_chart(&selected, "date", &["revenue"]).series_by("region");
+
 // When the point is one number, a figure says it better than a chart.
 dapp.metric("Revenue", format_compact(48_250.0)).delta(12.5, "% vs last month");
 ```

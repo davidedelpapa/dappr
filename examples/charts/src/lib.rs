@@ -5,6 +5,9 @@
 //! takes a table and one column. Give them a `Signal<DTable>` and they
 //! redraw when the inputs change.
 //!
+//! `series_by` splits one column into a series per value of another: a
+//! line per region, from a table with a row per order.
+//!
 //! Every chart comes with a legend (when it has several series), a read-out
 //! that follows the pointer or the arrow keys, and a "Show data" table.
 //!
@@ -43,6 +46,12 @@ fn app(dapp: &Dapp) {
         .map(|row| Some(row.number("units")? * row.number("unit_price")?))
         .collect();
     orders.push_column(DColumn::from_values("revenue", revenue));
+    // The month of each order (2026-03), for totals per month.
+    let months: Vec<Option<String>> = orders
+        .rows()
+        .map(|row| Some(row.text("date")?.get(..7)?.to_string()))
+        .collect();
+    orders.push_column(DColumn::from_values("month", months));
 
     let all_orders_average = orders
         .column("revenue")
@@ -98,6 +107,17 @@ fn app(dapp: &Dapp) {
     let per_day = selected.map(|orders| orders.sum_by("date", &["revenue"]).sort_by("date", false));
     dapp.area_chart(per_day, "date", &["revenue"])
         .title("Revenue per day")
+        .height(260);
+
+    // A row per order: `series_by` draws a line per region, adding up
+    // each region's orders per month. West sold nothing in February or
+    // May, and its line passes over those months. Series take colours in
+    // the order they first appear, so sorting by region keeps each
+    // region's colour whatever the product.
+    let by_month = selected.map(|orders| orders.sort_by("region", false));
+    dapp.line_chart(by_month, "month", &["revenue"])
+        .series_by("region")
+        .title("Revenue per month, by region")
         .height(260);
 
     let [left, right] = dapp.columns();
