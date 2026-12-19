@@ -185,6 +185,60 @@ dapp.table(&orders);
 - Only the first 1,000 rows are drawn, with a note saying so; change that with
   `.max_rows(n)`.
 - Cell text is always shown as text, never as HTML, so any data is safe to show.
+- **Click a column's header to sort by it.** Numbers go largest first and text
+  from A to Z; a second click turns the order around, and a third brings back
+  the data's own order. Missing values stay last either way. The data itself
+  is untouched.
+
+### Searching, formats, links and clicks
+
+Chain what a table needs:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, crates: DTable) {
+let board = dapp
+    .table(&crates)
+    .sort_by("downloads", true)               // starts sorted, largest first
+    .search()                                 // a search box above the table
+    .format("downloads", Format::Compact)     // 312M
+    .format("share", Format::Percent(1))      // 12.5%
+    .link("crate", |row| {
+        Some(format!("https://crates.io/crates/{}", row.text("crate")?))
+    });
+
+// Click a row, or pick it with the keyboard.
+let picked = Signal::new(String::new());
+board.row_clicked(clone!(picked => move |row| {
+    picked.set(row.text("crate").unwrap_or_default().to_string());
+}));
+# }
+```
+
+- **`.sort_by(column, descending)`** starts the table sorted, with the arrow
+  on that header. Sorting covers every row, so with `.max_rows(n)` the rows
+  shown are the top ones in that order.
+- **`.search()`** keeps the rows that contain every word typed, in any column,
+  ignoring case. It searches the text as shown (`312m` finds `312M`), and the
+  note below the table says how many rows match.
+- **`.format(column, …)`** writes a column's numbers: `Format::Compact`
+  (`312M`), `Format::Decimals(2)` (`1,234.50`), `Format::Percent(1)`
+  (`0.125` as `12.5%`), or your own with
+  `Format::with(|n| format!("€{n:.2}"))`. Sorting and searching still use the
+  numbers.
+- **`.link(column, |row| …)`** makes that column's cells links, to the
+  address the closure returns for each row (`None` for no link). Only
+  `http:`, `https:` and `mailto:` addresses, and addresses on the same site,
+  become links; anything else, such as `javascript:`, stays text. Data can
+  hold anything, so this keeps a table safe to show.
+- **`.row_clicked(|row| …)`** is called with the row clicked, as
+  `Button::pressed` is with a press. **`.selected()`** is the row picked, as a
+  `Signal<Option<usize>>`: its index in the data, which
+  `table.data().get().row(index)` turns back into a row. It goes back to
+  `None` when the data changes, and the app can set it to pick a row. Using
+  either makes the rows clickable: the picked row is marked, and the rows can
+  be reached with Tab and the arrow keys and picked with `Enter`. A click on a
+  link in a cell follows the link.
 
 ### A table that follows the inputs
 
@@ -211,4 +265,4 @@ dapp.text(live!("{} orders", shown.map(|t| t.n_rows())));
 This is the heart of most data apps. [A complete app](complete-app.md) builds a
 whole one this way.
 
-![A table filtered from the sidebar](images/data.png)
+![A table filtered from the sidebar, sorted by units with a click on the header, and the order picked in the table shown in the sidebar](images/data.png)

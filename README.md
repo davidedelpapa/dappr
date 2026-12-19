@@ -124,6 +124,11 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
   other delimiters, files without headers, strict row lengths. Numbers and
   booleans are recognised; empty fields are missing values.
 - **Columns:** `sum`, `mean`, `min`, `max`, `unique`.
+- **The table on the page:** click a header to sort by its column.
+  `.search()` adds a search box, `.format("downloads", Format::Compact)`
+  writes a column's numbers (`312M`), `.link(column, |row| …)` makes its
+  cells links, and `.row_clicked(|row| …)` or `.selected()` follows the row
+  clicked.
 - **At runtime:** `fetch_table(url)` downloads a table, and
   `dapp.file_upload("Your data").table()` reads a file the user picks (it
   stays in the browser). Both give a `Signal<Loadable<DTable>>`:

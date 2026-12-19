@@ -123,7 +123,9 @@ fn test_clear_releases_everything_in_a_container() {
     let before = bound_count();
 
     let container = dapp.container();
-    container.table(&data);
+    // With a search box and rows to pick, which add listeners of their own.
+    let searchable = container.table(&data).search();
+    let _ = searchable.selected();
     container.line_chart(&data, "name", &["age"]);
     container.histogram(&data, "age");
     #[cfg(feature = "markdown")]

@@ -162,6 +162,13 @@ impl<T: Clone + 'static> Signal<T> {
         self.set(value);
     }
 
+    /// Lends the current value to `read`, without copying it: for large
+    /// values read often, such as a table redrawn on every keystroke.
+    /// `read` must not `set` or `update` this Signal.
+    pub(crate) fn with<R>(&self, read: impl FnOnce(&T) -> R) -> R {
+        read(&self.inner.value.borrow())
+    }
+
     /// Get the current value of the Signal
     pub fn get(&self) -> T {
         self.inner.value.borrow().clone()

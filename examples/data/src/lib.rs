@@ -8,6 +8,9 @@
 //! 3. compute the table to show from the inputs (`computed!`),
 //! 4. show it (`dapp.table`) along with a few numbers derived from it.
 //!
+//! Click a column's header to sort the table by it, and click an order to
+//! see it in the sidebar.
+//!
 //! The data is made up, and compiled into the app with `include_str!`.
 use dappr::prelude::*;
 
@@ -58,23 +61,17 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
         .value();
     let hide_returned = sidebar.checkbox("Hide returned orders", false).value();
 
-    sidebar.subheader("Order");
-    let sort_by = sidebar.select("Sort by", &orders.headers()).value();
-    let descending = sidebar.switch("Largest first", false).value();
-
     // ---- The table to show, recomputed when any input changes -------
-    let shown = computed!(region, search, min_units, hide_returned, sort_by, descending => {
+    let shown = computed!(region, search, min_units, hide_returned => {
         let search = search.trim().to_lowercase();
-        orders
-            .filter(|row| {
-                (region == ALL_REGIONS || row.text("region") == Some(region.as_str()))
-                    && row
-                        .text("product")
-                        .is_some_and(|product| product.to_lowercase().contains(&search))
-                    && row.number("units") >= Some(min_units)
-                    && !(hide_returned && row.bool("returned") == Some(true))
-            })
-            .sort_by(&sort_by, descending)
+        orders.filter(|row| {
+            (region == ALL_REGIONS || row.text("region") == Some(region.as_str()))
+                && row
+                    .text("product")
+                    .is_some_and(|product| product.to_lowercase().contains(&search))
+                && row.number("units") >= Some(min_units)
+                && !(hide_returned && row.bool("returned") == Some(true))
+        })
     });
 
     // ---- Headline figures derived from the table being shown ---------
@@ -89,6 +86,48 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
         shown.map(|table| format_compact(table.column("revenue").map_or(0.0, DColumn::sum))),
     );
 
-    dapp.table(&shown);
+    // Click a header to sort by its column. Money is written with two
+    // decimals; sorting still uses the numbers.
+    let table = dapp
+        .table(&shown)
+        .format("unit_price", Format::Decimals(2))
+        .format("revenue", Format::Decimals(2));
+
+    // The order clicked (or picked with the keyboard), in the sidebar.
+    // `selected` is its row in `shown`, and goes back to `None` when the
+    // filters change.
+    let picked = table.selected();
+    sidebar.subheader("Order");
+    sidebar.text(computed!(picked, shown => {
+        match picked.and_then(|index| shown.row(index)) {
+            Some(order) => describe(&order),
+            None => "Click an order to see it here.".to_string(),
+        }
+    }));
     Ok(())
+}
+
+/// One order in a sentence: "Order 1002, 2026-03-19: 8 × Espresso machine
+/// at 249.00, North."
+fn describe(order: &Row) -> String {
+    let price = order
+        .number("unit_price")
+        .map(|n| Format::Decimals(2).apply(n));
+    let returned = if order.bool("returned") == Some(true) {
+        " Returned."
+    } else {
+        ""
+    };
+    format!(
+        "Order {}, {}: {} \u{d7} {} at {}, {}.{returned}",
+        order
+            .get("order_id")
+            .map(Cell::to_string)
+            .unwrap_or_default(),
+        order.text("date").unwrap_or_default(),
+        order.get("units").map(Cell::to_string).unwrap_or_default(),
+        order.text("product").unwrap_or_default(),
+        price.unwrap_or_default(),
+        order.text("region").unwrap_or_default(),
+    )
 }
