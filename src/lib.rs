@@ -113,6 +113,7 @@ pub mod prelude {
     #[cfg(feature = "markdown")]
     pub use crate::components::markdown::Markdown;
     pub use crate::components::metric::Metric;
+    pub use crate::components::nav::Nav;
     pub use crate::components::notice::Notice;
     pub use crate::components::status::LoadStatus;
     pub use crate::components::table::Table;

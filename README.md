@@ -342,7 +342,9 @@ dapp.expander("Details").text("Hidden until opened.");
 ```
 
 Available: `container`, `section`, `columns`, `columns_weighted`, `columns_n`,
-`card`, `card_titled`, `expander`, `expander_open`, `sidebar`. See the [`layout` example](https://github.com/davidedelpapa/dappr/tree/main/examples/layout).
+`card`, `card_titled`, `expander`, `expander_open`, `sidebar`. The nav bar
+across the top is there in every app: `dapp.nav().title("Orders")` gives it a
+title. See the [`layout` example](https://github.com/davidedelpapa/dappr/tree/main/examples/layout).
 
 Any component, a container included, can be shown or hidden by a condition
 with `visible`, and fields and buttons can be disabled by one with
@@ -366,8 +368,8 @@ Apps are styled out of the box. [Pico CSS](https://picocss.com) comes with
 Dappr and is added to the page when the app starts, so your `index.html` needs
 no stylesheet link and your crate needs no `build.rs`.
 
-The page follows the viewer's light or dark setting.
-`dapp.theme_switch("Dark mode")` lets them pick (and remembers it),
+The page follows the viewer's light or dark setting. Every app has a nav bar
+at the top whose button lets them pick (and remembers it);
 `dapp.set_theme(Theme::Dark)` picks for them, and `dapp.dark_mode()` is a
 `Signal<bool>` for drawings in colours of your own.
 

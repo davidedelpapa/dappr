@@ -75,7 +75,8 @@ impl Dapp {
     /// The Dapp renders into the element with `id="dapp"`, creating a
     /// `<main id="dapp" class="container">` in the body if the page has none.
     /// It also adds Dappr's baseline stylesheet (Pico CSS, shipped inside the
-    /// crate) to the page, so `index.html` needs no stylesheet link.
+    /// crate) to the page, so `index.html` needs no stylesheet link, and the
+    /// [nav bar](Dapp::nav) above the app.
     pub fn new() -> Self {
         inject_base_style(&[crate::PICO_STYLE::CSS, crate::DAPPR_STYLE::CSS].concat());
         let root = match document().get_element_by_id("dapp") {
@@ -90,6 +91,7 @@ impl Dapp {
                 root
             }
         };
+        crate::components::nav::Nav::for_page(&root);
         Self { root }
     }
 

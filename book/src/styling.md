@@ -36,12 +36,15 @@ cancel.add_class("outline");
 
 The page follows the viewer's system setting, light or dark, and everything
 Dappr draws changes with it: text, inputs, tables, notices and its own
-charts. Three methods take it from there:
+charts. The viewer can turn it with the button in the
+[nav bar](layout.md#the-nav-bar), which every app has; their choice is kept
+in the browser for their next visit. Three methods take it from there:
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-// A switch for the viewer, kept in the browser for their next visit
+// A labelled switch for the viewer, anywhere on the page, kept like the
+// nav bar's button (the two always agree)
 dapp.sidebar().theme_switch("Dark mode");
 
 // Or the app decides: Theme::Light, Theme::Dark, or Theme::System (the default)
@@ -55,15 +58,19 @@ dapp.text(dark.map(|dark| if *dark { "Dark" } else { "Light" }));
 
 - **`theme_switch(label)`** starts from the theme the page shows, and
   follows the system setting until the viewer uses it. Its value, a
-  `Field<bool>`, is `true` while the page is dark.
+  `Field<bool>`, is `true` while the page is dark. Most apps need only the
+  nav bar's button; the switch is for one with its bar hidden, or a
+  settings panel.
 - **`set_theme`** takes a `Theme`, or a Signal of one to follow. `Theme`
   reads as "System", "Light" and "Dark", so it can be the options of a
   `select` or a `radio`:
   `dapp.set_theme(dapp.radio("Theme", &[Theme::System, Theme::Light, Theme::Dark]).value())`.
   The theme is the whole page's, whichever container you call it on, and
-  the latest call, or the viewer's switch, wins.
+  the latest call, or the viewer's button or switch, wins. An app that sets
+  one theme for good can hide the button:
+  `dapp.nav().theme_button().visible(false)`.
 - **`dark_mode()`** is a `Signal<bool>` that changes with the system
-  setting, `set_theme` and the switch. Dappr's own components don't need
+  setting, `set_theme`, the button and the switch. Dappr's own components don't need
   it; it is for drawings from other crates, which use colours of their own
   (see [Bring your own drawing](drawing.md#light-and-dark)).
 

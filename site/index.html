@@ -14,7 +14,7 @@
 <script>
   // Before the page draws: which of the two marks this visit gets, and a
   // theme chosen earlier, which wins over the system's. "dappr-theme" is the
-  // key Dappr's theme_switch uses, so the choice carries over to the apps.
+  // key Dappr's nav bar uses, so the choice carries over to the apps.
   document.documentElement.dataset.mark = Math.random() < 0.5 ? "tie" : "gentleman";
   try {
     const theme = localStorage.getItem("dappr-theme");
@@ -58,7 +58,7 @@
       <pre><code><!-- demo-source --></code></pre>
     </figure>
     <div class="app">
-      <iframe src="/demo/" title="The app, running" loading="lazy"></iframe>
+      <iframe src="/demo/?embed=true" title="The app, running" loading="lazy"></iframe>
     </div>
     <p class="caption">That is the whole app, and it is running here. Move a slider and
       the chart follows.</p>

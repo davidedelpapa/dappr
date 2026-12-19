@@ -21,6 +21,7 @@
 //! }
 //! ```
 use crate::app::Dapp;
+use crate::components::nav::Nav;
 use crate::framework::dom::{create_element, document};
 use crate::framework::traits::Component;
 use std::ops::Deref;
@@ -248,6 +249,28 @@ impl Dapp {
         let details = self.expander(label);
         details.set_attribute("open", "");
         details
+    }
+
+    /// The nav bar: a slim bar across the top of the page, which stays in
+    /// view while the page scrolls. Every app has one, with a button on the
+    /// right that turns the page light or dark (see
+    /// [`set_theme`](Dapp::set_theme)). The left is empty until you give it
+    /// a [`title`](Nav::title).
+    ///
+    /// It is the page's bar, whichever container this is called on.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// dapp.nav().title("Orders explorer");
+    /// ```
+    ///
+    /// To show the app without it, call `dapp.nav().visible(false)`, or open
+    /// the app with `?embed=true` in its address, as a page that frames the
+    /// app would.
+    pub fn nav(&self) -> Nav {
+        let app_root = crate::app::DAPP_INSTANCE.with(|dapp| dapp.borrow().root.clone());
+        Nav::for_page(&app_root)
     }
 
     /// The app's sidebar: a panel on the left of the page, the usual home for

@@ -91,7 +91,7 @@ Line, area, bar, scatter and histogram charts, with read-outs and time axes.<br>
 <code>just example-charts</code>
 </td>
 <td width="50%" valign="top">
-<a href="chart_crates/"><picture><source media="(prefers-color-scheme: dark)" srcset="chart_crates/screenshot-dark.png"><img alt="Charts from other crates: a Dark mode switch, then a poloto bell curve on the left and a plotters curve on a canvas on the right, each under its own slider" src="chart_crates/screenshot-light.png" width="400"></picture></a>
+<a href="chart_crates/"><picture><source media="(prefers-color-scheme: dark)" srcset="chart_crates/screenshot-dark.png"><img alt="Charts from other crates: a poloto bell curve on the left and a plotters curve on a canvas on the right, each under its own slider" src="chart_crates/screenshot-light.png" width="400"></picture></a>
 
 <b><a href="chart_crates/">Charts from other crates</a></b><br>
 Bring poloto or plotters when you need a chart of your own, in light or dark.<br>
@@ -181,7 +181,7 @@ Pins on a map from the mouse and the keyboard, read from each event.<br>
 | arrange the page in columns, cards and a sidebar | [Layout](layout/) |
 | write a report with equations | [Markdown and LaTeX](prose/) |
 | use a plotting crate I already know | [Charts from other crates](chart_crates/) |
-| offer a dark mode switch, or draw in colours that suit light and dark (`theme_switch`, `dark_mode`) | [Charts from other crates](chart_crates/) |
+| draw in colours that suit light and dark (`dark_mode`) | [Charts from other crates](chart_crates/) |
 | add and remove things while the app runs | [Component lifecycle](lifecycle/) |
 | react to clicks, keys and where the pointer is (`add_event_listener`, `Event`) | [Events: pins on a map](events/) |
 
