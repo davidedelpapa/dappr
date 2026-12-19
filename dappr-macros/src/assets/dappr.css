@@ -176,6 +176,56 @@
   }
 }
 
+/* ---- Tabs -----------------------------------------------------------------
+   Dapp::tabs: a row of labels on a hairline, the tab shown in the primary
+   colour and underlined. Many tabs scroll sideways rather than wrap. The
+   hairline is an inset shadow, not a border, so the underline can cover it
+   inside the scrolling row. */
+.dappr-tabs {
+  margin-bottom: var(--pico-spacing);
+}
+.dappr-tablist {
+  display: flex;
+  margin-bottom: var(--pico-spacing);
+  overflow-x: auto;
+  box-shadow: inset 0 calc(var(--pico-border-width) * -1) 0 var(--pico-muted-border-color);
+  scrollbar-width: thin;
+}
+/* Pico's button look, undone for these buttons in every state. */
+.dappr-tab,
+.dappr-tab:is(:hover, :active, :focus) {
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  border-bottom: 0.1875rem solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pico-muted-color);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dappr-tab:hover {
+  border-bottom-color: var(--pico-muted-border-color);
+  color: var(--pico-color);
+}
+.dappr-tab[aria-selected="true"] {
+  border-bottom-color: var(--pico-primary);
+  color: var(--pico-primary);
+}
+.dappr-tab:focus-visible {
+  outline: 2px solid var(--pico-primary);
+  outline-offset: -2px;
+}
+.dappr-tabpanel:focus-visible {
+  outline: 2px solid var(--pico-primary);
+  outline-offset: 4px;
+  border-radius: var(--pico-border-radius);
+}
+
 /* Dapp::subtitle: a muted line right under the title. Dapp::caption:
    small muted text, under a chart or a table. */
 .dappr-subtitle {
@@ -423,7 +473,8 @@
 #dapp > button,
 article > button,
 details > button,
-section > button {
+section > button,
+.dappr-tabpanel > div > button {
   margin-bottom: var(--pico-spacing);
 }
 

@@ -4,7 +4,7 @@ Layout methods return a **`Container`**: a region of the page that has every
 method the page has. You fill a container exactly like the page, and
 containers nest.
 
-![Sidebar, columns, cards and an expander](images/layout.png)
+![The layout example: a sidebar, two cards, two tabs with Notes picked, columns nested in columns, and an expander](images/layout.png)
 
 ## Columns
 
@@ -91,6 +91,60 @@ let details = dapp.expander_open("Details");   // starts open
 details.text("Visible from the start.");
 # }
 ```
+
+## Tabs
+
+A row of labels, and under it one panel per label, of which one is shown at a
+time. Like `columns`, the number of tabs is the number of names you bind, and
+each tab is a container:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, sales: Signal<DTable>) {
+let [chart, data] = dapp.tabs(["Chart", "Data"]);
+chart.line_chart(&sales, "month", &["revenue"]);
+data.table(&sales);
+# }
+```
+
+- **The first tab is shown to begin with.** Clicking a label shows its panel.
+  On the keyboard, the left and right arrows move between the labels, and
+  Home and End go to the first and the last.
+- **A chart in a tab** takes the width of its panel when its tab is shown.
+- **From code:** `select()` shows a tab, and `shown()` is a `Signal<bool>`
+  that is `true` while it is shown, to follow it or to start costly work only
+  once the tab is opened.
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let [overview, versions] = dapp.tabs(["Overview", "Versions"]);
+overview.text("Shown first.");
+versions.select(); // open on the second tab instead
+dapp.caption(versions.shown().map(|on| {
+    if *on { "Newest first." } else { "" }.to_string()
+}));
+# }
+```
+
+`tabs_in_address(name, labels)` also keeps the tab shown in the page's
+address, like [`in_address`](inputs.md#in-the-address-links-that-open-the-app-as-it-was)
+does for inputs. A link with `?tab=versions` opens the app on that tab:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let [overview, notes] = dapp.tabs_in_address("tab", ["Overview", "Release notes"]);
+# let _ = (overview, notes);
+# }
+```
+
+- **In the address, a tab is its label** in lower case, with a dash for each
+  run of spaces and punctuation: "Release notes" is `release-notes`. The
+  first tab is no parameter at all, and a value that names no tab is dropped.
+- **Each tab the viewer picks is a step in the browser's history,** so Back
+  returns to the tab before. A `select()` from code changes the address in
+  place, without a step.
 
 ## The sidebar
 

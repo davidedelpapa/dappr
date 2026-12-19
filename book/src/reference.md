@@ -56,7 +56,9 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 
 `container()`, `section()`, `columns::<N>()`, `columns_weighted([..])`,
 `columns_n(n)` (a `Vec`), `card()`, `card_titled(title)`, `expander(label)`,
-`expander_open(label)`, `sidebar()`. The bar at the top: `nav()` (a `Nav`),
+`expander_open(label)`, `sidebar()`. Tabs: `tabs([labels])` and
+`tabs_in_address(name, [labels])`, one `Tab` per label: a container, with
+`select()` and `shown()` (a `Signal<bool>`). The bar at the top: `nav()` (a `Nav`),
 with `title(..)`, `link(label, href)`, `dropdown(label)` (a `NavDropdown`,
 with `link`) and `theme_button()`. On a container: `with(|c| ..)`,
 `clear()`, `unmount()`. On any component, containers included:

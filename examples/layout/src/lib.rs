@@ -18,13 +18,14 @@ fn app(dapp: &Dapp) {
     let city = sidebar.text_input("Your city");
 
     title!("Layout example");
-    subtitle!("Sidebar, columns, cards and expanders");
+    subtitle!("Sidebar, columns, cards, tabs and expanders");
 
     // The nav bar's menu: links, and a dropdown of more. A link to `#id`
     // jumps to the part of the page with that id; on a phone the menu folds
     // behind a ☰ button.
     dapp.nav()
         .link("Cards", "#cards")
+        .link("Tabs", "#tabs")
         .link("Columns", "#columns");
     dapp.nav()
         .dropdown("More")
@@ -43,6 +44,13 @@ fn app(dapp: &Dapp) {
     right.card_titled("Location").with(|_| {
         text!("You are in {}.", city.value());
     });
+
+    // Tabs: one panel shown at a time, each one a Container. Kept in the
+    // address, so a link ending in ?tab=notes opens the page on that tab.
+    dapp.subheader("Tabs").id("tabs");
+    let [about, notes] = dapp.tabs_in_address("tab", ["About", "Notes"]);
+    about.text("Only the tab picked is shown. Try the arrow keys, too.");
+    notes.text(live!("Notes for {} in {}.", name.value(), city.value()));
 
     // Weighted columns: the first is three times as wide as the second.
     let [wide, narrow] = dapp.columns_weighted([3, 1]);

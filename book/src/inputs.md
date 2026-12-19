@@ -286,6 +286,9 @@ It works for any field whose value reads back from its text: text, numbers,
 switches, and selects and radios of numbers, strings or your own type (with
 `FromStr`).
 
+Tabs can keep the tab shown in the address too, with
+[`tabs_in_address`](layout.md#tabs).
+
 For the parameter itself, `dapp.query_param(name)` gives a `Signal<String>`
 that goes both ways: `""` while the address has none, and setting it to `""`
 takes it out.

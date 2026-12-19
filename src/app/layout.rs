@@ -99,7 +99,7 @@ impl Dapp {
     }
 
     /// Appends a new element with the given tag and returns it as a Container.
-    fn child_container(&self, tag: &str) -> Container {
+    pub(crate) fn child_container(&self, tag: &str) -> Container {
         let el = create_element(tag);
         self.append(&el);
         Container::new(el)

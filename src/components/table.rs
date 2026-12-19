@@ -456,6 +456,10 @@ impl Table {
                 let Some(key) = event.dyn_ref::<KeyboardEvent>() else {
                     return;
                 };
+                // Alt+Home is the browser's home page: leave such keys alone.
+                if key.alt_key() || key.ctrl_key() || key.meta_key() {
+                    return;
+                }
                 let Some(row) = event
                     .target()
                     .and_then(|t| t.dyn_into::<HtmlElement>().ok())

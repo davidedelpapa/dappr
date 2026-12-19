@@ -738,3 +738,26 @@ fn test_canvas_draws_and_redraws() {
     width.set(10.0);
     assert_eq!(pixel(&first, 30.0), vec![0, 0, 0, 0]);
 }
+
+/// A chart in a tab that is not shown has no width to draw at: it fits its
+/// panel once its tab is shown.
+#[wasm_bindgen_test]
+async fn test_a_chart_in_a_hidden_tab_fits_once_shown() {
+    let dapp = Dapp::new();
+    let [_table, chart_tab] = dapp.tabs(["Table", "Chart"]);
+    let chart = chart_tab.line_chart(sales(), "month", &["north", "south"]);
+    let el = chart.get_element();
+    sleep(60).await;
+    assert_eq!(el.client_width(), 0);
+
+    chart_tab.select();
+    sleep(60).await;
+    let drawn: f64 = one(el, "svg")
+        .get_attribute("width")
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert_eq!(drawn, f64::from(el.client_width()));
+    assert!(drawn > 100.0);
+    assert_eq!(count(el, "svg .dappr-chart-line"), 2);
+}

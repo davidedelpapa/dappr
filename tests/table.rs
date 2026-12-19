@@ -453,6 +453,15 @@ fn test_rows_can_be_clicked_and_picked_from_the_keyboard() {
     press(&row(4), " ");
     assert_eq!(picked.get(), Some(1));
     assert_eq!(row(4).tab_index(), 0);
+    // Alt+Home is the browser's home page, not a table key.
+    let init = KeyboardEventInit::new();
+    init.set_key("Home");
+    init.set_alt_key(true);
+    init.set_bubbles(true);
+    let alt_home = KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    row(4).dispatch_event(&alt_home).unwrap();
+    let active = dappr::framework::dom::document().active_element().unwrap();
+    assert_eq!(&active, row(4).as_ref() as &Element);
 
     // The app can pick a row too.
     picked.set(Some(3));

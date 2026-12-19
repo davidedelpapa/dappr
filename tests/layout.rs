@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 use dappr::prelude::*;
+use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 use web_sys::{window, Document, Element};
 
@@ -223,4 +224,185 @@ fn test_container_unmount_removes_its_content() {
     card.text("gone soon");
     card.unmount();
     assert!(document().get_element_by_id("doomed").is_none());
+}
+
+// ---- Tabs -----------------------------------------------------------------
+
+fn tab_buttons(root: &Element) -> Vec<web_sys::HtmlElement> {
+    let list = root.query_selector_all("[role=tab]").unwrap();
+    (0..list.length())
+        .map(|i| list.item(i).unwrap().dyn_into().unwrap())
+        .collect()
+}
+
+fn attr(el: &Element, name: &str) -> String {
+    el.get_attribute(name).unwrap_or_default()
+}
+
+fn press(target: &web_sys::HtmlElement, key: &str, alt: bool) {
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key(key);
+    init.set_alt_key(alt);
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let event =
+        web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    target.dispatch_event(&event).unwrap();
+}
+
+/// The panel around a tab's content, which the tabs show and hide.
+fn panel(tab: &Tab) -> Element {
+    tab.get_element().parent_element().unwrap()
+}
+
+/// The element holding a set of tabs, from one of them.
+fn tabs_root(tab: &Tab) -> Element {
+    panel(tab).parent_element().unwrap()
+}
+
+/// Which panels are shown, as true/false per tab.
+fn shown_panels(tabs: &[Tab]) -> Vec<bool> {
+    tabs.iter()
+        .map(|tab| !panel(tab).has_attribute("hidden"))
+        .collect()
+}
+
+#[wasm_bindgen_test]
+fn test_tabs_show_one_panel_at_a_time() {
+    let dapp = Dapp::new();
+    let tabs = dapp.tabs(["Overview", "Versions", "Owners"]);
+    tabs[0].text("first");
+    tabs[1].text("second");
+    let root = tabs_root(&tabs[0]);
+    assert!(root.class_list().contains("dappr-tabs"));
+
+    // A tab list of buttons, each tied to its panel both ways.
+    let list = root.first_element_child().unwrap();
+    assert_eq!(attr(&list, "role"), "tablist");
+    let buttons = tab_buttons(&root);
+    let labels: Vec<String> = buttons.iter().map(|b| b.text_content().unwrap()).collect();
+    assert_eq!(labels, ["Overview", "Versions", "Owners"]);
+    for (button, tab) in buttons.iter().zip(&tabs) {
+        let panel = panel(tab);
+        assert_eq!(attr(button, "type"), "button");
+        assert_eq!(attr(button, "aria-controls"), panel.id());
+        assert_eq!(attr(&panel, "role"), "tabpanel");
+        assert_eq!(attr(&panel, "aria-labelledby"), button.id());
+    }
+    assert_eq!(tabs[1].get_element().inner_html(), "<p>second</p>");
+    // The app's own id goes on the content, and leaves the tie alone.
+    tabs[1].id("versions");
+    assert_eq!(attr(&buttons[1], "aria-controls"), panel(&tabs[1]).id());
+    assert_ne!(panel(&tabs[1]).id(), "versions");
+
+    // The first is shown, and only it can be reached with Tab.
+    assert_eq!(shown_panels(&tabs), [true, false, false]);
+    assert_eq!(attr(&buttons[0], "aria-selected"), "true");
+    assert_eq!(attr(&buttons[1], "aria-selected"), "false");
+    assert_eq!(
+        buttons.iter().map(|b| b.tab_index()).collect::<Vec<_>>(),
+        [0, -1, -1]
+    );
+
+    // A click shows another; `shown` follows; `select` works from code.
+    let on_versions = tabs[1].shown();
+    assert!(!on_versions.get());
+    buttons[1].click();
+    assert_eq!(shown_panels(&tabs), [false, true, false]);
+    assert_eq!(attr(&buttons[1], "aria-selected"), "true");
+    assert_eq!(buttons[1].tab_index(), 0);
+    assert!(on_versions.get());
+    tabs[2].select();
+    assert_eq!(shown_panels(&tabs), [false, false, true]);
+    assert!(!on_versions.get());
+    assert!(tabs[2].shown().get());
+}
+
+#[wasm_bindgen_test]
+fn test_tabs_move_with_the_arrow_keys() {
+    let dapp = Dapp::new();
+    let tabs = dapp.tabs(["A", "B", "C"]);
+    let root = tabs_root(&tabs[0]);
+    let buttons = tab_buttons(&root);
+    let focused = || {
+        let active = document().active_element().unwrap();
+        buttons.iter().position(|b| **b == active)
+    };
+
+    buttons[0].focus().unwrap();
+    press(&buttons[0], "ArrowRight", false);
+    assert_eq!(shown_panels(&tabs), [false, true, false]);
+    assert_eq!(focused(), Some(1));
+    press(&buttons[1], "End", false);
+    assert_eq!(focused(), Some(2));
+    // Around the ends.
+    press(&buttons[2], "ArrowRight", false);
+    assert_eq!(shown_panels(&tabs), [true, false, false]);
+    press(&buttons[0], "ArrowLeft", false);
+    assert_eq!(focused(), Some(2));
+    press(&buttons[2], "Home", false);
+    assert_eq!(shown_panels(&tabs), [true, false, false]);
+    assert_eq!(focused(), Some(0));
+    // Alt+Left is the browser's Back, not a tab key.
+    press(&buttons[0], "ArrowLeft", true);
+    assert_eq!(shown_panels(&tabs), [true, false, false]);
+}
+
+#[wasm_bindgen_test]
+fn test_tabs_are_containers_and_nest() {
+    let dapp = Dapp::new();
+    let [outer, _other] = dapp.tabs(["Outer", "Other"]);
+    let [left, right] = outer.columns();
+    let [inner_a, inner_b] = right.tabs(["Inner A", "Inner B"]);
+    left.text("left");
+    inner_b.text("deep");
+    inner_b.select();
+    assert_eq!(inner_b.get_element().inner_html(), "<p>deep</p>");
+    assert_eq!(shown_panels(&[inner_a.clone(), inner_b]), [false, true]);
+    // Picking an inner tab leaves the outer ones as they were.
+    assert!(!panel(&outer).has_attribute("hidden"));
+    // Every set of tabs has ids of its own.
+    assert_ne!(panel(&outer).id(), panel(&inner_a).id());
+}
+
+#[wasm_bindgen_test]
+fn test_tabs_with_no_labels_add_nothing() {
+    let dapp = Dapp::new();
+    let container = dapp.container();
+    let none: [Tab; 0] = container.tabs([]);
+    assert!(none.is_empty());
+    assert_eq!(container.get_element().child_element_count(), 0);
+}
+
+#[wasm_bindgen_test]
+fn test_tabs_are_underlined_not_buttons() {
+    let dapp = Dapp::new();
+    let tabs = dapp.tabs(["Shown", "Hidden"]);
+    let root = tabs_root(&tabs[0]);
+    let buttons = tab_buttons(&root);
+    let primary = {
+        // The theme's primary colour, as the browser resolves it.
+        let probe = document().create_element("span").unwrap();
+        probe
+            .set_attribute("style", "color: var(--pico-primary)")
+            .unwrap();
+        root.append_child(&probe).unwrap();
+        let colour = computed(&probe, "color");
+        probe.remove();
+        colour
+    };
+    // Not Pico's filled buttons: no background, no rounded border.
+    assert_eq!(
+        computed(&buttons[1], "background-color"),
+        "rgba(0, 0, 0, 0)"
+    );
+    assert_eq!(computed(&buttons[1], "border-top-width"), "0px");
+    assert_eq!(computed(&buttons[1], "margin-bottom"), "0px");
+    // The tab shown: in the primary colour, underlined in it.
+    assert_eq!(computed(&buttons[0], "color"), primary);
+    assert_eq!(computed(&buttons[0], "border-bottom-color"), primary);
+    assert_eq!(computed(&buttons[0], "border-bottom-width"), "3px");
+    assert_ne!(computed(&buttons[1], "color"), primary);
+    // A hidden panel takes no room.
+    assert_eq!(computed(&panel(&tabs[1]), "display"), "none");
 }
