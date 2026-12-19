@@ -21,6 +21,10 @@ pub(crate) struct Prepared<'a> {
     pub absent: Vec<Vec<bool>>,
 }
 
+/// A row of the split table: its x value, and the rows of the data it
+/// gathers.
+type Gathered = (Cell, Vec<usize>);
+
 /// Splits `data` by `spec.series_by`, or passes both through when there is
 /// nothing to split. An `Err` is the message to draw instead of the chart.
 pub(crate) fn prepare<'a>(spec: &'a ChartSpec, data: &'a DTable) -> Result<Prepared<'a>, String> {
@@ -72,12 +76,12 @@ pub(crate) fn prepare<'a>(spec: &'a ChartSpec, data: &'a DTable) -> Result<Prepa
 
     // The rows of the split table, each with the rows of `data` it gathers.
     let rows = (0..data.n_rows()).filter(|&i| row_series[i].is_some());
-    let gathered: Vec<(Cell, Vec<usize>)> = if spec.kind == ChartKind::Scatter {
+    let gathered: Vec<Gathered> = if spec.kind == ChartKind::Scatter {
         // Every row is a dot of its own.
         rows.map(|i| (x_cells[i].clone(), vec![i])).collect()
     } else {
         // One row per x value, in the order they first appear...
-        let mut gathered: Vec<(Cell, Vec<usize>)> = Vec::new();
+        let mut gathered: Vec<Gathered> = Vec::new();
         let mut row_of: HashMap<String, usize> = HashMap::new();
         for i in rows {
             let key = format!("{:?}", x_cells[i]);
@@ -140,10 +144,7 @@ pub(crate) fn prepare<'a>(spec: &'a ChartSpec, data: &'a DTable) -> Result<Prepa
 /// The rows in order along x, when x is numbers or dates: a line joins its
 /// points in row order. Rows without an x go last. Other x values are
 /// categories, and keep the order they first appear in.
-fn in_order_along_x(
-    spec: &ChartSpec,
-    gathered: Vec<(Cell, Vec<usize>)>,
-) -> Vec<(Cell, Vec<usize>)> {
+fn in_order_along_x(spec: &ChartSpec, gathered: Vec<Gathered>) -> Vec<Gathered> {
     let read_date = |text: &str| match &spec.date_format {
         Some(format) => parse_date_with(text, format),
         None => parse_date(text),
@@ -163,8 +164,7 @@ fn in_order_along_x(
     let Some(positions) = positions else {
         return gathered;
     };
-    let mut rows: Vec<(Option<f64>, (Cell, Vec<usize>))> =
-        positions.into_iter().zip(gathered).collect();
+    let mut rows: Vec<(Option<f64>, Gathered)> = positions.into_iter().zip(gathered).collect();
     // A stable sort: rows at the same x keep their order.
     rows.sort_by(|(a, _), (b, _)| match (a, b) {
         (Some(a), Some(b)) => a.partial_cmp(b).unwrap_or(Ordering::Equal),
