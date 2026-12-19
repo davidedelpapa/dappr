@@ -155,5 +155,5 @@ Then draw for the theme:
   labels in a light colour.
 
 The [`chart_crates` example](https://github.com/davidedelpapa/dappr/tree/main/examples/chart_crates)
-does both, with a `theme_switch` for the viewer. More on the theme in
-[Styling](styling.md#light-and-dark).
+does both, and turns with the nav bar's light/dark button. More on the
+theme in [Styling](styling.md#light-and-dark).

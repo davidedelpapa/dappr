@@ -293,8 +293,8 @@ fn dark_signal() -> Signal<bool> {
     dark
 }
 
-/// The viewer's earlier choice from a [`theme_switch`](Dapp::theme_switch),
-/// if the browser kept one.
+/// The viewer's earlier choice, from the nav bar's button or a
+/// [`theme_switch`](Dapp::theme_switch), if the browser kept one.
 fn saved_choice() -> Option<Theme> {
     let storage = web_sys::window()?.local_storage().ok()??;
     match storage.get_item(STORAGE_KEY).ok()??.as_str() {
