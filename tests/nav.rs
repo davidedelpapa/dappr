@@ -176,3 +176,117 @@ fn test_sidebar_starts_below_the_nav_bar() {
     let side = sidebar.get_element().get_bounding_client_rect();
     assert_eq!(side.top(), bar.bottom());
 }
+
+fn menu() -> HtmlElement {
+    document()
+        .get_element_by_id("dappr-nav-menu")
+        .unwrap()
+        .dyn_into()
+        .unwrap()
+}
+
+fn toggle() -> HtmlElement {
+    document()
+        .query_selector("#dappr-nav .dappr-nav-toggle")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap()
+}
+
+#[wasm_bindgen_test]
+fn test_menu_links_and_dropdowns_go_in_order() {
+    let dapp = Dapp::new();
+    assert_eq!(menu().child_element_count(), 0);
+    dapp.nav().link("Docs", "https://docs.rs/dappr");
+    let data = dapp
+        .nav()
+        .dropdown("Data")
+        .link("Orders", "orders.csv")
+        .link("Products", "products.json");
+    dapp.nav().link("Source", "#source");
+
+    let links: Vec<(String, String)> = {
+        let found = menu().query_selector_all("a").unwrap();
+        (0..found.length())
+            .map(|i| {
+                let a: web_sys::Element = found.item(i).unwrap().dyn_into().unwrap();
+                (a.text_content().unwrap(), a.get_attribute("href").unwrap())
+            })
+            .collect()
+    };
+    assert_eq!(
+        links,
+        [
+            ("Docs", "https://docs.rs/dappr"),
+            ("Orders", "orders.csv"),
+            ("Products", "products.json"),
+            ("Source", "#source"),
+        ]
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+    );
+    let details = data.get_element();
+    assert_eq!(details.tag_name(), "DETAILS");
+    assert!(details.class_list().contains("dropdown"));
+    assert_eq!(
+        details
+            .query_selector("summary")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .unwrap(),
+        "Data"
+    );
+    menu().set_inner_html("");
+}
+
+#[wasm_bindgen_test]
+fn test_menu_button_opens_and_closes_the_folded_menu() {
+    let dapp = Dapp::new();
+    dapp.nav().link("Docs", "#docs");
+    let bar = dapp.nav().get_element().clone();
+    assert_eq!(
+        toggle().get_attribute("aria-controls").unwrap(),
+        "dappr-nav-menu"
+    );
+    assert_eq!(toggle().get_attribute("aria-expanded").unwrap(), "false");
+
+    toggle().click();
+    assert!(bar.class_list().contains("dappr-nav-open"));
+    assert_eq!(toggle().get_attribute("aria-expanded").unwrap(), "true");
+    toggle().click();
+    assert!(!bar.class_list().contains("dappr-nav-open"));
+    assert_eq!(toggle().get_attribute("aria-expanded").unwrap(), "false");
+
+    // Escape closes it too.
+    toggle().click();
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("Escape");
+    init.set_bubbles(true);
+    let escape =
+        web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    toggle().dispatch_event(&escape).unwrap();
+    assert!(!bar.class_list().contains("dappr-nav-open"));
+    menu().set_inner_html("");
+}
+
+#[wasm_bindgen_test]
+fn test_picking_a_link_closes_its_dropdown_and_the_menu() {
+    let dapp = Dapp::new();
+    let more = dapp.nav().dropdown("More").link("Top", "#");
+    let bar = dapp.nav().get_element().clone();
+    toggle().click();
+    more.get_element().set_attribute("open", "").unwrap();
+
+    let link: HtmlElement = more
+        .get_element()
+        .query_selector("a")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    link.click();
+    assert!(!more.get_element().has_attribute("open"));
+    assert!(!bar.class_list().contains("dappr-nav-open"));
+    menu().set_inner_html("");
+}

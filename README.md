@@ -344,7 +344,8 @@ dapp.expander("Details").text("Hidden until opened.");
 Available: `container`, `section`, `columns`, `columns_weighted`, `columns_n`,
 `card`, `card_titled`, `expander`, `expander_open`, `sidebar`. The nav bar
 across the top is there in every app: `dapp.nav().title("Orders")` gives it a
-title. See the [`layout` example](https://github.com/davidedelpapa/dappr/tree/main/examples/layout).
+title, and `link(..)` and `dropdown(..)` a menu, which folds behind a ☰ on
+phones. See the [`layout` example](https://github.com/davidedelpapa/dappr/tree/main/examples/layout).
 
 Any component, a container included, can be shown or hidden by a condition
 with `visible`, and fields and buttons can be disabled by one with

@@ -51,7 +51,7 @@ A pizza order: every kind of input, typed, driving a live total.<br>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<a href="layout/"><picture><source media="(prefers-color-scheme: dark)" srcset="layout/screenshot-dark.png"><img alt="Layout example: a sidebar holding &quot;Ada&quot; and &quot;Rome&quot;, two cards greeting Ada in Rome, a wide column with three nested cards, and a narrow one with a click counter" src="layout/screenshot-light.png" width="400"></picture></a>
+<a href="layout/"><picture><source media="(prefers-color-scheme: dark)" srcset="layout/screenshot-dark.png"><img alt="Layout example: a nav bar with the links Cards, Columns and More, a sidebar holding &quot;Ada&quot; and &quot;Rome&quot;, two cards greeting Ada in Rome, a wide column with three nested cards, and a narrow one with a click counter" src="layout/screenshot-light.png" width="400"></picture></a>
 
 <b><a href="layout/">Layout</a></b><br>
 Sidebar, columns, cards and expanders, nested as deep as you like.<br>
@@ -179,6 +179,7 @@ Pins on a map from the mouse and the keyboard, read from each event.<br>
 | use `?` in the app, and show the error on the page if it fails | [Data: an orders explorer](data/) |
 | compute something from several inputs | [Inputs: a pizza order](inputs/) |
 | arrange the page in columns, cards and a sidebar | [Layout](layout/) |
+| add links and dropdowns to the nav bar | [Layout](layout/) |
 | write a report with equations | [Markdown and LaTeX](prose/) |
 | use a plotting crate I already know | [Charts from other crates](chart_crates/) |
 | draw in colours that suit light and dark (`dark_mode`) | [Charts from other crates](chart_crates/) |

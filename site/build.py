@@ -123,9 +123,9 @@ gap:.4rem;font-weight:700;letter-spacing:-.02em}
 EXAMPLE_BAR_SCRIPT = """<script>
 (() => {
   const fill = (bar) => {
-    const [start, end] = bar.querySelectorAll("nav > ul");
-    start.insertAdjacentHTML("afterbegin", START);
-    end.insertAdjacentHTML("afterbegin", END);
+    const lists = bar.querySelectorAll("nav > ul");
+    lists[0].insertAdjacentHTML("afterbegin", START);
+    lists[lists.length - 1].insertAdjacentHTML("afterbegin", END);
   };
   const bar = document.getElementById("dappr-nav");
   if (bar) return fill(bar);

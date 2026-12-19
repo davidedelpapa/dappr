@@ -7,6 +7,8 @@
 //! - open a `with` block, inside which `text!` writes into it.
 use dappr::prelude::*;
 
+const BOOK: &str = "https://github.com/davidedelpapa/dappr/blob/main/book/src/layout.md";
+
 #[dappr::main]
 fn app(dapp: &Dapp) {
     // The sidebar holds the controls; the page reacts to them.
@@ -18,11 +20,23 @@ fn app(dapp: &Dapp) {
     title!("Layout example");
     subtitle!("Sidebar, columns, cards and expanders");
 
+    // The nav bar's menu: links, and a dropdown of more. A link to `#id`
+    // jumps to the part of the page with that id; on a phone the menu folds
+    // behind a ☰ button.
+    dapp.nav()
+        .link("Cards", "#cards")
+        .link("Columns", "#columns");
+    dapp.nav()
+        .dropdown("More")
+        .link("Help", "#help")
+        .link("Layout in the book", BOOK);
+
     // Two equal columns. The count comes from the pattern on the left.
     let [left, right] = dapp.columns();
 
     // Style 1: methods on the container.
     let greeting = left.card_titled("Greeting");
+    greeting.id("cards");
     greeting.text(live!("Hello, {}!", name.value()));
 
     // Style 2: a `with` block, so `text!` lands in the container.
@@ -32,6 +46,7 @@ fn app(dapp: &Dapp) {
 
     // Weighted columns: the first is three times as wide as the second.
     let [wide, narrow] = dapp.columns_weighted([3, 1]);
+    wide.id("columns");
     wide.with(|_| {
         subheader!("A wide column");
         text!("Containers nest: this column holds three more.");
@@ -48,6 +63,7 @@ fn app(dapp: &Dapp) {
     narrow.text(live!("Clicked {} times", add.clicks()));
 
     let help = dapp.expander("What is going on here?");
+    help.id("help");
     help.text(
         "Each layout method returns a Container. A Container has every \
          method the page has, so layouts nest to any depth.",

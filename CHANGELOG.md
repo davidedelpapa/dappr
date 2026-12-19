@@ -68,6 +68,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   viewer's choice. `dapp.nav()` gives it: `title(..)` (fixed or following a
   Signal) and `theme_button()`; `visible(false)` hides either. An app opened
   with `?embed=true` starts with it hidden. ([#39])
+- A menu in the nav bar: `dapp.nav().link(label, href)`, and
+  `dropdown(label)` for a label that opens a list of links (a `NavDropdown`).
+  A link to `#an-id` jumps to that part of the page, and picking a link closes
+  its dropdown. Below 768px the menu folds behind a ☰ button. ([#40])
 - `Dapp::with` runs a block with a container as the target of `text!` and
   `dapp!`, the counterpart of Streamlit's `with` block. Containers nest to any
   depth.
@@ -499,3 +503,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#37]: https://github.com/davidedelpapa/dappr/pull/37
 [#38]: https://github.com/davidedelpapa/dappr/pull/38
 [#39]: https://github.com/davidedelpapa/dappr/pull/39
+[#40]: https://github.com/davidedelpapa/dappr/pull/40
