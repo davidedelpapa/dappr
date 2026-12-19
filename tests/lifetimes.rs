@@ -144,10 +144,14 @@ fn test_clear_releases_everything_in_a_container() {
     // Nested, to check that clearing reaches all the way down.
     let [left, _right] = container.columns();
     left.card().table(&data);
+    // Tabs, with their own listeners and one of them followed.
+    let [_first, second] = container.tabs(["First", "Second"]);
+    second.table(&data);
+    let _ = second.shown();
 
     assert!(
-        data.subscriber_count() >= 4,
-        "table, two charts, nested table"
+        data.subscriber_count() >= 5,
+        "table, two charts, nested table, table in a tab"
     );
     // The svg always follows `text`; markdown and latex when their features are on.
     let text_users =

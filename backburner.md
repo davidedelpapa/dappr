@@ -3,31 +3,30 @@
 Things we decided are worth doing, but not yet. Revisit at the end of the
 current round of work.
 
-## Tabs container
+## A segmented look for tabs
 
-**What:** `dapp.tabs(["Chart", "Data"])` returning one `Container` per tab,
-the counterpart of Streamlit's `st.tabs`. Only the selected tab's content is
-visible.
+**What:** a second look for `dapp.tabs`, next to the underlined one: the
+labels sit in one rounded pill and the tab shown is filled in, like a
+segmented control. It suits two or three short tabs, where it reads as a
+switch between views ("Chart / Table", "Daily / Weekly").
 
-**Why it is here and not done:** tabs are common in Streamlit apps, but they
-organise a page rather than enable one. Typed inputs came first.
+```text
+ ╭──────────┬───────────┬──────────╮
+ │█Overview█│ Downloads │ Versions │
+ ╰──────────┴───────────┴──────────╯
+```
 
-**Decision (Nov 2026): do not patch `pico.css` for this.** Pico has no tab
-component, and editing the vendored file would mean re-applying the patch on
-every Pico upgrade. Put the rules in `dappr-macros/src/assets/dappr.css`,
-next to the columns and sidebar rules, using Pico's variables
-(`--pico-primary`, `--pico-muted-border-color`, ...) so tabs follow the theme.
+**Why it is here and not done:** chosen against in Dec 2026 for 0.1.0. The
+underlined look works for any number of tabs and scrolls sideways on a phone;
+a pill of many labels does not fit a narrow screen.
 
-**Sketch:**
-
-- Markup: a `<div role="tablist">` of `<button role="tab">`, followed by one
-  `<div role="tabpanel">` per tab; inactive panels get the `hidden` attribute.
-- Behaviour: a `Signal<usize>` for the selected index; clicking a tab sets it;
-  one subscriber updates `aria-selected` and `hidden`. Expose the signal so
-  apps can react to, or change, the selected tab.
-- API shape: same const-generic pattern as `columns`, so
-  `let [chart, data] = dapp.tabs(["Chart", "Data"]);`.
-- Accessibility: arrow-key navigation between tabs.
+**Sketch:** an opt-in on the tab group rather than a new method, for example
+`dapp.tabs([...])` plus a way to pick the look (a class on the tab list such
+as `dappr-tabs-segmented`, set from Rust). Only CSS changes: in
+`dappr-macros/src/assets/dappr.css`, the tab list gets a border and
+`--pico-border-radius`, the tabs lose their underline, and the selected one
+takes `--pico-primary-background` with `--pico-primary-inverse` text. Keep
+the same markup, roles and keyboard handling, so nothing else changes.
 
 ## From rustream, not yet brought over
 

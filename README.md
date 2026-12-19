@@ -355,10 +355,14 @@ right.with(|col| {
 });
 
 dapp.expander("Details").text("Hidden until opened.");
+
+// One panel shown at a time; the number of tabs comes from the pattern.
+let [chart, data] = dapp.tabs(["Chart", "Data"]);
 ```
 
 Available: `container`, `section`, `columns`, `columns_weighted`, `columns_n`,
-`card`, `card_titled`, `expander`, `expander_open`, `sidebar`. The nav bar
+`card`, `card_titled`, `expander`, `expander_open`, `tabs`, `tabs_in_address`
+(the tab shown in the address, `?tab=data`), `sidebar`. The nav bar
 across the top is there in every app: `dapp.nav().title("Orders")` gives it a
 title, and `link(..)` and `dropdown(..)` a menu, which folds behind a ☰ on
 phones. See the [`layout` example](https://github.com/davidedelpapa/dappr/tree/main/examples/layout).

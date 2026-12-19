@@ -16,6 +16,8 @@ pub mod layout;
 
 pub mod notices;
 
+pub mod tabs;
+
 #[cfg(any(feature = "markdown", feature = "latex"))]
 pub mod prose;
 

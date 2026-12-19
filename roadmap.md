@@ -57,7 +57,9 @@ Components:
 - Light and dark -- OK (`set_theme`, `theme_switch`, `dark_mode`, and the nav
   bar's button)
 
-- Tabs -- see `backburner.md`
+- Tabs -- OK (`tabs`, one `Tab` container per label, with `select` and
+  `shown`; `tabs_in_address` keeps the tab shown in the address, as Crate
+  Pulse's crate page does). A segmented look is in `backburner.md`
 
 - Bars (Progress bar)
 

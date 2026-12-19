@@ -145,3 +145,107 @@ fn test_a_switch_and_a_query_param_share_the_parameter() {
         assert_eq!(search(), "");
     });
 }
+
+fn history_length() -> u32 {
+    window().unwrap().history().unwrap().length().unwrap()
+}
+
+/// The label buttons of a set of tabs, from one of its tabs.
+fn tab_button(tab: &Tab, index: u32) -> web_sys::HtmlElement {
+    let root = tab
+        .get_element()
+        .parent_element()
+        .unwrap()
+        .parent_element()
+        .unwrap();
+    root.query_selector_all("[role=tab]")
+        .unwrap()
+        .item(index)
+        .unwrap()
+        .unchecked_into()
+}
+
+fn shown(tabs: &[Tab]) -> Vec<bool> {
+    tabs.iter().map(|tab| tab.shown().get()).collect()
+}
+
+#[wasm_bindgen_test]
+fn test_tabs_in_address_open_on_the_tab_named() {
+    with_address("?other=1&ta_open=release-notes", || {
+        let dapp = Dapp::new();
+        let tabs = dapp.tabs_in_address("ta_open", ["Overview", "Release notes", "Owners"]);
+        assert_eq!(shown(&tabs), [false, true, false]);
+        assert_eq!(search(), "?other=1&ta_open=release-notes");
+    });
+    // A value that names no tab is dropped; so is the first tab's. (A name
+    // each: the page keeps one Signal per name.)
+    for (name, value) in [("ta_bad", "nope"), ("ta_first", "overview")] {
+        with_address(&format!("?{name}={value}"), || {
+            let dapp = Dapp::new();
+            let tabs = dapp.tabs_in_address(name, ["Overview", "Versions"]);
+            assert_eq!(shown(&tabs), [true, false]);
+            assert_eq!(search(), "");
+        });
+    }
+}
+
+#[wasm_bindgen_test]
+fn test_picking_a_tab_is_a_step_in_the_history() {
+    with_address("", || {
+        let dapp = Dapp::new();
+        let tabs = dapp.tabs_in_address("ta_pick", ["Overview", "Versions", "Owners"]);
+        let steps = history_length();
+
+        // A click: the address says so, as a new step.
+        tab_button(&tabs[1], 1).click();
+        assert_eq!(search(), "?ta_pick=versions");
+        assert_eq!(history_length(), steps + 1);
+        // Clicking the tab already shown adds nothing.
+        tab_button(&tabs[1], 1).click();
+        assert_eq!(history_length(), steps + 1);
+        // Back to the first tab: no parameter, another step.
+        tab_button(&tabs[0], 0).click();
+        assert_eq!(search(), "");
+        assert_eq!(history_length(), steps + 2);
+
+        // From code: the address follows, in place.
+        tabs[2].select();
+        assert_eq!(search(), "?ta_pick=owners");
+        assert_eq!(history_length(), steps + 2);
+    });
+}
+
+#[wasm_bindgen_test]
+fn test_back_and_forward_move_between_tabs() {
+    with_address("?ta_back=versions", || {
+        let dapp = Dapp::new();
+        let tabs = dapp.tabs_in_address("ta_back", ["Overview", "Versions", "Owners"]);
+        back_or_forward_to("?ta_back=owners");
+        assert_eq!(shown(&tabs), [false, false, true]);
+        back_or_forward_to("");
+        assert_eq!(shown(&tabs), [true, false, false]);
+        // A value that names no tab changes nothing.
+        back_or_forward_to("?ta_back=nope");
+        assert_eq!(shown(&tabs), [true, false, false]);
+        // Code that sets the parameter moves the tabs too.
+        dapp.query_param("ta_back").set("versions".to_string());
+        assert_eq!(shown(&tabs), [false, true, false]);
+    });
+}
+
+#[wasm_bindgen_test]
+fn test_tabs_removed_stop_following_the_address() {
+    with_address("", || {
+        let dapp = Dapp::new();
+        let param = dapp.query_param("ta_gone");
+        let before = param.subscriber_count();
+        let container = dapp.container();
+        let tabs = container.tabs_in_address("ta_gone", ["One", "Two"]);
+        assert!(param.subscriber_count() > before);
+        container.clear();
+        assert_eq!(param.subscriber_count(), before);
+        // The handles still work, and leave the address alone.
+        tabs[1].select();
+        assert_eq!(search(), "");
+    });
+}

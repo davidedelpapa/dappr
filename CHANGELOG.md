@@ -72,6 +72,12 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   `dropdown(label)` for a label that opens a list of links (a `NavDropdown`).
   A link to `#an-id` jumps to that part of the page, and picking a link closes
   its dropdown. Below 768px the menu folds behind a ☰ button. ([#40])
+- Tabs: `let [chart, data] = dapp.tabs(["Chart", "Data"]);`, one panel shown
+  at a time, with the tab count taken from the binding pattern. Each `Tab` is
+  a container, with `select()` and `shown()` (a `Signal<bool>`). Arrow keys,
+  Home and End move between the labels. `dapp.tabs_in_address(name, labels)`
+  keeps the tab shown in the address (`?tab=release-notes`), and each tab the
+  viewer picks is a step that Back undoes. ([#47])
 - `Dapp::with` runs a block with a container as the target of `text!` and
   `dapp!`, the counterpart of Streamlit's `with` block. Containers nest to any
   depth.
@@ -550,3 +556,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#44]: https://github.com/davidedelpapa/dappr/pull/44
 [#45]: https://github.com/davidedelpapa/dappr/pull/45
 [#46]: https://github.com/davidedelpapa/dappr/pull/46
+[#47]: https://github.com/davidedelpapa/dappr/pull/47
