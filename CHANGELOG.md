@@ -447,6 +447,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   and `style_file!` fail to compile. Its constant is now a raw name
   (`scope::r#box`); `self`, `Self`, `super` and `crate` get an underscore
   after them (`scope::self_`). ([#36])
+- A class that `style!` or `style_file!` CSS named only inside `:is(..)`,
+  `:where(..)`, `:not(..)`, `:has(..)` or `:nth-child(.. of ..)`, or only in
+  an `@container`, `@layer`, `@scope` or `@starting-style` block, got no
+  constant, though the CSS itself was scoped. It now gets one. ([#41])
 
 ### Removed
 
@@ -504,3 +508,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#38]: https://github.com/davidedelpapa/dappr/pull/38
 [#39]: https://github.com/davidedelpapa/dappr/pull/39
 [#40]: https://github.com/davidedelpapa/dappr/pull/40
+[#41]: https://github.com/davidedelpapa/dappr/pull/41

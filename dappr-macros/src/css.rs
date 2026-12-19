@@ -15,8 +15,9 @@
 use std::path::{Path, PathBuf};
 
 use lightningcss::css_modules::{Config as CssModulesConfig, Pattern};
+use lightningcss::rules::style::StyleRule;
 use lightningcss::rules::{CssRule, CssRuleList};
-use lightningcss::selector::Component as SelectorComponent;
+use lightningcss::selector::{Component as SelectorComponent, Selector};
 use lightningcss::stylesheet::{ParserOptions, PrinterOptions, StyleSheet};
 
 /// CSS that could not be parsed or printed, with where it was declared.
@@ -45,8 +46,10 @@ pub(crate) fn dappr_css() -> &'static str {
     include_str!("assets/dappr.css")
 }
 
-/// Extracts every class name used in a selector anywhere in `css`,
-/// including inside `@media` / `@supports` blocks and nested rules.
+/// Extracts every class name used in a selector anywhere in `css`: inside
+/// `@media`, `@supports`, `@container`, `@layer`, `@scope` and
+/// `@starting-style` blocks, in nested rules, and in the selector lists of
+/// pseudo-classes such as `:is(..)`, `:where(..)`, `:not(..)` and `:has(..)`.
 ///
 /// Returns a proper error instead of silently swallowing a parse failure
 /// into an empty `Vec` -- a CSS typo surfaces where it happened, not as a
@@ -73,19 +76,50 @@ pub(crate) fn extract_class_names(
 fn collect_class_names(rules: &CssRuleList, out: &mut Vec<String>) {
     for rule in &rules.0 {
         match rule {
-            CssRule::Style(style_rule) => {
-                for selector in &style_rule.selectors.0 {
-                    for component in selector.iter_raw_match_order() {
-                        if let SelectorComponent::Class(class) = component {
-                            out.push(class.to_string());
-                        }
-                    }
-                }
-                collect_class_names(&style_rule.rules, out);
-            }
+            CssRule::Style(style_rule) => collect_from_style_rule(style_rule, out),
+            CssRule::Nesting(nesting) => collect_from_style_rule(&nesting.style, out),
             CssRule::Media(media) => collect_class_names(&media.rules, out),
             CssRule::Supports(supports) => collect_class_names(&supports.rules, out),
+            CssRule::Container(container) => collect_class_names(&container.rules, out),
+            CssRule::LayerBlock(layer) => collect_class_names(&layer.rules, out),
+            CssRule::StartingStyle(starting) => collect_class_names(&starting.rules, out),
+            CssRule::MozDocument(document) => collect_class_names(&document.rules, out),
+            CssRule::Scope(scope) => {
+                for list in [&scope.scope_start, &scope.scope_end].into_iter().flatten() {
+                    collect_from_selectors(&list.0, out);
+                }
+                collect_class_names(&scope.rules, out);
+            }
             _ => {}
+        }
+    }
+}
+
+/// The classes in a style rule's selectors, and in the rules nested in it.
+fn collect_from_style_rule(style_rule: &StyleRule, out: &mut Vec<String>) {
+    collect_from_selectors(&style_rule.selectors.0, out);
+    collect_class_names(&style_rule.rules, out);
+}
+
+/// The classes in `selectors`, including those inside the selector lists
+/// that pseudo-classes take: `:is(..)`, `:where(..)`, `:not(..)`,
+/// `:has(..)`, `:nth-child(.. of ..)`, `::slotted(..)`, `:host(..)`.
+fn collect_from_selectors(selectors: &[Selector], out: &mut Vec<String>) {
+    for selector in selectors {
+        for component in selector.iter_raw_match_order() {
+            match component {
+                SelectorComponent::Class(class) => out.push(class.to_string()),
+                SelectorComponent::Is(list)
+                | SelectorComponent::Where(list)
+                | SelectorComponent::Negation(list)
+                | SelectorComponent::Has(list)
+                | SelectorComponent::Any(_, list) => collect_from_selectors(list, out),
+                SelectorComponent::NthOf(nth) => collect_from_selectors(nth.selectors(), out),
+                SelectorComponent::Slotted(inner) | SelectorComponent::Host(Some(inner)) => {
+                    collect_from_selectors(std::slice::from_ref(inner), out)
+                }
+                _ => {}
+            }
         }
     }
 }
@@ -175,5 +209,47 @@ mod tests {
         )
         .unwrap();
         assert_eq!(names, vec!["a".to_string(), "b".to_string()]);
+    }
+
+    fn names(css: &str) -> Vec<String> {
+        extract_class_names("x", Path::new("t.rs"), css).unwrap()
+    }
+
+    #[test]
+    fn extract_class_names_looks_inside_pseudo_class_lists() {
+        assert_eq!(
+            names(
+                ":is(.a, .b) .c {} :where(.d) {} p:not(.e) {} .f:has(> .g) {} \
+                 li:nth-child(2 of .h) {} ::slotted(.i) {} :host(.j) {}"
+            ),
+            ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]
+        );
+        // Lists inside lists.
+        assert_eq!(names(":is(.a:not(.b), :where(.c)) {}"), ["a", "b", "c"]);
+    }
+
+    #[test]
+    fn extract_class_names_looks_inside_every_block_that_holds_rules() {
+        assert_eq!(
+            names(
+                "@container (min-width: 1px) { .a {} } @layer base { .b {} } \
+                 @starting-style { .c {} } @scope (.d) to (.e) { .f {} } \
+                 .g { & .h {} @media (min-width: 1px) { .i {} } }"
+            ),
+            ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
+        );
+    }
+
+    #[test]
+    fn scope_css_renames_inside_pseudo_class_lists() {
+        let css = scope_css(
+            "s",
+            Path::new("t.rs"),
+            ":is(.a, .b) .c:not(.d):has(.e) { color: red }",
+        )
+        .unwrap();
+        for name in ["a", "b", "c", "d", "e"] {
+            assert!(css.contains(&format!(".s-{name}")), "{name} in {css}");
+        }
     }
 }
