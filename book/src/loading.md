@@ -92,12 +92,61 @@ dapp.table(&data);
 `fetch_text(url)` gives a `Signal<Loadable<String>>`, for anything that is not
 a table.
 
+### Sending a request: POST, headers, a body
+
+An API may want more than an address: another method, a token in a header,
+or the question as JSON in the body. Build a `Request` and pass it where a
+URL would go:
+
+```rust
+# use dappr::prelude::*;
+use serde::Serialize;
+
+#[derive(Serialize)]
+struct Query {
+    region: String,
+    year: u32,
+}
+
+# fn demo(dapp: &Dapp) {
+let region = dapp.sidebar().select("Region", &["North", "South"]).value();
+
+// A new request each time the region changes, so the table follows it.
+let request = region.map(|region| {
+    Request::post("/api/sales")
+        .header("Authorization", "Bearer demo-token")
+        .json(&Query { region: region.to_string(), year: 2026 })
+});
+let sales = fetch_table(&request);
+dapp.load_status(&sales);
+dapp.table(&sales);
+# }
+```
+
+- **Methods:** `Request::get`, `post`, `put`, `patch` and `delete`. A plain
+  URL is a `GET`.
+- **Headers:** `.header(name, value)`, as many as needed.
+- **Body:** `.json(&value)` takes anything serde can serialize, your own
+  struct or `serde_json::json!({ .. })`, and sets `Content-Type:
+  application/json`; `.body(text)` sends text as it is.
+
+`fetch_text` takes a `Request` too. In your own `async` code,
+`dappr::data::fetch::get_text(request).await` sends one and gives the text of
+the answer.
+
+A `Request`'s `Debug` output names its headers but not their values, so
+printing one doesn't print a token. The token is still in the app, though,
+and anyone who opens it can read it: keep real secrets on a server of your
+own, and have the app call that.
+
 ### Other sites
 
 The browser decides what a page may fetch. Files served with your app always
 work. Another site's API works only if that site allows it (with CORS
-headers); if it does not, you get `Failed` with the browser's reason. Fetching
-is `GET` only for now.
+headers); if it does not, you get `Failed` with the browser's reason. A
+request with headers the browser does not send by itself, such as
+`Authorization`, or with a JSON body, makes the browser ask the site first,
+so the site must allow those too.
 
 ## From the user: `file_upload`
 

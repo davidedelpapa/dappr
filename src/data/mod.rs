@@ -7,6 +7,7 @@ pub mod fetch;
 #[cfg(feature = "json")]
 pub mod json;
 pub mod load;
+pub mod request;
 pub mod table;
 
 use std::fmt;

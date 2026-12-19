@@ -17,3 +17,5 @@ dappr = { path = "..", features = ["all"] }
 poloto = "19"
 plotters = { version = "0.3", default-features = false, features = ["line_series"] }
 plotters-canvas = "0.3"
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true

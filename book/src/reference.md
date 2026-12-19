@@ -97,7 +97,10 @@ Rows: `number`, `text`, `bool`, `get`, `cells`.
 `live!("template", a, b)`.
 Callbacks: `clone!(a, b => move || ..)` (or `clone!(a, n = button.clicks() => move || ..)`)
 gives the closure clones of its own.
-Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`.
+Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`; in
+place of a URL, a `Request`: `Request::post(url)` (or `get`, `put`,
+`patch`, `delete`) with `.header(name, value)`, `.json(&value)` or
+`.body(text)`.
 
 ## Other
 

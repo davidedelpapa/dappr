@@ -13,9 +13,21 @@
 //! time it changes, which is how an app queries an API with parameters taken
 //! from its inputs.
 //!
+//! In place of a URL, each function takes a [`Request`], or a Signal of one,
+//! for an API that wants another method, headers or a body:
+//!
+//! ```ignore
+//! let sales = fetch_table(
+//!     Request::post("/api/sales")
+//!         .header("Authorization", "Bearer demo-token")
+//!         .json(&serde_json::json!({ "year": 2026 })),
+//! );
+//! ```
+//!
 //! The browser decides what a page may fetch. Files served next to the app
 //! always work; another site must allow it (CORS), or the request fails.
 use super::load::{parse_table, Loadable};
+use super::request::Request;
 use super::table::DTable;
 use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
@@ -23,7 +35,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::{spawn_local, JsFuture};
-use web_sys::Response;
+use web_sys::{Headers, RequestInit, Response};
 
 /// The body of a successful response, with its `Content-Type`.
 struct Fetched {
@@ -39,15 +51,31 @@ fn js_message(error: wasm_bindgen::JsValue) -> String {
         .unwrap_or_else(|| "request failed".to_string())
 }
 
-async fn get(url: &str) -> Result<Fetched, String> {
+async fn send(request: &Request) -> Result<Fetched, String> {
+    let label = request.label();
+    if let Some(problem) = request.problem() {
+        return Err(format!("{label}: {problem}"));
+    }
     let window = web_sys::window().ok_or("no browser window")?;
-    let response: Response = JsFuture::from(window.fetch_with_str(url))
+    let init = RequestInit::new();
+    init.set_method(request.method());
+    let headers = Headers::new().map_err(js_message)?;
+    for (name, value) in request.headers() {
+        headers
+            .append(name, value)
+            .map_err(|e| format!("{label}: the header {name:?} {}", js_message(e)))?;
+    }
+    init.set_headers(&headers);
+    if let Some(body) = request.body_text() {
+        init.set_body(&body.into());
+    }
+    let response: Response = JsFuture::from(window.fetch_with_str_and_init(request.url(), &init))
         .await
-        .map_err(|e| format!("could not reach {url}: {}", js_message(e)))?
+        .map_err(|e| format!("could not reach {label}: {}", js_message(e)))?
         .unchecked_into();
     if !response.ok() {
         return Err(format!(
-            "{url} answered {} {}",
+            "{label} answered {} {}",
             response.status(),
             response.status_text()
         ));
@@ -66,20 +94,26 @@ async fn get(url: &str) -> Result<Fetched, String> {
     Ok(Fetched { text, content_type })
 }
 
-/// Fetches the text at `url`. For use in your own `async` code; most apps
-/// want [`fetch_text`] or [`fetch_table`] instead.
-pub async fn get_text(url: &str) -> Result<String, String> {
-    get(url).await.map(|fetched| fetched.text)
+/// Sends `request`, or fetches a URL, and returns the text of the answer.
+/// For use in your own `async` code; most apps want [`fetch_text`] or
+/// [`fetch_table`] instead.
+///
+/// ```ignore
+/// let text = get_text("notes.txt").await?;
+/// let reply = get_text(Request::post("/api/echo").body("hello")).await?;
+/// ```
+pub async fn get_text(request: impl Into<Request>) -> Result<String, String> {
+    send(&request.into()).await.map(|fetched| fetched.text)
 }
 
-/// The engine behind `fetch_text` and `fetch_table`: fetches whenever the
-/// URL changes and publishes each state. `finish` turns a response into the
-/// final value.
+/// The engine behind `fetch_text` and `fetch_table`: sends the request
+/// whenever it changes and publishes each state. `finish` turns a response
+/// into the final value.
 fn fetch_with<T: Clone + 'static>(
-    url: impl IntoSignal<String>,
+    request: impl IntoSignal<Request>,
     finish: impl Fn(&str, Fetched) -> Loadable<T> + 'static,
 ) -> Signal<Loadable<T>> {
-    let url = url.into_signal();
+    let request = request.into_signal();
     let output = Signal::new(Loadable::Idle);
     // Each request gets a number; a response is used only if no newer
     // request has started since, so a slow old answer cannot overwrite a
@@ -87,56 +121,57 @@ fn fetch_with<T: Clone + 'static>(
     let latest = Rc::new(Cell::new(0u64));
     let finish = Rc::new(finish);
 
-    // The URL signal reaches the output through a weak handle: the output
-    // keeps the URL alive, not the other way round, so an output nobody
-    // uses any more stops fetching and is freed.
+    // The request signal reaches the output through a weak handle: the
+    // output keeps the request alive, not the other way round, so an output
+    // nobody uses any more stops fetching and is freed.
     let start = {
         let target = output.downgrade();
-        move |url: &String| {
+        move |request: &Request| {
             let Some(output) = target.upgrade() else {
                 return;
             };
-            let request = latest.get() + 1;
-            latest.set(request);
-            let url = url.trim().to_string();
-            if url.is_empty() {
+            let number = latest.get() + 1;
+            latest.set(number);
+            if request.url().trim().is_empty() {
                 output.set(Loadable::Idle);
                 return;
             }
             output.set(Loadable::Loading);
             let (target, latest, finish) = (target.clone(), Rc::clone(&latest), Rc::clone(&finish));
+            let request = request.clone();
             spawn_local(async move {
-                let result = get(&url).await;
+                let result = send(&request).await;
                 // A newer request has started, or nobody is waiting any more.
-                let Some(output) = target.upgrade().filter(|_| latest.get() == request) else {
+                let Some(output) = target.upgrade().filter(|_| latest.get() == number) else {
                     return;
                 };
                 output.set(match result {
-                    Ok(fetched) => finish(&url, fetched),
+                    Ok(fetched) => finish(request.url().trim(), fetched),
                     Err(message) => Loadable::Failed(message),
                 });
             });
         }
     };
 
-    start(&url.get());
-    output.keep(url.subscribe(start));
+    start(&request.get());
+    output.keep(request.subscribe(start));
     output
 }
 
-/// Fetches text from a URL.
+/// Fetches text from a URL, or sends a [`Request`].
 ///
 /// Returns at once with a Signal that goes [`Loading`](Loadable::Loading),
 /// then [`Ready`](Loadable::Ready) with the text or
 /// [`Failed`](Loadable::Failed) with the reason. An empty URL is
-/// [`Idle`](Loadable::Idle).
-pub fn fetch_text(url: impl IntoSignal<String>) -> Signal<Loadable<String>> {
-    fetch_with(url, |_, fetched| Loadable::Ready(fetched.text))
+/// [`Idle`](Loadable::Idle). Given a Signal, it fetches again each time the
+/// Signal changes.
+pub fn fetch_text(request: impl IntoSignal<Request>) -> Signal<Loadable<String>> {
+    fetch_with(request, |_, fetched| Loadable::Ready(fetched.text))
 }
 
-/// Fetches a table from a URL: JSON if the server says so or the URL ends
-/// in `.json`, tab-separated for `.tsv`, otherwise CSV (see
-/// [`parse_table`]).
+/// Fetches a table from a URL, or the answer to a [`Request`]: JSON if the
+/// server says so or the URL ends in `.json`, tab-separated for `.tsv`,
+/// otherwise CSV (see [`parse_table`]).
 ///
 /// A web page instead of data fails with "sent a web page, not data". That
 /// is what a wrong address usually gets from a static host or a development
@@ -150,9 +185,15 @@ pub fn fetch_text(url: impl IntoSignal<String>) -> Signal<Loadable<String>> {
 /// let sales = fetch_table(url);
 /// dapp.load_status(&sales);
 /// dapp.table(&sales);
+///
+/// // An API that takes the question as JSON, sent again for each year.
+/// let request = year.map(|year| {
+///     Request::post("/api/sales").json(&serde_json::json!({ "year": year }))
+/// });
+/// let sales = fetch_table(request);
 /// ```
-pub fn fetch_table(url: impl IntoSignal<String>) -> Signal<Loadable<DTable>> {
-    fetch_with(url, |url, fetched| {
+pub fn fetch_table(request: impl IntoSignal<Request>) -> Signal<Loadable<DTable>> {
+    fetch_with(request, |url, fetched| {
         if is_web_page(&fetched.content_type, &fetched.text) {
             return Loadable::Failed(format!("{url} sent a web page, not data"));
         }

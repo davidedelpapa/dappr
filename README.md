@@ -130,7 +130,8 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
   `dapp.load_status(&data)` shows a spinner while it loads, or an error
   notice if it fails, and `dapp.table(&data)` shows the table once it is
   there. Pass `fetch_table` a `Signal<String>` to fetch again whenever the
-  URL changes. See the [`loading` example](https://github.com/davidedelpapa/dappr/tree/main/examples/loading).
+  URL changes, or a `Request` for an API that wants a POST, headers or a
+  JSON body: `Request::post(url).header(..).json(&query)`. See the [`loading` example](https://github.com/davidedelpapa/dappr/tree/main/examples/loading).
 - **Cargo features:** `csv` and `json` are on by default; `ndarray` adds
   `DTable::from_ndarray`. Use `default-features = false` to drop the parsers
   you do not need (they cost nothing in an app that never calls them, but

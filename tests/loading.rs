@@ -195,6 +195,126 @@ async fn test_fetch_reports_missing_files_and_bad_content() {
         .contains("invalid JSON"));
 }
 
+// ---- Requests -----------------------------------------------------------------
+
+/// Puts a stand-in for the browser's `fetch` in place for `test`: it records
+/// what each call sends, as JSON in `window.dapprSent`, and answers with a
+/// two-row CSV. The real `fetch` is back afterwards.
+async fn with_recorded_fetch<F: std::future::Future<Output = ()>>(test: impl FnOnce() -> F) {
+    js_sys::Function::new_no_args(
+        r#"
+        window.dapprRealFetch = window.fetch;
+        window.dapprSent = [];
+        window.fetch = (url, init) => {
+            init = init || {};
+            window.dapprSent.push({
+                url: String(url),
+                method: init.method || "GET",
+                headers: [...new Headers(init.headers || {})],
+                body: init.body === undefined ? null : init.body,
+            });
+            return Promise.resolve(new Response("a,b\n1,2\n3,4", {
+                headers: { "content-type": "text/csv" },
+            }));
+        };
+        "#,
+    )
+    .call0(&wasm_bindgen::JsValue::NULL)
+    .unwrap();
+    test().await;
+    js_sys::Function::new_no_args("window.fetch = window.dapprRealFetch;")
+        .call0(&wasm_bindgen::JsValue::NULL)
+        .unwrap();
+}
+
+/// What the stand-in `fetch` recorded, as JSON text.
+fn sent() -> String {
+    js_sys::Function::new_no_args("return JSON.stringify(window.dapprSent);")
+        .call0(&wasm_bindgen::JsValue::NULL)
+        .unwrap()
+        .as_string()
+        .unwrap()
+}
+
+#[cfg(feature = "csv")]
+#[wasm_bindgen_test]
+async fn test_a_plain_url_sends_a_get_with_nothing_else() {
+    with_recorded_fetch(|| async {
+        let table = fetch_table("/api/orders.csv");
+        assert_eq!(settled(&table).await.ready().unwrap().n_rows(), 2);
+        assert_eq!(
+            sent(),
+            r#"[{"url":"/api/orders.csv","method":"GET","headers":[],"body":null}]"#
+        );
+    })
+    .await;
+}
+
+#[cfg(all(feature = "csv", feature = "json"))]
+#[wasm_bindgen_test]
+async fn test_a_request_sends_its_method_headers_and_body() {
+    with_recorded_fetch(|| async {
+        let table = fetch_table(
+            Request::post("/api/sales")
+                .header("Authorization", "Bearer demo-token")
+                .json(&std::collections::BTreeMap::from([("year", 2026)])),
+        );
+        assert_eq!(settled(&table).await.ready().unwrap().headers(), vec!["a", "b"]);
+        // Headers come back from the browser in lower case, sorted.
+        assert_eq!(
+            sent(),
+            r#"[{"url":"/api/sales","method":"POST","headers":[["authorization","Bearer demo-token"],["content-type","application/json"]],"body":"{\"year\":2026}"}]"#
+        );
+
+        let reply = dappr::data::fetch::get_text(Request::put("/api/note").body("hello")).await.unwrap();
+        assert_eq!(reply, "a,b\n1,2\n3,4");
+        assert!(sent().ends_with(
+            r#"{"url":"/api/note","method":"PUT","headers":[],"body":"hello"}]"#
+        ));
+    })
+    .await;
+}
+
+#[cfg(feature = "csv")]
+#[wasm_bindgen_test]
+async fn test_a_signal_of_requests_sends_each_one() {
+    with_recorded_fetch(|| async {
+        let year = Signal::new(2025);
+        let request = year.map(|year| Request::delete(format!("/api/cache/{year}")));
+        let table = fetch_table(&request);
+        settled(&table).await;
+        year.set(2026);
+        settled(&table).await;
+        let sent = sent();
+        assert!(
+            sent.contains(r#""url":"/api/cache/2025","method":"DELETE""#),
+            "{sent}"
+        );
+        assert!(
+            sent.contains(r#""url":"/api/cache/2026","method":"DELETE""#),
+            "{sent}"
+        );
+    })
+    .await;
+}
+
+#[cfg(feature = "json")]
+#[wasm_bindgen_test]
+async fn test_a_body_that_does_not_encode_fails_without_sending() {
+    with_recorded_fetch(|| async {
+        let bad = std::collections::BTreeMap::from([((1, 2), "a")]);
+        let text = fetch_text(Request::post("/api/sales").json(&bad));
+        let state = settled(&text).await;
+        let message = state.error().expect("the request should fail");
+        assert!(
+            message.starts_with("POST /api/sales: could not write the body as JSON"),
+            "{message}"
+        );
+        assert_eq!(sent(), "[]");
+    })
+    .await;
+}
+
 #[cfg(feature = "csv")]
 #[wasm_bindgen_test]
 async fn test_fetch_table_refuses_a_web_page() {

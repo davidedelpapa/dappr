@@ -122,6 +122,7 @@ pub mod prelude {
     pub use crate::data::csv::CsvOptions;
     pub use crate::data::fetch::{fetch_table, fetch_text};
     pub use crate::data::load::{parse_table, Loadable};
+    pub use crate::data::request::Request;
     pub use crate::data::table::{Cell, DColumn, DTable, Row};
     pub use crate::data::DataError;
     pub use crate::framework::event::{Event, MouseButton};

@@ -140,6 +140,12 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   picks JSON, TSV or CSV from the file name or type; and `dapp.load_status`,
   a spinner while loading and an error notice with the reason on failure
   ([#31]).
+- `Request`, for an API that wants more than a URL: `Request::post(url)` (or
+  `get`, `put`, `patch`, `delete`) with `.header(name, value)`,
+  `.json(&value)` (anything serde serializes; sets the `Content-Type`) or
+  `.body(text)`. `fetch_table`, `fetch_text` and `get_text` take one, or a
+  Signal of one, wherever they took a URL, which still works as a `GET`. Its
+  `Debug` output leaves out header values and the body. ([#42])
 
 #### Charts ([#5], [#6], [#7])
 
@@ -509,3 +515,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#39]: https://github.com/davidedelpapa/dappr/pull/39
 [#40]: https://github.com/davidedelpapa/dappr/pull/40
 [#41]: https://github.com/davidedelpapa/dappr/pull/41
+[#42]: https://github.com/davidedelpapa/dappr/pull/42
