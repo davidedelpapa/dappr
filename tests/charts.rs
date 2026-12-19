@@ -354,6 +354,55 @@ async fn test_series_by_follows_the_crates_picked() {
 // ---- More kinds of chart -----------------------------------------------------
 
 #[wasm_bindgen_test]
+async fn test_log_scales_space_by_ratio_and_say_what_they_leave_out() {
+    let dapp = Dapp::new();
+    let data =
+        DTable::from_csv("crate,downloads\nserde,250000000\ntokio,180000000\nfew,4000\nnew,12")
+            .unwrap();
+    let source = Signal::new(data.clone());
+    let chart = dapp.bar_chart(&source, "crate", &["downloads"]).log_y();
+    sleep(60).await;
+    let el = chart.get_element();
+
+    // Ticks at powers of ten, so a crate with 12 downloads still shows.
+    let ticks = texts(el, "svg .dappr-chart-ticks text");
+    assert!(ticks.starts_with(&["10".to_string()]), "{ticks:?}");
+    assert!(ticks.contains(&"1B".to_string()), "{ticks:?}");
+    assert_eq!(count(el, "svg .dappr-chart-bars path"), 4);
+    assert!(one(el, ".dappr-chart-note").hidden());
+    // The read-out and the table keep the real numbers.
+    pointer_to(&chart, 0.9, 0.5);
+    assert_eq!(tooltip(&chart).unwrap(), vec!["new", "12 downloads"]);
+
+    // A crate with no downloads cannot sit on a log scale: it is left out,
+    // and the note says so.
+    let mut with_zero = data.clone();
+    with_zero.push_row(("empty", 0));
+    source.set(with_zero);
+    assert_eq!(count(el, "svg .dappr-chart-bars path"), 4);
+    let note = one(el, ".dappr-chart-note");
+    assert!(!note.hidden());
+    assert_eq!(
+        note.text_content().unwrap(),
+        "Left out 1 value at or below zero: a log scale cannot show it"
+    );
+    assert_eq!(count(el, "details tbody tr"), 5);
+
+    // A histogram on a log x: ranges even on the scale, written plainly.
+    let spread = DTable::from_csv("downloads\n3\n40\n55\n700\n8000\n9500\n120000").unwrap();
+    let histogram = dapp.histogram(&spread, "downloads").log_x();
+    sleep(60).await;
+    let el = histogram.get_element();
+    let counts: f64 = texts(el, "details tbody td:last-child")
+        .iter()
+        .map(|t| t.parse::<f64>().unwrap())
+        .sum();
+    assert_eq!(counts, 7.0);
+    let from = texts(el, "details tbody td:first-child");
+    assert!(from.iter().all(|f| f.len() <= 7), "{from:?}");
+}
+
+#[wasm_bindgen_test]
 async fn test_area_chart_has_a_fill_and_a_line_readout() {
     let dapp = Dapp::new();
     let chart = dapp.area_chart(sales(), "month", &["north"]);
