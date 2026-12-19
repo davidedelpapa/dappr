@@ -125,7 +125,7 @@ Data types
     *(rustream: `poloto` through RawSvg, `plotters` through Canvas)*
   - mermaid
 
-- REST APIs (fetch) -- OK for GET (`fetch_table`, `fetch_text`, refetch on a URL signal); POST, headers and authentication are still to do
+- REST APIs (fetch) -- OK (`fetch_table`, `fetch_text`, refetch on a URL or `Request` signal; `Request` with any method, headers, and a JSON or text body)
 
 Packaging
 
