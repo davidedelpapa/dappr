@@ -146,6 +146,35 @@ A page that shows the app inside a frame of its own can open it with
 `?embed=true` in the address (`https://example.com/app/?embed=true`): the
 app then starts with the bar hidden.
 
+### A menu
+
+Links go on the right of the bar, next to the button. A dropdown is a label
+that opens a short list of links:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+dapp.nav()
+    .link("Docs", "https://docs.rs/dappr")
+    .link("Help", "#help"); // jumps to the part of the page with id="help"
+
+dapp.nav()
+    .dropdown("Data")
+    .link("Orders (CSV)", "orders.csv")
+    .link("Products (JSON)", "products.json");
+
+dapp.expander("Help").id("help");
+# }
+```
+
+A link takes any address: another page, a file, or `#an-id` on this page,
+which scrolls there, clear of the bar. Give a component its id with
+`id(..)`. Picking a link closes the dropdown it was in.
+
+On screens narrower than 768px the menu folds behind a ☰ button, which
+opens it as a list below the bar. The button shows only when the menu has
+something in it.
+
 ## Nesting
 
 Containers have every method the page has, including the layout ones:
