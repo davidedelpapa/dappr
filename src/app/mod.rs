@@ -6,6 +6,8 @@ use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 use web_sys::HtmlElement;
 
+pub mod address;
+
 pub mod data;
 
 pub mod inputs;

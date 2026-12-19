@@ -18,6 +18,7 @@ use crate::framework::traits::Component;
 use std::cell::Cell;
 use std::fmt::Display;
 use std::rc::Rc;
+use std::str::FromStr;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::{spawn_local, JsFuture};
 use web_sys::{HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement};
@@ -71,7 +72,13 @@ pub struct Field<T> {
     el: HtmlElement,
     control: HtmlElement,
     signal: Signal<T>,
+    /// Which values the control can show: a select's or radio group's
+    /// options. `None` takes any value.
+    accepts: Option<Accepts<T>>,
 }
+
+/// A check of whether a field's control can show a value.
+type Accepts<T> = Rc<dyn Fn(&T) -> bool>;
 
 // By hand, not derived: a derive would ask for `T: Clone`, and another
 // handle to the field needs no copy of its value.
@@ -81,6 +88,7 @@ impl<T> Clone for Field<T> {
             el: self.el.clone(),
             control: self.control.clone(),
             signal: self.signal.clone(),
+            accepts: self.accepts.clone(),
         }
     }
 }
@@ -201,6 +209,7 @@ impl Field<String> {
             el,
             control: input.into(),
             signal,
+            accepts: None,
         }
     }
 
@@ -226,6 +235,7 @@ impl Field<String> {
             el,
             control: area.into(),
             signal,
+            accepts: None,
         }
     }
 
@@ -285,6 +295,7 @@ impl Field<f64> {
             el,
             control: input.into(),
             signal,
+            accepts: None,
         }
     }
 
@@ -324,6 +335,7 @@ impl Field<f64> {
             el,
             control: input.into(),
             signal,
+            accepts: None,
         }
     }
 
@@ -417,6 +429,7 @@ impl Field<i64> {
             el,
             control: input.into(),
             signal,
+            accepts: None,
         }
     }
 
@@ -448,6 +461,7 @@ impl Field<i64> {
             el,
             control: input.into(),
             signal,
+            accepts: None,
         }
     }
 
@@ -511,6 +525,7 @@ impl Field<bool> {
             el,
             control: input.into(),
             signal,
+            accepts: None,
         }
     }
 
@@ -628,6 +643,7 @@ impl Field<Option<UploadedFile>> {
             el,
             control: input.into(),
             signal,
+            accepts: None,
         }
     }
 
@@ -658,7 +674,98 @@ impl Field<Option<UploadedFile>> {
     }
 }
 
+// ---- In the address ---------------------------------------------------------
+
+impl<T: Clone + PartialEq + Display + FromStr + 'static> Field<T> {
+    /// Keeps the field's value in the page's address, as `?name=value`, so
+    /// a link to the page opens it with that value. Chainable.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// // Opened as /app/?crate=tokio, the input starts on "tokio"; typing
+    /// // "serde" makes the address /app/?crate=serde.
+    /// let name = dapp.text_input("Crate").in_address("crate");
+    ///
+    /// // Any input whose value reads back from its text: numbers,
+    /// // switches, selects and radios.
+    /// let year = dapp.select("Year", &[2024, 2025, 2026]).in_address("year");
+    /// ```
+    ///
+    /// - The address wins at the start: the field opens on its value.
+    /// - A value that does not read as the field's type, or is not one of a
+    ///   select's or radio's options, is left out, and the field keeps its
+    ///   own.
+    /// - At the value the field started with, the parameter is left out of
+    ///   the address, so an app nobody has touched keeps a plain address.
+    /// - The address changes in place: no reload, and no entry in the
+    ///   browser's history for each change. Back and Forward still move the
+    ///   field when they change the address.
+    ///
+    /// The parameter is the same Signal as
+    /// [`Dapp::query_param`](crate::app::Dapp::query_param)`(name)`.
+    pub fn in_address(self, name: &str) -> Self {
+        let param = crate::app::address::param(name);
+        let start = self.get();
+        let accepts = self.accepts.clone();
+        let read = move |text: &str| -> Option<T> {
+            let value = text.parse::<T>().ok()?;
+            accepts
+                .as_ref()
+                .is_none_or(|accepts| accepts(&value))
+                .then_some(value)
+        };
+
+        // From the address: at the start, then after Back and Forward or
+        // code that sets the parameter. No parameter means the start value.
+        let from_address = {
+            let (field, start) = (self.signal.clone(), start.clone());
+            move |text: &String| {
+                let value = if text.is_empty() {
+                    start.clone()
+                } else {
+                    match read(text) {
+                        Some(value) => value,
+                        None => return,
+                    }
+                };
+                if field.get() != value {
+                    field.set(value);
+                }
+            }
+        };
+        // To the address: the field's value, or nothing at its start value.
+        let to_address = {
+            let param = param.clone();
+            move |value: &T| {
+                let text = if *value == start {
+                    String::new()
+                } else {
+                    value.to_string()
+                };
+                if param.get() != text {
+                    param.set(text);
+                }
+            }
+        };
+
+        from_address(&param.get());
+        // What the address says now: the field's value, which also drops a
+        // parameter the field could not use.
+        to_address(&self.get());
+        dom::bind(&self.el, self.signal.subscribe(to_address));
+        dom::bind(&self.el, param.subscribe(from_address));
+        self
+    }
+}
+
 // ---- Choices --------------------------------------------------------------
+
+/// A check that a value is one of `options`.
+fn one_of<T: Clone + PartialEq + 'static>(options: &[T]) -> Accepts<T> {
+    let options = options.to_vec();
+    Rc::new(move |value| options.contains(value))
+}
 
 impl<T: Display + Clone + PartialEq + 'static> Field<T> {
     fn require_options(kind: &str, options: &[T]) {
@@ -708,6 +815,7 @@ impl<T: Display + Clone + PartialEq + 'static> Field<T> {
             el,
             control: select.into(),
             signal,
+            accepts: Some(one_of(options)),
         }
     }
 
@@ -766,6 +874,7 @@ impl<T: Display + Clone + PartialEq + 'static> Field<T> {
             el: fieldset.clone(),
             control: fieldset,
             signal,
+            accepts: Some(one_of(options)),
         }
     }
 }

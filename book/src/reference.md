@@ -47,8 +47,10 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 | `button(label)` | a `Button`: `.pressed(..)`, `.clicks()` (a `Signal<u32>`), `.disabled(..)` |
 
 `Field` methods: `value()`, `get()`, `set(v)`, `update(|v| ..)`, `with_value(v)`,
-`disabled(..)`, `set_disabled(..)` (a `bool` or a `Signal<bool>`), `control()`; plus `placeholder`, `rows`,
-`min`, `max`, `step`, `accept`, `table()` where they apply.
+`disabled(..)`, `set_disabled(..)` (a `bool` or a `Signal<bool>`), `in_address(name)`
+(kept in the page's address as `?name=value`), `control()`; plus `placeholder`, `rows`,
+`min`, `max`, `step`, `accept`, `table()` where they apply. The address itself:
+`dapp.query_param(name)`, a `Signal<String>` both ways.
 
 ## Layout (each returns a `Container`)
 

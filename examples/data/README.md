@@ -12,6 +12,7 @@ The whole shape of a data app in one file: load a table, filter it from the side
 - `DTable::from_csv` loads the orders; a computed `revenue` column is added to them.
 - The app function returns a `Result`, so loading uses `?`: if the CSV cannot be read, the app stops and the page shows the error in an error notice, below the title.
 - The sidebar's choices come from the data itself (`unique()` over a column).
+- `in_address` keeps the region and the search text in the page's address (`?region=North&product=kettle`), so a link opens the explorer as it was shared.
 - `computed!` recomputes the table from six inputs at once: region, search text, minimum units, returned orders, sort column and direction.
 - `dapp.metric` shows headline figures that follow the filtered table, shortened with `format_compact`.
 

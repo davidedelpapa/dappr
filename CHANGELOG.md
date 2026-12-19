@@ -119,6 +119,13 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   place, from the current one, then notify as `set` does:
   `score.update(|s| *s += 1)`, `cart.update(|c| c.items.push(item))`. The
   book, the docs and the examples use both. ([#33])
+- Inputs in the page's address: `field.in_address("region")` opens the field
+  on `?region=North` and writes the address when it changes, so a copied link
+  opens the app as it was shared. A value the field cannot show is ignored,
+  and at its starting value the parameter is left out. `dapp.query_param(name)`
+  gives the parameter as a `Signal<String>`, both ways. The address changes
+  in place, with no history entry per change, and follows Back and Forward.
+  The `data` example keeps its region and search in the address. ([#43])
 
 #### Data ([#3], [#4])
 
@@ -516,3 +523,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#40]: https://github.com/davidedelpapa/dappr/pull/40
 [#41]: https://github.com/davidedelpapa/dappr/pull/41
 [#42]: https://github.com/davidedelpapa/dappr/pull/42
+[#43]: https://github.com/davidedelpapa/dappr/pull/43
