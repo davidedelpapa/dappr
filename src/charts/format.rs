@@ -32,7 +32,7 @@ pub(super) fn text_width(text: &str) -> f64 {
 }
 
 /// Adds thousands separators to the integer part of a plain decimal number.
-fn group_thousands(number: &str) -> String {
+pub(crate) fn group_thousands(number: &str) -> String {
     let (sign, rest) = match number.strip_prefix('-') {
         Some(rest) => ("-", rest),
         None => ("", number),

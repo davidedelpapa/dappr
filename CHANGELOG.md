@@ -153,6 +153,18 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   `.body(text)`. `fetch_table`, `fetch_text` and `get_text` take one, or a
   Signal of one, wherever they took a URL, which still works as a `GET`. Its
   `Debug` output leaves out header values and the body. ([#42])
+- Tables to work with ([#46]):
+  - every table sorts by a column when its header is clicked: numbers
+    largest first, text A to Z, then the other way, then the data's own
+    order, with missing values last; `Table::sort_by` starts it sorted;
+  - `Table::search` adds a search box that keeps the rows with every word
+    typed, in any column, and says how many match;
+  - `Table::format` writes a column's numbers in a `Format`: `Compact`,
+    `Decimals(n)`, `Percent(n)` or your own with `Format::with`;
+  - `Table::link` makes a column's cells links, to `http:`, `https:`,
+    `mailto:` or same-site addresses only;
+  - `Table::row_clicked` and `Table::selected` follow the row clicked or
+    picked with the keyboard, and mark it.
 
 #### Charts ([#5], [#6], [#7])
 
@@ -537,3 +549,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#43]: https://github.com/davidedelpapa/dappr/pull/43
 [#44]: https://github.com/davidedelpapa/dappr/pull/44
 [#45]: https://github.com/davidedelpapa/dappr/pull/45
+[#46]: https://github.com/davidedelpapa/dappr/pull/46

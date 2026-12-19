@@ -116,7 +116,7 @@ pub mod prelude {
     pub use crate::components::nav::{Nav, NavDropdown};
     pub use crate::components::notice::Notice;
     pub use crate::components::status::LoadStatus;
-    pub use crate::components::table::Table;
+    pub use crate::components::table::{Format, Table};
     pub use crate::components::text::*;
     #[cfg(feature = "csv")]
     pub use crate::data::csv::CsvOptions;

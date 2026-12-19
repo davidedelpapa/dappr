@@ -29,6 +29,7 @@ mod tests;
 
 pub(crate) use dates::parse_offset;
 pub use dates::{parse_date, parse_date_with};
+pub(crate) use format::group_thousands;
 pub use format::{escape, format_compact, format_value};
 pub use histogram::histogram_table;
 pub(crate) use histogram::histogram_table_named;

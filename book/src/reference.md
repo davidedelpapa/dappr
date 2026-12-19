@@ -67,7 +67,7 @@ clone is another handle to the same component.
 
 | Method | Shows |
 |---|---|
-| `table(source)` | a table; `.max_rows(n)` |
+| `table(source)` | a table, sorted by clicking a header; `.max_rows(n)`, `.sort_by(column, desc)`, `.search()`, `.format(column, Format::…)`, `.link(column, \|row\| …)`, `.row_clicked(\|row\| …)`, `.selected()` |
 | `line_chart`, `area_chart`, `bar_chart`, `scatter_chart` `(source, x, &[y..])` | charts |
 | `histogram(source, column)` | a histogram; `.bins(n)` |
 | `metric(label, value)` | a headline figure; `.delta(change, suffix)`, `.lower_is_better()` |

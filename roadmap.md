@@ -30,6 +30,9 @@ Content
 - Buttons (outside forms) -- OK (`button`, with `pressed`, `clicks` and `disabled`; spaced like inputs, with no `<form>` around them)
 
 - Tables -- OK (`dapp.table`, static or from a `Signal<DTable>`)
+  - sorting by header, search, formats per column, links in cells and
+    clickable rows -- OK (`.sort_by()`, `.search()`, `.format()`, `.link()`,
+    `.row_clicked()`, `.selected()`)
 
 - Toc, built automatically from the page's titles and headers *(rustream: `<Page>` + `<Toc>`)*
 

@@ -138,17 +138,35 @@ right.histogram(&shown, "revenue")
 # }
 ```
 
-## Step 6: the table, with a choice of order
+## Step 6: the table, and the order clicked
+
+Every table sorts by a column when its header is clicked, so the table needs
+no inputs of its own. Money reads best with two decimals, and an order clicked
+in the table is shown on its own, in the sidebar:
 
 ```rust
 # use dappr::prelude::*;
-# fn demo(dapp: &Dapp, sidebar: Container, orders: DTable, shown: Signal<DTable>) {
-sidebar.subheader("Order");
-let sort_by = sidebar.select("Sort by", &orders.headers()).value();
-let descending = sidebar.switch("Largest first", false).value();
+# fn demo(dapp: &Dapp, sidebar: Container, shown: Signal<DTable>) {
+let table = dapp
+    .table(&shown)
+    .format("unit_price", Format::Decimals(2))
+    .format("revenue", Format::Decimals(2));
 
-let sorted = computed!(shown, sort_by, descending => shown.sort_by(&sort_by, descending));
-dapp.table(&sorted);
+// The row clicked, as its index in `shown`; `None` again when the filters
+// change it.
+let picked = table.selected();
+sidebar.subheader("Order");
+sidebar.text(computed!(picked, shown => {
+    match picked.and_then(|index| shown.row(index)) {
+        Some(order) => format!(
+            "Order {}: {} \u{d7} {}",
+            order.get("order_id").map(Cell::to_string).unwrap_or_default(),
+            order.get("units").map(Cell::to_string).unwrap_or_default(),
+            order.text("product").unwrap_or_default(),
+        ),
+        None => "Click an order to see it here.".to_string(),
+    }
+}));
 # }
 ```
 
@@ -186,9 +204,6 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
     let search = sidebar.text_input("Product contains").placeholder("e.g. coffee").value();
     let min_units = sidebar.slider("At least this many units", 1.0, 12.0, 1.0).value();
     let hide_returned = sidebar.checkbox("Hide returned orders", false).value();
-    sidebar.subheader("Order");
-    let sort_by = sidebar.select("Sort by", &orders.headers()).value();
-    let descending = sidebar.switch("Largest first", false).value();
 
     // The selection
     let shown = computed!(region, search, min_units, hide_returned => {
@@ -225,9 +240,24 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
         .title("Order sizes")
         .x_label("Revenue of the order");
 
-    // Table
-    let sorted = computed!(shown, sort_by, descending => shown.sort_by(&sort_by, descending));
-    dapp.table(&sorted);
+    // Table, and the order clicked
+    let table = dapp
+        .table(&shown)
+        .format("unit_price", Format::Decimals(2))
+        .format("revenue", Format::Decimals(2));
+    let picked = table.selected();
+    sidebar.subheader("Order");
+    sidebar.text(computed!(picked, shown => {
+        match picked.and_then(|index| shown.row(index)) {
+            Some(order) => format!(
+                "Order {}: {} \u{d7} {}",
+                order.get("order_id").map(Cell::to_string).unwrap_or_default(),
+                order.get("units").map(Cell::to_string).unwrap_or_default(),
+                order.text("product").unwrap_or_default(),
+            ),
+            None => "Click an order to see it here.".to_string(),
+        }
+    }));
     Ok(())
 }
 ```
