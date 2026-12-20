@@ -480,10 +480,11 @@ fn test_rows_can_be_clicked_and_picked_from_the_keyboard() {
     // New data: nothing is picked.
     source.set(crates().head(2));
     assert_eq!(picked.get(), None);
-    assert!(el
-        .query_selector("tbody tr[aria-current]")
-        .unwrap()
-        .is_none());
+    assert!(
+        el.query_selector("tbody tr[aria-current]")
+            .unwrap()
+            .is_none()
+    );
     assert_eq!(clicked.borrow().len(), 3);
 }
 

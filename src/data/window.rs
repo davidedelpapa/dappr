@@ -160,11 +160,7 @@ impl Window {
                     .collect();
                 order.sort_by(|&a, &b| {
                     let order = cells[a].compare(cells[b]);
-                    if descending {
-                        order.reverse()
-                    } else {
-                        order
-                    }
+                    if descending { order.reverse() } else { order }
                 });
                 let mut ranks = vec![Cell::Null; cells.len()];
                 for (place, &at) in order.iter().enumerate() {

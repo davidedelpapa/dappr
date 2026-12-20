@@ -13,8 +13,8 @@
 // new: every text and attribute in its HTML is escaped, so cell text is never
 // read as HTML, and it no longer cuts text cells to 7 characters.
 use crate::charts::{escape, format_compact, format_value, group_thousands};
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::data::table::{Cell, DTable, Row};
 use crate::framework::dom;
 use crate::framework::traits::Component;

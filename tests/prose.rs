@@ -177,12 +177,13 @@ fn test_markdown_and_latex_macros() {
 
     total.set(8);
     assert_eq!(one(&card, "strong").text_content().unwrap(), "8");
-    assert!(card
-        .query_selector_all("math")
-        .unwrap()
-        .item(1)
-        .unwrap()
-        .text_content()
-        .unwrap()
-        .contains('8'));
+    assert!(
+        card.query_selector_all("math")
+            .unwrap()
+            .item(1)
+            .unwrap()
+            .text_content()
+            .unwrap()
+            .contains('8')
+    );
 }

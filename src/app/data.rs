@@ -11,8 +11,8 @@
 //! [`Dapp::load_status`] reports on.
 use crate::app::Dapp;
 use crate::charts::ChartKind;
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::components::chart::Chart;
 use crate::components::drawing::{Canvas, Svg};
 use crate::components::metric::Metric;

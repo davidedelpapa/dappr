@@ -9,8 +9,8 @@
 // `<Canvas>` / `<CanvasElement>` (src/components/canvas.rs). The drawing
 // callback of `<CanvasElement>` became `Canvas::draw`; the fixed canvas id
 // rustream had a TODO about is now generated, one per canvas.
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use std::cell::Cell;

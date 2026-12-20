@@ -1,8 +1,8 @@
 use crate::communication::subscription::Subscription;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
-use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 
 type Callback<T> = Rc<RefCell<Box<dyn FnMut(&T)>>>;
 

@@ -4,7 +4,7 @@
 use dappr::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
-use web_sys::{window, HtmlSelectElement};
+use web_sys::{HtmlSelectElement, window};
 
 wasm_bindgen_test_configure!(run_in_browser);
 

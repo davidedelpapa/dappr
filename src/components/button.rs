@@ -1,6 +1,6 @@
+use crate::communication::IntoSignal;
 use crate::communication::dispatcher::Dispatcher;
 use crate::communication::signals::Signal;
-use crate::communication::IntoSignal;
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use web_sys::HtmlElement;

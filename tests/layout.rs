@@ -2,7 +2,7 @@
 use dappr::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
-use web_sys::{window, Document, Element};
+use web_sys::{Document, Element, window};
 
 wasm_bindgen_test_configure!(run_in_browser);
 
@@ -176,12 +176,14 @@ fn test_with_redirects_text_macro_and_restores() {
         "inner-1inner-2outer-1outer-2"
     );
     assert!(!outer.text_content().unwrap().contains("page-level"));
-    assert!(document()
-        .get_element_by_id("dapp")
-        .unwrap()
-        .text_content()
-        .unwrap()
-        .contains("page-level-after-with"));
+    assert!(
+        document()
+            .get_element_by_id("dapp")
+            .unwrap()
+            .text_content()
+            .unwrap()
+            .contains("page-level-after-with")
+    );
 }
 
 /// `with` returns whatever its body returns.
@@ -208,11 +210,12 @@ fn test_sidebar_is_single_and_sits_before_the_app() {
     assert_eq!(sidebar.text_content().unwrap(), "from the pagefrom a card");
     let app = document().get_element_by_id("dapp").unwrap();
     assert_eq!(sidebar.next_element_sibling().unwrap(), app);
-    assert!(app
-        .parent_element()
-        .unwrap()
-        .class_list()
-        .contains("dappr-has-sidebar"));
+    assert!(
+        app.parent_element()
+            .unwrap()
+            .class_list()
+            .contains("dappr-has-sidebar")
+    );
 }
 
 /// A container can be removed with everything in it.

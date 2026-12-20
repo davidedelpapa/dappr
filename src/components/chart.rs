@@ -12,19 +12,19 @@
 //! - a **"Show data" table** with the plotted values, so nothing can only
 //!   be read by hovering or by telling colours apart.
 use crate::charts::{
-    format_value, histogram_table_named, prepare, render_prepared, ChartKind, ChartSpec, Layout,
+    ChartKind, ChartSpec, Layout, format_value, histogram_table_named, prepare, render_prepared,
 };
+use crate::communication::IntoSignal;
 use crate::communication::signals::Signal;
 use crate::communication::subscription::Subscription;
-use crate::communication::IntoSignal;
 use crate::components::table::Table;
 use crate::data::table::{DTable, IntoColumns};
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use std::cell::RefCell;
 use std::rc::Rc;
-use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 use web_sys::{Element, HtmlElement, KeyboardEvent, MouseEvent, ResizeObserver};
 
 /// Width used until the chart knows how wide its place on the page is.

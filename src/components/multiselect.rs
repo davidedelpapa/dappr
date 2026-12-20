@@ -5,8 +5,8 @@
 //! finds more, with the same suggestions as
 //! [`Field::suggest`](crate::components::field::Field::suggest). Its value
 //! is a `Vec<T>` of the options picked, in the order they were picked.
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::components::field::Field;
 use crate::components::suggest::{self, Behaviour};
 use crate::framework::dom;

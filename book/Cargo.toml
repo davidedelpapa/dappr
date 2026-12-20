@@ -3,6 +3,7 @@ name = "dappr-book"
 version = "0.0.0"
 description = "Checks the Dappr book: its code examples compile and run, and its links lead somewhere"
 edition.workspace = true
+rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 publish = false

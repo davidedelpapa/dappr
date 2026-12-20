@@ -5,11 +5,11 @@ use super::format::{
     escape, format_log_tick, format_tick, format_value, left_out_note, shorten, text_width,
 };
 use super::histogram::bins_of;
-use super::scale::{log_ticks, nice_ticks, padded, whole_ticks, Scale};
+use super::scale::{Scale, log_ticks, nice_ticks, padded, whole_ticks};
+use super::series::Prepared;
 #[cfg(test)]
 use super::series::prepare;
-use super::series::Prepared;
-use super::{ChartKind, ChartSpec, Layout, Plot, PointLayout, RowLayout, SeriesLayout, FONT_SIZE};
+use super::{ChartKind, ChartSpec, FONT_SIZE, Layout, Plot, PointLayout, RowLayout, SeriesLayout};
 use crate::data::table::{Cell, DTable};
 use std::fmt::Write;
 

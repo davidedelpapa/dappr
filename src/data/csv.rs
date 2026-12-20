@@ -13,8 +13,8 @@
 // crate's ReaderBuilder. What changed: it returns a Result instead of
 // silently dropping bad records, cells are typed instead of all strings, and
 // a file without headers no longer loses its first row.
-use super::table::{Cell, DTable};
 use super::DataError;
+use super::table::{Cell, DTable};
 use ::csv::{ReaderBuilder, Trim};
 
 /// How to read a CSV file. Start from [`CsvOptions::new`], change what you

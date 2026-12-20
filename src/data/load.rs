@@ -1,7 +1,7 @@
 //! Data that arrives later: [`Loadable`], the state of something being
 //! loaded, and [`parse_table`], which picks the right parser for a file.
-use super::table::DTable;
 use super::DataError;
+use super::table::DTable;
 use std::fmt;
 
 /// The state of something that is loaded at runtime -- fetched from a URL,
