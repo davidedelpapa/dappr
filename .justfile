@@ -14,6 +14,13 @@ test:
 sizes *baseline:
     scripts/wasm-sizes.sh {{baseline}}
 
+# Dappr and four Python data-app frameworks, measured with the same app
+# (see bench/README.md). Downloads about 600 MB into target/bench the first
+# time, then takes about ten minutes.
+bench *options:
+    bench/setup.sh
+    node bench/measure.js {{options}}
+
 clean:
     cargo clean
 

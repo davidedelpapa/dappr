@@ -1,0 +1,1450 @@
+{
+  "date": "2026-12-20T07:50:54.220Z",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cores": 4,
+    "memoryGiB": 16,
+    "os": "Linux 6.18.44-fc-v3140",
+    "node": "v22.23.5"
+  },
+  "versions": {
+    "dappr": "0.1.0 (3612324)",
+    "stlite": "1.14.0",
+    "pyodide": "314.0.3",
+    "python": "3.13.18",
+    "streamlit": "1.68.0",
+    "dash": "4.5.2",
+    "shiny": "1.11.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "plotly": "7.2.0",
+    "matplotlib": "3.11.2",
+    "chromium": "158.0.8127.88"
+  },
+  "settings": {
+    "runs": 3,
+    "sizes": [
+      10000,
+      50000,
+      200000
+    ],
+    "quietMs": 750,
+    "filters": [
+      "web",
+      "tokio",
+      "json-",
+      "data",
+      "zip",
+      "rand",
+      "sql"
+    ]
+  },
+  "samples": [
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 139.5
+    },
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 120371200
+    },
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 114.80000000004657
+    },
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 120806400
+    },
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 101.30000000004657
+    },
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 120008704
+    },
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 102.10000000009313
+    },
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 96.5999999998603
+    },
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 94.19999999995343
+    },
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 9.599999999860302
+    },
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 7.199999999953434
+    },
+    {
+      "app": "dappr",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 6.5
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 205.20000000018626
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 162001920
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 193.69999999995343
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 162049024
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 193.30000000004657
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 161548288
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 206
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 179.30000000004657
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 191.60000000009313
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 26.5
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 24.199999999953434
+    },
+    {
+      "app": "dappr",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 23
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 642.6000000000931
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 320459776
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 638.3999999999069
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 320014336
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 630.6000000000931
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 321306624
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 621.5
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 620.6999999999534
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 616.8000000000466
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 86.5
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 70.5999999998603
+    },
+    {
+      "app": "dappr",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 69
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 9633.700000000186
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 797221888
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 9402.699999999953
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 796111872
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 9449.800000000047
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 795011072
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 9296.699999999953
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 9363.200000000186
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 9115.100000000093
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 349.69999999995343
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 359.10000000009313
+    },
+    {
+      "app": "stlite",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 351.39999999990687
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 9485.800000000047
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 809144320
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 9660
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 813575168
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 9576.699999999953
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 809323520
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 9390.300000000047
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 9364.199999999953
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 9523.199999999953
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 351.89999999990687
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 388
+    },
+    {
+      "app": "stlite",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 373.39999999990687
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 10053.699999999953
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 857954304
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 9639.59999999986
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 860209152
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 9749.600000000093
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 860353536
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 9554.800000000047
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 10033.59999999986
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 9805.59999999986
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 397.5
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 390.39999999990687
+    },
+    {
+      "app": "stlite",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 369.70000000018626
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "server start",
+      "value": 612
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 1849
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 139596800
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "server memory",
+      "value": 194409472
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "server start",
+      "value": 407
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 1801.8999999999069
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 140276736
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "server memory",
+      "value": 196377600
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "server start",
+      "value": 423
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 1794.1000000000931
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 139627520
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "server memory",
+      "value": 196281344
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 655.2000000001863
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 678.2999999998137
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 654.3999999999069
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 308.70000000018626
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 313.70000000018626
+    },
+    {
+      "app": "streamlit",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 299.10000000009313
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "server start",
+      "value": 608
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 1883.8000000002794
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 138637312
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "server memory",
+      "value": 203174912
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "server start",
+      "value": 610
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 1832.6000000000931
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 140408832
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "server memory",
+      "value": 203152384
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "server start",
+      "value": 609
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 1614.3999999999069
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 136425472
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "server memory",
+      "value": 203542528
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 685.1000000000931
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 720.3999999999069
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 619.2000000001863
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 309.60000000009313
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 307.1999999997206
+    },
+    {
+      "app": "streamlit",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 304.39999999990687
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "server start",
+      "value": 610
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 1747.3999999999069
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 138882048
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "server memory",
+      "value": 278759424
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "server start",
+      "value": 611
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 1746.3000000002794
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 140104704
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "server memory",
+      "value": 278849536
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "server start",
+      "value": 609
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 1785.7000000001863
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 141405184
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "server memory",
+      "value": 279118848
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 635.8000000002794
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 589.3999999999069
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 693.3999999999069
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 297.39999999990687
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 319
+    },
+    {
+      "app": "streamlit",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 299.29999999981374
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "server start",
+      "value": 1010
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 328.29999999981374
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 97302528
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "server memory",
+      "value": 194320384
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "server start",
+      "value": 807
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 322.29999999981374
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 97317888
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "server memory",
+      "value": 194880512
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "server start",
+      "value": 803
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 315
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 97872896
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "server memory",
+      "value": 194554880
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 211.89999999990687
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 214
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 215.79999999981374
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 105.79999999981374
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 100.10000000009313
+    },
+    {
+      "app": "shiny",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 98.89999999990687
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "server start",
+      "value": 807
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 315.09999999962747
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 97269760
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "server memory",
+      "value": 200579072
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "server start",
+      "value": 804
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 320.20000000018626
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 98162688
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "server memory",
+      "value": 200749056
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "server start",
+      "value": 807
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 316.89999999990687
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 97402880
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "server memory",
+      "value": 200912896
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 203.5
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 196.6999999997206
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 204.10000000009313
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 183.3000000002794
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 182.10000000009313
+    },
+    {
+      "app": "shiny",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 182.60000000009313
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "server start",
+      "value": 807
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 318.5
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 97570816
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "server memory",
+      "value": 259397632
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "server start",
+      "value": 807
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 319.39999999990687
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 98205696
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "server memory",
+      "value": 259245056
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "server start",
+      "value": 1009
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 364
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 97932288
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "server memory",
+      "value": 259789824
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 254.70000000018626
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 248.10000000009313
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 262.09999999962747
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 201.6999999997206
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 200
+    },
+    {
+      "app": "shiny",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 199.60000000009313
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "server start",
+      "value": 611
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 949.7999999998137
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 215149568
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "server memory",
+      "value": 178182144
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "server start",
+      "value": 610
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 947.6000000000931
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 214154240
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "server memory",
+      "value": 177534976
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "server start",
+      "value": 611
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "cold load",
+      "value": 951.5
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "tab memory",
+      "value": 215246848
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "server memory",
+      "value": 177629184
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 900.7000000001863
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 953
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "warm load",
+      "value": 950.7000000001863
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 171.70000000018626
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 118.29999999981374
+    },
+    {
+      "app": "dash",
+      "rows": 10000,
+      "kind": "reaction",
+      "value": 87.89999999990687
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "server start",
+      "value": 612
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 976.5999999996275
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 216318976
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "server memory",
+      "value": 183883776
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "server start",
+      "value": 608
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 984.8999999999069
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 216267776
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "server memory",
+      "value": 184083456
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "server start",
+      "value": 610
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "cold load",
+      "value": 961.6999999997206
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "tab memory",
+      "value": 214650880
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "server memory",
+      "value": 183932928
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 940.1000000000931
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 939.5
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "warm load",
+      "value": 961
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 249
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 211.89999999990687
+    },
+    {
+      "app": "dash",
+      "rows": 50000,
+      "kind": "reaction",
+      "value": 201.3000000002794
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "server start",
+      "value": 611
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 977.8999999999069
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 215383040
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "server memory",
+      "value": 239360000
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "server start",
+      "value": 611
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 968.1000000000931
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 215385088
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "server memory",
+      "value": 239711232
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "server start",
+      "value": 609
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "cold load",
+      "value": 951.6000000000931
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "tab memory",
+      "value": 214530048
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "server memory",
+      "value": 239212544
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 989
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 952.1000000000931
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "warm load",
+      "value": 949.2000000001863
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 224.20000000018626
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 207.39999999990687
+    },
+    {
+      "app": "dash",
+      "rows": 200000,
+      "kind": "reaction",
+      "value": 226.60000000009313
+    }
+  ],
+  "blankTabMemory": 45915136
+}

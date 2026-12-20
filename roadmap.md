@@ -166,3 +166,7 @@ Packaging
   started (`csv`, `json`, `markdown`, `latex`, `ndarray`, `sanitizehtml`), so
   apps only pay in wasm size for what they use *(rustream; its README notes
   3-4 MB wasm files as the problem this addresses)*
+
+- Benchmarks against the Python data-app frameworks -- OK (`bench/`: the
+  same app in Dappr, stlite, Streamlit, Shiny and Dash; time to first use,
+  reaction, memory; the book's "How Dappr compares")

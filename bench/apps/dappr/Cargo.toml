@@ -1,0 +1,12 @@
+[package]
+name = "bench_dappr"
+version = "0.1.0"
+edition = "2021"
+description = "Dappr's app for the benchmarks in bench/"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+dappr = { path = "../../../" }

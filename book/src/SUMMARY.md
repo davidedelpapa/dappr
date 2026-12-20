@@ -41,3 +41,4 @@
 
 - [Cargo features](features.md)
 - [Quick reference](reference.md)
+- [How Dappr compares](benchmarks.md)

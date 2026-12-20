@@ -46,6 +46,7 @@ chapters! {
     Recipes: "recipes.md",
     Features: "features.md",
     Reference: "reference.md",
+    Benchmarks: "benchmarks.md",
 }
 
 #[cfg(test)]
