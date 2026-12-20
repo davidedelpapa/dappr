@@ -326,6 +326,14 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   then works in it, and an `Err` is shown on the page as an error notice,
   below what the app had built. It is written with `{:#}`, so an
   `anyhow::Error` shows its whole chain of causes.
+- A panic is reported instead of stopping the app silently. Before, the
+  browser showed only `RuntimeError: unreachable`, and the page stayed as it
+  was. `#[dappr::main]` now installs a panic hook, so a panic, while the app
+  function runs or later in a callback, is written to the console with its
+  message and place (``called `Option::unwrap()` on a `None` value
+  (src/lib.rs:7:43)``), and shown once at the end of the page as an error
+  notice. It works in release builds too, and adds about 1 KiB gzipped to
+  an app.
 - Notices: `error`, `warning`, `info` and `success`, on the page and on every
   container. Each is a tinted box with a coloured edge and its own icon, in
   light and dark, showing fixed text or following a Signal, and returns a
