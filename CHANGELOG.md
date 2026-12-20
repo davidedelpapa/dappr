@@ -539,7 +539,7 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   | `Button::new(..)`, `Table::new(..)`, `Field::text(..)` and the other standalone constructors | `dapp.button(..)`, `dapp.table(..)`, `dapp.text_input(..)`: nothing could put a component built on its own on the page. The constructors are hidden from the documentation |
   | `dappr::charts::{ChartKind, ChartSpec, Layout, Plot, render, histogram_table, escape, MAX_SERIES}` | internal; `format_value`, `format_compact` and `parse_date` stay. `ChartKind` and `ChartSpec` leave the prelude |
   | `dappr::framework::dom` | hidden from the documentation: it is Dappr's own plumbing |
-  | `signal.update_after_delay(value, ms)` with an `i32` | the same with a `u32` |
+  | `signal.update_after_delay(value, ms)`, `ms` an `i32` | `signal.set_after_delay(value, ms)`, `ms` a `u32`: it sets a value, as `set` does, while `update` takes a closure |
 
 ### Fixed
 

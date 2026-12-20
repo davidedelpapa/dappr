@@ -114,7 +114,7 @@ dapp.text(&status);
 
 dapp.button("Save").pressed(clone!(status => move || {
     status.set("Saved.".to_string());
-    status.update_after_delay(String::new(), 2000);   // clear after 2 s
+    status.set_after_delay(String::new(), 2000);   // clear after 2 s
 }));
 # }
 ```

@@ -358,8 +358,16 @@ impl<T: Clone + 'static> Signal<T> {
         self.inner.callbacks.borrow().len()
     }
 
-    /// Sets the Signal to `new_value` after `delay_ms` milliseconds.
-    pub fn update_after_delay(&self, new_value: T, delay_ms: u32) {
+    /// [`set`](Signal::set)s the Signal to `new_value` after `delay_ms`
+    /// milliseconds: a message that clears itself, a status that turns back.
+    /// The Signal is kept until then, even if nothing else holds it.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// let status = Signal::new("Saved.".to_string());
+    /// status.set_after_delay(String::new(), 2000); // cleared after 2 s
+    /// ```
+    pub fn set_after_delay(&self, new_value: T, delay_ms: u32) {
         // The browser's timer takes an i32; longer than 24 days is capped.
         let delay_ms = i32::try_from(delay_ms).unwrap_or(i32::MAX);
         let signal = self.clone();

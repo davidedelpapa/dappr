@@ -481,3 +481,22 @@ fn test_dropping_a_clone_keeps_the_component_and_unmount_through_any_ends_it() {
     assert!(!element.is_connected());
     assert_eq!(name.subscriber_count(), 0);
 }
+
+/// `set_after_delay` sets the value once the delay is over. It keeps the
+/// Signal until then, even with no other handle left, and lets it go after.
+#[wasm_bindgen_test]
+async fn test_set_after_delay_sets_the_value_later() {
+    let message = Signal::new("Saving…".to_string());
+    message.set_after_delay("Saved.".to_string(), 5);
+    assert_eq!(message.get(), "Saving…");
+    settle().await;
+    assert_eq!(message.get(), "Saved.");
+
+    let counter = Signal::new(0);
+    let weak = counter.downgrade();
+    counter.set_after_delay(1, 5);
+    drop(counter);
+    assert!(weak.upgrade().is_some(), "kept until the delay is over");
+    settle().await;
+    assert!(weak.upgrade().is_none(), "let go once it has been set");
+}
