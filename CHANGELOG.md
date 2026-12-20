@@ -86,6 +86,20 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   A hidden component keeps its state and takes no room; a hidden sidebar
   gives its width to the page, and a hidden column its share to the other
   columns. Calling it again replaces the previous condition. ([#25])
+- Centering and widths ([#51]):
+  - `centered()` on every component puts its text, and the component itself
+    when it is narrower than its row, in the middle of the row. On a
+    container it centers everything in it, while the container keeps its
+    width.
+  - `max_width(rem)` on every component: at most that wide, in the middle of
+    its row, for a form or a login box.
+  - `Container::middle()`: at least as tall as the window below the nav bar,
+    with its content in the middle of that height.
+  - `dapp.page_width(PageWidth::Narrow)`: a 46rem reading column, as
+    Streamlit's default layout; `Full` is the whole window, as its
+    `layout="wide"`; `Normal`, Pico's container, stays the default.
+  - A button in a plain `container()` now has room below it, as it has
+    everywhere else.
 
 #### Inputs and derived values ([#3])
 
@@ -622,3 +636,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#48]: https://github.com/davidedelpapa/dappr/pull/48
 [#49]: https://github.com/davidedelpapa/dappr/pull/49
 [#50]: https://github.com/davidedelpapa/dappr/pull/50
+[#51]: https://github.com/davidedelpapa/dappr/pull/51

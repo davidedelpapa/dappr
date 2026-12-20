@@ -229,6 +229,77 @@ On screens narrower than 768px the menu folds behind a ☰ button, which
 opens it as a list below the bar. The button shows only when the menu has
 something in it.
 
+## Centering and widths
+
+`centered()` puts any component in the middle of its row: its text, and the
+component itself when it is narrower than the row, as a button or an image
+is. On a container it centers everything in it, including what is added
+later:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+dapp.title("Crate Pulse").centered();
+
+let hero = dapp.container().centered();
+hero.text("The Rust ecosystem, live.");
+hero.button("Look up a crate");
+# }
+```
+
+The container itself keeps its place and width, so a centered column stays as
+wide as the others. Table cells and the text typed in a field keep their own
+alignment.
+
+`max_width(rem)` makes a component at most that wide, in the middle of its
+row: a narrower column for a form or a login box. What is in it stays
+aligned as it was; add `centered()` for that too.
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let login = dapp.card_titled("Sign in").max_width(24);
+login.text_input("Name");
+login.button("Sign in");
+# }
+```
+
+The width is in rem, the height of the page's text: 16 pixels on a phone, up
+to 21 on a wide screen, since Pico scales the text with the window. A line of
+32rem holds about 65 characters. On a narrower screen the component takes the
+whole row, as before.
+
+`middle()` makes a container at least as tall as the window below the nav
+bar, with its content in the middle of that height: a welcome screen, or a
+message while there is nothing to show yet.
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let welcome = dapp.container().centered().middle();
+welcome.title("Welcome");
+welcome.button("Begin");
+# }
+```
+
+For the whole page, `page_width` picks one of three widths:
+
+| `PageWidth` | The page is | Streamlit |
+|---|---|---|
+| `Narrow` | one reading column of at most 46rem, in the middle | `layout="centered"` |
+| `Normal` | Pico's container, up to 1450 pixels (the default) | |
+| `Full` | the whole window, less a small margin | `layout="wide"` |
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+dapp.page_width(PageWidth::Full);
+# }
+```
+
+It is the page's width whichever container it is called on. On screens
+narrower than the width chosen, the page fills the screen as usual.
+
 ## Nesting
 
 Containers have every method the page has, including the layout ones:
