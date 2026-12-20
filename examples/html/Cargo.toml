@@ -14,5 +14,5 @@ dappr = { path = "../../" }
 
 [features]
 # On by default so the example shows the sanitized variants too.
-default = ["sanitizehtml"]
-sanitizehtml = ["dappr/sanitizehtml"]
+default = ["sanitize"]
+sanitize = ["dappr/sanitize"]

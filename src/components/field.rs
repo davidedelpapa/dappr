@@ -121,8 +121,8 @@ impl<T: Clone + 'static> Field<T> {
     }
 
     /// Sets the value. The control on the page updates to match.
-    pub fn set(&self, value: T) {
-        self.signal.set(value);
+    pub fn set(&self, value: impl Into<T>) {
+        self.signal.set(value.into());
     }
 
     /// Changes the value in place, as [`Signal::update`] does. The control
@@ -141,8 +141,8 @@ impl<T: Clone + 'static> Field<T> {
     }
 
     /// Chainable form of [`set`](Field::set), to give a field its starting
-    /// value: `dapp.text_input("Name").with_value("Ada".to_string())`.
-    pub fn with_value(self, value: T) -> Self {
+    /// value: `dapp.text_input("Name").with_value("Ada")`.
+    pub fn with_value(self, value: impl Into<T>) -> Self {
         self.set(value);
         self
     }
@@ -177,7 +177,7 @@ impl<T: Clone + 'static> Field<T> {
 
     /// The control itself (`<input>`, `<select>`, `<textarea>`, or the
     /// `<fieldset>` of a radio group), as opposed to
-    /// [`get_element`](Component::get_element), which is the whole field
+    /// [`element`](Component::element), which is the whole field
     /// including its label.
     pub fn control(&self) -> &HtmlElement {
         &self.control
@@ -191,8 +191,21 @@ impl<T: Clone + 'static> Field<T> {
     }
 }
 
+/// Shows the value and the element: `Field { value: 42.0, element: <label> }`.
+impl<T: std::fmt::Debug> std::fmt::Debug for Field<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Field")
+            .field("value", &self.signal)
+            .field(
+                "element",
+                &crate::framework::traits::ElementSummary(&self.el),
+            )
+            .finish()
+    }
+}
+
 impl<T> Component for Field<T> {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }
@@ -201,6 +214,7 @@ impl<T> Component for Field<T> {
 
 impl Field<String> {
     /// A single-line text input.
+    #[doc(hidden)]
     pub fn text(label: &str) -> Self {
         let input = input_el("text");
         let signal = Signal::new(String::new());
@@ -229,6 +243,7 @@ impl Field<String> {
     }
 
     /// A multi-line text input.
+    #[doc(hidden)]
     pub fn textarea(label: &str) -> Self {
         let area: HtmlTextAreaElement = dom::create_element("textarea").unchecked_into();
         let signal = Signal::new(String::new());
@@ -286,7 +301,7 @@ impl Field<String> {
     ///   of it, or a [`Signal`] of a `Vec`. Call it once per input.
     ///
     /// # Panics
-    /// On a [`textarea`](Field::textarea): suggestions are for one line.
+    /// On a [`textarea`](crate::app::Dapp::textarea): suggestions are for one line.
     pub fn suggest<S: Display + Clone + 'static>(self, options: impl IntoSignal<Vec<S>>) -> Self {
         let input: HtmlInputElement =
             self.control.clone().dyn_into().unwrap_or_else(|_| {
@@ -319,7 +334,7 @@ impl Field<String> {
         self
     }
 
-    /// Number of visible text lines, for a [`textarea`](Field::textarea).
+    /// Number of visible text lines, for a [`textarea`](crate::app::Dapp::textarea).
     /// Chainable.
     pub fn rows(self, rows: u32) -> Self {
         self.control_attribute("rows", &rows.to_string())
@@ -360,6 +375,7 @@ impl Field<f64> {
     /// the allowed range.
     ///
     /// While the box is empty or not a number, the value stays what it last was.
+    #[doc(hidden)]
     pub fn number(label: &str, initial: f64) -> Self {
         let input = input_el("number");
         // Without this, browsers flag any decimal as invalid.
@@ -377,6 +393,7 @@ impl Field<f64> {
     /// A slider from `min` to `max`. The current value is shown next to the
     /// label. Between whole numbers it moves in steps of 1; otherwise it
     /// moves freely. Use [`step`](Field::step) to choose the step yourself.
+    #[doc(hidden)]
     pub fn slider(label: &str, min: f64, max: f64, initial: f64) -> Self {
         let input = input_el("range");
         // Range before value: the browser clamps the value to the range it
@@ -431,19 +448,19 @@ impl Field<f64> {
     }
 
     /// Smallest allowed value. Chainable.
-    pub fn min(self, min: f64) -> Self {
-        self.range_attribute("min", min)
+    pub fn min(self, min: impl Into<f64>) -> Self {
+        self.range_attribute("min", min.into())
     }
 
     /// Largest allowed value. Chainable.
-    pub fn max(self, max: f64) -> Self {
-        self.range_attribute("max", max)
+    pub fn max(self, max: impl Into<f64>) -> Self {
+        self.range_attribute("max", max.into())
     }
 
-    /// Distance between allowed values: `1.0` for whole numbers, `0.01` for
+    /// Distance between allowed values: `1` for whole numbers, `0.01` for
     /// cents. Chainable.
-    pub fn step(self, step: f64) -> Self {
-        self.range_attribute("step", step)
+    pub fn step(self, step: impl Into<f64>) -> Self {
+        self.range_attribute("step", step.into())
     }
 }
 
@@ -491,6 +508,7 @@ impl Field<i64> {
     ///
     /// While the box is empty, or holds something that is not a whole
     /// number, the value stays what it last was.
+    #[doc(hidden)]
     pub fn integer(label: &str, initial: i64) -> Self {
         let input = input_el("number");
         input.set_step("1");
@@ -511,6 +529,7 @@ impl Field<i64> {
     /// A slider over the whole numbers from `min` to `max`. The current value
     /// is shown next to the label. It moves in steps of 1; use
     /// [`step`](Field::step) for others.
+    #[doc(hidden)]
     pub fn integer_slider(label: &str, min: i64, max: i64, initial: i64) -> Self {
         let input = input_el("range");
         // Range before value: the browser clamps the value to the range it
@@ -556,18 +575,18 @@ impl Field<i64> {
     }
 
     /// Smallest allowed value. Chainable.
-    pub fn min(self, min: i64) -> Self {
-        self.range_attribute("min", min)
+    pub fn min(self, min: impl Into<i64>) -> Self {
+        self.range_attribute("min", min.into())
     }
 
     /// Largest allowed value. Chainable.
-    pub fn max(self, max: i64) -> Self {
-        self.range_attribute("max", max)
+    pub fn max(self, max: impl Into<i64>) -> Self {
+        self.range_attribute("max", max.into())
     }
 
     /// Distance between allowed values: `5` to count in fives. Chainable.
-    pub fn step(self, step: i64) -> Self {
-        self.range_attribute("step", step)
+    pub fn step(self, step: impl Into<i64>) -> Self {
+        self.range_attribute("step", step.into())
     }
 }
 
@@ -605,11 +624,13 @@ impl Field<bool> {
     }
 
     /// A checkbox.
+    #[doc(hidden)]
     pub fn checkbox(label: &str, initial: bool) -> Self {
         Self::boolean(label, initial, false)
     }
 
     /// An on/off switch: a checkbox drawn as a toggle.
+    #[doc(hidden)]
     pub fn switch(label: &str, initial: bool) -> Self {
         Self::boolean(label, initial, true)
     }
@@ -617,8 +638,8 @@ impl Field<bool> {
 
 // ---- Files ---------------------------------------------------------------
 
-/// A file the user picked with a [`file`](Field::file) field, already read
-/// into memory.
+/// A file the user picked with a [`file_upload`](crate::app::Dapp::file_upload)
+/// field, already read into memory.
 #[derive(Debug, Clone, PartialEq)]
 pub struct UploadedFile {
     name: String,
@@ -676,6 +697,7 @@ impl Field<Option<UploadedFile>> {
     /// is sent anywhere.
     ///
     /// Setting the value to `None` clears the picker.
+    #[doc(hidden)]
     pub fn file(label: &str) -> Self {
         let input = input_el("file");
         let signal: Signal<Option<UploadedFile>> = Signal::new(None);
@@ -859,6 +881,7 @@ impl<T: Display + Clone + PartialEq + 'static> Field<T> {
     ///
     /// # Panics
     /// If `options` is empty.
+    #[doc(hidden)]
     pub fn select(label: &str, options: &[T]) -> Self {
         Self::require_options("select", options);
         let select: HtmlSelectElement = dom::create_element("select").unchecked_into();
@@ -900,6 +923,7 @@ impl<T: Display + Clone + PartialEq + 'static> Field<T> {
     ///
     /// # Panics
     /// If `options` is empty.
+    #[doc(hidden)]
     pub fn radio(label: &str, options: &[T]) -> Self {
         Self::require_options("radio", options);
         let group = NEXT_GROUP.with(|next| {

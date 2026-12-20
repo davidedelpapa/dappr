@@ -146,7 +146,8 @@ fn log_bins(values: &[f64], target: usize) -> Bins {
 /// The table a histogram of `column` draws: one row per range, with columns
 /// `from`, `to` and `rows` (how many rows of `data` fall in the range).
 /// `None` if the column is missing or holds no numbers.
-pub fn histogram_table(data: &DTable, column: &str, bins: usize) -> Option<DTable> {
+#[cfg(test)]
+pub(crate) fn histogram_table(data: &DTable, column: &str, bins: usize) -> Option<DTable> {
     histogram_table_named(data, column, bins, "rows", false)
 }
 

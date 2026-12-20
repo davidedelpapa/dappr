@@ -59,7 +59,7 @@ fn test_style_macro_constant_matches_injected_css() {
     button.add_class(testbadge::pill);
     let radius = window()
         .unwrap()
-        .get_computed_style(button.get_element())
+        .get_computed_style(button.element())
         .unwrap()
         .unwrap()
         .get_property_value("border-radius")
@@ -93,10 +93,10 @@ fn test_a_heading_after_a_field_gets_room_above_it() {
     let rem = px(&document().document_element().unwrap(), "font-size");
     let top = |heading: &HtmlElement| px(heading, "margin-top");
 
-    assert_eq!(top(opening.get_element()), 0.0);
-    assert_eq!(top(right_after.get_element()), 0.0);
+    assert_eq!(top(opening.element()), 0.0);
+    assert_eq!(top(right_after.element()), 0.0);
     // An <h3>'s --pico-typography-spacing-top.
-    assert!((top(after_field.get_element()) - 2.25 * rem).abs() < 0.5);
+    assert!((top(after_field.element()) - 2.25 * rem).abs() < 0.5);
 }
 
 /// A button keeps working after its internal listener is `.detach()`ed:
@@ -109,8 +109,8 @@ fn test_button_click_runs_callback_every_time() {
     let runs_in_callback = runs.clone();
     button.pressed(move || runs_in_callback.set(runs_in_callback.get() + 1));
 
-    button.get_element().click();
-    button.get_element().click();
+    button.element().click();
+    button.element().click();
 
     assert_eq!(runs.get(), 2);
     assert_eq!(button.clicks().get(), 2);
@@ -121,12 +121,12 @@ fn test_button_clicks_count_from_zero_and_text_follows() {
     let dapp = Dapp::new();
     let button = dapp.button("Add one");
     let line = dapp.text(live!("Pressed {} times", button.clicks()));
-    let shown = || line.get_element().text_content().unwrap();
+    let shown = || line.element().text_content().unwrap();
 
     assert_eq!(button.clicks().get(), 0);
     assert_eq!(shown(), "Pressed 0 times");
     for _ in 0..3 {
-        button.get_element().click();
+        button.element().click();
     }
     assert_eq!(button.clicks().get(), 3);
     assert_eq!(shown(), "Pressed 3 times");
@@ -142,8 +142,8 @@ fn test_button_callbacks_see_the_new_count_in_order() {
         button.pressed(move || seen.borrow_mut().push((name, clicks.get())));
     }
 
-    button.get_element().click();
-    button.get_element().click();
+    button.element().click();
+    button.element().click();
     assert_eq!(
         *seen.borrow(),
         vec![("first", 1), ("second", 1), ("first", 2), ("second", 2)]
@@ -159,12 +159,12 @@ fn test_a_disabled_button_does_not_count() {
     let runs_in_callback = runs.clone();
     button.pressed(move || runs_in_callback.set(runs_in_callback.get() + 1));
 
-    button.get_element().click();
+    button.element().click();
     assert_eq!(button.clicks().get(), 0);
     assert_eq!(runs.get(), 0);
 
     off.set(false);
-    button.get_element().click();
+    button.element().click();
     assert_eq!(button.clicks().get(), 1);
     assert_eq!(runs.get(), 1);
 }
@@ -176,8 +176,8 @@ fn test_button_clicks_can_start_again_and_clones_share_them() {
     let other = button.clone();
     let started = button.clicks().map(|count| *count > 0);
 
-    other.get_element().click();
-    other.get_element().click();
+    other.element().click();
+    other.element().click();
     assert_eq!(button.clicks().get(), 2);
     assert!(started.get());
 
@@ -185,7 +185,7 @@ fn test_button_clicks_can_start_again_and_clones_share_them() {
     other.clicks().set(0);
     assert_eq!(button.clicks().get(), 0);
     assert!(!started.get());
-    button.get_element().click();
+    button.element().click();
     assert_eq!(other.clicks().get(), 1);
 }
 
@@ -204,11 +204,11 @@ fn test_event_listener_subscription_drop_and_detach() {
     kept.add_event_listener("click", move |_| hits.set(hits.get() + 1))
         .detach();
 
-    dropped.get_element().click();
+    dropped.element().click();
     drop(sub);
-    dropped.get_element().click();
-    kept.get_element().click();
-    kept.get_element().click();
+    dropped.element().click();
+    kept.element().click();
+    kept.element().click();
 
     assert_eq!(dropped_hits.get(), 1);
     assert_eq!(kept_hits.get(), 2);
@@ -229,7 +229,7 @@ fn test_pressed_callback_can_use_dapp_and_resubscribe() {
             button_in.pressed(move || hits.set(hits.get() + 1));
         });
 
-        let el: HtmlElement = button.get_element().clone().unchecked_into();
+        let el: HtmlElement = button.element().clone().unchecked_into();
         el.click(); // subscribes inner #1
         el.click(); // runs inner #1, subscribes inner #2
         assert_eq!(inner_hits.get(), 1);
@@ -287,7 +287,7 @@ fn test_event_reads_a_key() {
     init.set_shift_key(true);
     init.set_meta_key(true);
     let event = KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
-    card.get_element().dispatch_event(&event).unwrap();
+    card.element().dispatch_event(&event).unwrap();
 
     let expected: Reading = (
         Some("A".into()),
@@ -308,7 +308,7 @@ fn test_event_reads_the_pointer_and_the_button() {
     let card = dapp.card_titled("Click me");
     let seen = readings(&card, "mousedown");
 
-    let bounds = card.get_element().get_bounding_client_rect();
+    let bounds = card.element().get_bounding_client_rect();
     let init = MouseEventInit::new();
     init.set_client_x((bounds.left() + 30.0).round() as i32);
     init.set_client_y((bounds.top() + 12.0).round() as i32);
@@ -316,7 +316,7 @@ fn test_event_reads_the_pointer_and_the_button() {
     init.set_ctrl_key(true);
     init.set_alt_key(true);
     let event = MouseEvent::new_with_mouse_event_init_dict("mousedown", &init).unwrap();
-    card.get_element().dispatch_event(&event).unwrap();
+    card.element().dispatch_event(&event).unwrap();
 
     let seen = seen.borrow();
     assert_eq!(seen.len(), 1);
@@ -349,7 +349,7 @@ fn test_event_reads_the_value_of_the_field_it_came_from() {
     input.dispatch_event(&event).unwrap();
     // The card itself is not a field.
     let event = web_sys::Event::new("input").unwrap();
-    card.get_element().dispatch_event(&event).unwrap();
+    card.element().dispatch_event(&event).unwrap();
 
     let values: Vec<_> = seen
         .borrow()
@@ -386,7 +386,7 @@ fn test_event_can_be_stopped_and_cancelled() {
     init.set_bubbles(true);
     init.set_cancelable(true);
     let event = MouseEvent::new_with_mouse_event_init_dict("click", &init).unwrap();
-    let not_cancelled = button.get_element().dispatch_event(&event).unwrap();
+    let not_cancelled = button.element().dispatch_event(&event).unwrap();
 
     assert!(!not_cancelled, "prevent_default cancels the event");
     assert!(event.default_prevented());

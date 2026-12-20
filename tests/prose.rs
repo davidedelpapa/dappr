@@ -27,7 +27,7 @@ fn test_markdown_becomes_real_elements() {
     let md = dapp.markdown(
         "## Title\n\nSome **bold**, a [link](https://example.com).\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n- [x] done",
     );
-    let el = md.get_element();
+    let el = md.element();
     assert_eq!(one(el, "h2").text_content().unwrap(), "Title");
     assert_eq!(one(el, "strong").text_content().unwrap(), "bold");
     assert_eq!(
@@ -48,7 +48,7 @@ fn test_markdown_from_untrusted_text_is_inert() {
                    [click](javascript:window.pwned=1) ![pic](javascript:window.pwned=1)\n\n\
                    $\\operatorname{<img src=x onerror=window.pwned=1>}$";
     let md = dapp.markdown(hostile);
-    let el = md.get_element();
+    let el = md.element();
 
     assert_eq!(count(el, "script, b, [onerror], [onclick]"), 0);
     // The only image is the Markdown one, pointing nowhere.
@@ -66,8 +66,8 @@ fn test_markdown_from_untrusted_text_is_inert() {
 fn test_markdown_with_html_inserts_trusted_html() {
     let dapp = Dapp::new();
     let md = dapp.markdown_with_html("Water is H<sub>2</sub>O, <mark>really</mark>.");
-    assert_eq!(one(md.get_element(), "sub").text_content().unwrap(), "2");
-    assert_eq!(count(md.get_element(), "mark"), 1);
+    assert_eq!(one(md.element(), "sub").text_content().unwrap(), "2");
+    assert_eq!(count(md.element(), "mark"), 1);
 }
 
 #[cfg(feature = "markdown")]
@@ -76,19 +76,13 @@ fn test_markdown_follows_a_signal() {
     let dapp = Dapp::new();
     let notes = dapp.textarea("Notes");
     let preview = dapp.markdown(notes.value());
-    assert_eq!(preview.get_element().child_element_count(), 0);
+    assert_eq!(preview.element().child_element_count(), 0);
 
     notes.set("# One".to_string());
-    assert_eq!(
-        one(preview.get_element(), "h1").text_content().unwrap(),
-        "One"
-    );
+    assert_eq!(one(preview.element(), "h1").text_content().unwrap(), "One");
     notes.set("*two*".to_string());
-    assert_eq!(count(preview.get_element(), "h1"), 0);
-    assert_eq!(
-        one(preview.get_element(), "em").text_content().unwrap(),
-        "two"
-    );
+    assert_eq!(count(preview.element(), "h1"), 0);
+    assert_eq!(one(preview.element(), "em").text_content().unwrap(), "two");
 }
 
 /// Math is real MathML that the browser lays out, inline and as a block.
@@ -97,7 +91,7 @@ fn test_markdown_follows_a_signal() {
 fn test_math_in_markdown_is_native_mathml() {
     let dapp = Dapp::new();
     let md = dapp.markdown("Inline $x^2$ here.\n\n$$\\frac{a}{b}$$\n\nPrice: $5 today.");
-    let el = md.get_element();
+    let el = md.element();
     assert_eq!(count(el, "math"), 2);
 
     let fraction = one(el, "mfrac");
@@ -126,7 +120,7 @@ fn test_latex_renders_follows_a_signal_and_reports_mistakes() {
     let dapp = Dapp::new();
     let power = Signal::new(2);
     let equation = dapp.latex(power.map(|n| format!("x^{{{n}}}")));
-    let el = equation.get_element();
+    let el = equation.element();
 
     let math = one(el, "math");
     assert_eq!(math.namespace_uri().unwrap(), MATHML);
@@ -136,7 +130,7 @@ fn test_latex_renders_follows_a_signal_and_reports_mistakes() {
     assert_eq!(one(el, "msup").text_content().unwrap(), "x7");
 
     let broken = dapp.latex(r"\frac{1}{");
-    assert_eq!(count(broken.get_element(), "merror"), 1);
+    assert_eq!(count(broken.element(), "merror"), 1);
 }
 
 #[cfg(feature = "latex")]
@@ -146,7 +140,7 @@ fn test_latex_from_untrusted_text_is_inert() {
     let equation = dapp.latex(
         r#"\text{<img src=x onerror="window.pwned2=1">} \operatorname{<svg onload=window.pwned2=1>}"#,
     );
-    let el = equation.get_element();
+    let el = equation.element();
     assert_eq!(count(el, "img, svg, [onerror], [onload]"), 0);
     assert!(el.text_content().unwrap().contains("<img src=x"));
     let pwned = js_sys::Reflect::get(&web_sys::window().unwrap(), &"pwned2".into()).unwrap();
@@ -159,7 +153,7 @@ fn test_markdown_and_latex_macros() {
     let total = Signal::new(3);
     dapp!(dapp, {
         let card = dapp.card();
-        card.id("prose-macro");
+        card.set_id("prose-macro");
         card.with(|_| {
             markdown!("Some *emphasis*");
             // Alone, the text is not a template: its braces are shown.

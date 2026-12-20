@@ -39,7 +39,7 @@ fn app(dapp: &Dapp) {
     let url_group = sidebar.container().visible(shown_for(FROM_URL));
     let url_box = url_group
         .text_input("URL (CSV, TSV or JSON)")
-        .with_value("sample.json".to_string());
+        .with_value("sample.json");
     let url = Signal::new(url_box.get());
     let fetch_button = url_group.button("Fetch");
     fetch_button.pressed(clone!(url => move || url.set(url_box.get())));

@@ -86,6 +86,19 @@ dapp.canvas(300, 120).draw_on(&width, |canvas, width| {
 `canvas.canvas()` is the `<canvas>` element itself and `canvas.id()` its
 (unique) id, for libraries that want one or the other.
 
+The context and the element are `web-sys` types. To name them in your own
+functions, use the `web_sys` that comes with Dappr, so the versions match:
+
+```rust
+# use dappr::prelude::*;
+use dappr::web_sys::CanvasRenderingContext2d;
+
+fn draw_box(context: &CanvasRenderingContext2d, width: f64) {
+    context.set_fill_style_str("#2a78d6");
+    context.fill_rect(10.0, 10.0, width, 80.0);
+}
+```
+
 ### With plotters
 
 ```toml

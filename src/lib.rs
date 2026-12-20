@@ -51,9 +51,20 @@
 //! # Cargo features
 //!
 //! `csv`, `json`, `markdown` and `latex` are on by default; `ndarray` and
-//! `sanitizehtml` are off. Items that need a feature say so.
+//! `sanitize` are off. Items that need a feature say so.
 #![cfg_attr(docsrs, feature(doc_cfg))]
 pub use dappr_macros::*;
+
+/// The `web-sys` crate Dappr is built on, for code that works with what
+/// Dappr hands out: the drawing context of a
+/// [`Canvas`](crate::components::drawing::Canvas), an
+/// [`Event`](crate::framework::event::Event)'s raw event, a field's
+/// control. Using this one keeps the versions in step.
+///
+/// It has the browser APIs Dappr itself uses turned on. For others, add
+/// `web-sys` to your own dependencies, at the same version, with the
+/// features you need.
+pub use web_sys;
 
 /// The main Dappr app, the entry point for all the components: the
 /// [`Dapp`](crate::app::Dapp) page and its methods, grouped by topic.
@@ -98,9 +109,7 @@ pub mod prelude {
     pub use crate::when_ready;
     pub use crate::{caption, header, subheader, subtitle, text, title};
 
-    pub use crate::charts::{
-        format_compact, format_value, parse_date, parse_date_with, ChartKind, ChartSpec,
-    };
+    pub use crate::charts::{format_compact, format_value, parse_date, parse_date_with};
     pub use crate::communication::dispatcher::Dispatcher;
     pub use crate::communication::signals::{Signal, WeakSignal};
     pub use crate::communication::subscription::Subscription;

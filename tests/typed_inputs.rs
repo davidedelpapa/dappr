@@ -27,9 +27,9 @@ fn test_text_input_is_labelled_and_two_way() {
     let dapp = Dapp::new();
     let name = dapp.text_input("Name").placeholder("Ada");
 
-    assert_eq!(name.get_element().tag_name(), "LABEL");
+    assert_eq!(name.element().tag_name(), "LABEL");
     assert_eq!(
-        name.get_element().inner_html(),
+        name.element().inner_html(),
         "<span>Name</span><input type=\"text\" placeholder=\"Ada\">"
     );
     assert_eq!(name.get(), "");
@@ -97,7 +97,7 @@ fn test_slider_respects_range_and_shows_its_value() {
 
     let shown = || {
         level
-            .get_element()
+            .element()
             .query_selector(".dappr-field-value")
             .unwrap()
             .unwrap()
@@ -106,7 +106,7 @@ fn test_slider_respects_range_and_shows_its_value() {
     };
     assert_eq!(shown(), "150");
     // The label labels the slider, not the value shown beside it.
-    let label: &web_sys::HtmlLabelElement = level.get_element().unchecked_ref();
+    let label: &web_sys::HtmlLabelElement = level.element().unchecked_ref();
     assert_eq!(label.control().unwrap(), *level.control());
 
     user_types(level.control(), "175");
@@ -190,7 +190,7 @@ fn test_integer_slider_shows_whole_numbers() {
 
     let shown = || {
         rooms
-            .get_element()
+            .element()
             .query_selector(".dappr-field-value")
             .unwrap()
             .unwrap()
@@ -234,7 +234,7 @@ fn test_checkbox_and_switch_give_bool() {
     assert!(agree.control().get_attribute("role").is_none());
     // The box comes before its text.
     assert_eq!(
-        agree.get_element().inner_html(),
+        agree.element().inner_html(),
         "<input type=\"checkbox\"><span>I agree</span>"
     );
 
@@ -272,10 +272,10 @@ fn test_radio_groups_are_independent() {
     let size = dapp.radio("Size", &["S", "M", "L"]);
     let colour = dapp.radio("Colour", &["Red", "Blue"]);
     assert_eq!(size.get(), "S");
-    assert_eq!(size.get_element().tag_name(), "FIELDSET");
+    assert_eq!(size.element().tag_name(), "FIELDSET");
 
     let radios = |field: &Field<&'static str>| -> Vec<HtmlInputElement> {
-        let list = field.get_element().query_selector_all("input").unwrap();
+        let list = field.element().query_selector_all("input").unwrap();
         (0..list.length())
             .map(|i| list.item(i).unwrap().unchecked_into())
             .collect()
@@ -298,10 +298,20 @@ fn test_radio_groups_are_independent() {
 #[wasm_bindgen_test]
 fn test_with_value_and_disabled() {
     let dapp = Dapp::new();
-    let name = dapp.text_input("Name").with_value("Ada".to_string());
+    let name = dapp.text_input("Name").with_value("Ada");
     assert_eq!(as_input(name.control()).value(), "Ada");
 
-    let locked = dapp.number("Locked", 1.0).disabled(true);
+    // Whole numbers are fine for f64 inputs, and i32 values for i64 ones.
+    let count = dapp.slider("Count", 1, 10, 3).step(1);
+    assert_eq!(count.get(), 3.0);
+    assert_eq!(as_input(count.control()).max(), "10");
+    let small: i32 = 5;
+    let whole = dapp.integer("Whole", small).max(small * 2);
+    assert_eq!(whole.get(), 5);
+    whole.set(7);
+    assert_eq!(whole.get(), 7);
+
+    let locked = dapp.number("Locked", 1).disabled(true);
     assert!(as_input(locked.control()).disabled());
     locked.set_disabled(false);
     assert!(!as_input(locked.control()).disabled());
@@ -313,7 +323,7 @@ fn test_with_value_and_disabled() {
 fn test_fields_in_containers_drive_derived_text() {
     let dapp = Dapp::new();
     let card = dapp.card();
-    card.id("order");
+    card.set_id("order");
     let price = card.number("Price", 2.0);
     let quantity = card.slider("Quantity", 1.0, 10.0, 3.0);
     let total = price
@@ -323,9 +333,9 @@ fn test_fields_in_containers_drive_derived_text() {
     let line = card.text(live!("Total: {}", total));
 
     assert_eq!(total.get(), "6.00");
-    assert_eq!(line.get_element().text_content().unwrap(), "Total: 6.00");
+    assert_eq!(line.element().text_content().unwrap(), "Total: 6.00");
     user_types(quantity.control(), "5");
-    assert_eq!(line.get_element().text_content().unwrap(), "Total: 10.00");
+    assert_eq!(line.element().text_content().unwrap(), "Total: 10.00");
     user_types(price.control(), "1.5");
-    assert_eq!(line.get_element().text_content().unwrap(), "Total: 7.50");
+    assert_eq!(line.element().text_content().unwrap(), "Total: 7.50");
 }

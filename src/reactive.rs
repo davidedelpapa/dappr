@@ -127,7 +127,7 @@ macro_rules! computed {
 /// ```no_run
 /// use dappr::prelude::*;
 /// # let dapp = Dapp::new();
-/// let name = dapp.text_input("Crate").with_value("serde".to_string()).value();
+/// let name = dapp.text_input("Crate").with_value("serde").value();
 /// let crates = fetch_table("data/crates.csv");
 /// let downloads = fetch_table(name.map(|name| format!("data/downloads/{name}.csv")));
 ///

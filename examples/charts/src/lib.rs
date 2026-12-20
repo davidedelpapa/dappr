@@ -117,7 +117,7 @@ fn app(dapp: &Dapp) {
             .sum("revenue")
             .sort_by("date", false)
     });
-    dapp.area_chart(per_day, "date", &["revenue"])
+    dapp.area_chart(per_day, "date", "revenue")
         .title("Revenue per day")
         .height(260);
 
@@ -127,7 +127,7 @@ fn app(dapp: &Dapp) {
     // the order they first appear, so sorting by region keeps each
     // region's colour whatever the product.
     let by_month = selected.map(|orders| orders.sort_by("region", false));
-    dapp.line_chart(by_month, "month", &["revenue"])
+    dapp.line_chart(by_month, "month", "revenue")
         .series_by("region")
         .title("Revenue per month, by region")
         .height(260);
@@ -143,13 +143,13 @@ fn app(dapp: &Dapp) {
             .sum("revenue")
             .sort_by("region", false)
     });
-    left.bar_chart(by_region, "region", &["revenue"])
+    left.bar_chart(by_region, "region", "revenue")
         .title("Revenue by region")
         .height(280);
 
     // One dot per order.
     right
-        .scatter_chart(&selected, "units", &["revenue"])
+        .scatter_chart(&selected, "units", "revenue")
         .title("Order size and revenue")
         .x_label("Units in the order")
         .height(280);
@@ -161,7 +161,7 @@ fn app(dapp: &Dapp) {
             .sum("revenue")
             .sort_by("revenue", true)
     });
-    dapp.bar_chart(by_product, "product", &["revenue"])
+    dapp.bar_chart(by_product, "product", "revenue")
         .horizontal()
         .title("Revenue by product")
         .height(240);
@@ -183,7 +183,7 @@ fn app(dapp: &Dapp) {
 
     let [left, right] = dapp.columns();
     // On a plain scale every bar after the third would be a sliver.
-    left.bar_chart(&crates, "crate", &["downloads"])
+    left.bar_chart(&crates, "crate", "downloads")
         .horizontal()
         .log_y()
         .title("Downloads per crate")
@@ -191,7 +191,7 @@ fn app(dapp: &Dapp) {
     // Both axes on log scales: crates with more versions have many more
     // downloads, close to a straight line.
     right
-        .scatter_chart(&crates, "versions", &["downloads"])
+        .scatter_chart(&crates, "versions", "downloads")
         .log_x()
         .log_y()
         .title("Versions and downloads")
@@ -207,7 +207,7 @@ fn app(dapp: &Dapp) {
 
     let [left, right] = dapp.columns();
     // A bank statement names the month: 5 Mar 2026.
-    left.line_chart(&balance, "date", &["balance"])
+    left.line_chart(&balance, "date", "balance")
         .title("Account balance")
         .height(240);
     // Much of Europe puts the day first, with dots: 05.03.2026.
@@ -231,7 +231,7 @@ fn app(dapp: &Dapp) {
     // 03/09/2026 is the 9th of March in the US and the 3rd of September
     // in much of the world, so it is only read when you say which.
     right
-        .area_chart(&downloads, "week", &["downloads"])
+        .area_chart(&downloads, "week", "downloads")
         .date_format("%m/%d/%Y")
         .title("Downloads per week")
         .height(240);

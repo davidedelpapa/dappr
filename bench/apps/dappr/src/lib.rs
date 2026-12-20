@@ -37,7 +37,7 @@ fn app(dapp: &Dapp) {
     });
 
     dapp.load_status(&crates);
-    dapp.bar_chart(&per_category, "category", &["downloads"]);
+    dapp.bar_chart(&per_category, "category", "downloads");
     dapp.table(&matching);
     dapp.text(computed!(crates, matching => match (crates, matching) {
         (Loadable::Ready(all), Loadable::Ready(shown)) => {

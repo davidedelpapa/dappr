@@ -48,7 +48,7 @@ let [editor, preview] = dapp.columns();
 let notes = editor
     .textarea("Markdown")
     .rows(8)
-    .with_value(STARTING_NOTES.to_string());
+    .with_value(STARTING_NOTES);
 preview.card().markdown(notes.value());
 ```
 

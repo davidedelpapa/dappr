@@ -54,20 +54,8 @@ see why a name came up.
 
 Rustream (https://codeberg.org/davidedelpapa/rustream) was the first version
 of this project, built on Yew. Most of it now exists in Dappr in some form
-(tables, CSV, JSON, Markdown, LaTeX, SVG, canvas, cards, sections). What is
-still missing:
-
-### Navigation bar
-
-**What rustream had:** `<NavBar sticky={true}>` holding a `<Logo>` and a
-`<NavMenu>` of links, collapsing into a menu button on narrow screens
-(`src/components/layout.rs`, styles in `vendor/milligram.nav.css`).
-
-**Sketch for Dappr:** `dapp.navbar("App name")` returning a `Container` for
-the links, placed above the sidebar and the page. Pico already styles
-`<nav><ul>...</ul></nav>`; the collapse on narrow screens and the sticky
-option need a few rules in `dappr.css`. A navbar mostly makes sense together
-with several pages, which Dappr does not have yet -- decide that first.
+(tables, CSV, JSON, Markdown, LaTeX, SVG, canvas, cards, sections, the
+navigation bar). What is still missing:
 
 ### Page with an automatic table of contents
 
@@ -103,8 +91,6 @@ Listed so it is a decision, not an oversight.
 
 - **A bundled math font** for LaTeX, as an opt-in Cargo feature, for viewers
   whose machine has none (about 400 KB). Without one, brackets do not stretch.
-- **POST, headers and authentication** for `fetch_table` / `fetch_text`
-  (GET only today).
 - **A sparkline in the metric tile**, showing the recent trend.
 - **Syntax highlighting** for code blocks in Markdown.
 

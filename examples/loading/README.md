@@ -26,7 +26,7 @@ let shown_for = |choice: &'static str| source.map(move |s| *s == choice);
 let url_group = sidebar.container().visible(shown_for(FROM_URL));
 let url_box = url_group
     .text_input("URL (CSV, TSV or JSON)")
-    .with_value("sample.json".to_string());
+    .with_value("sample.json");
 let url = Signal::new(url_box.get());
 let fetched = fetch_table(&url);
 

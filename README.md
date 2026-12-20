@@ -181,25 +181,25 @@ dapp.line_chart(&monthly, "month", &["north", "south", "east"])
 dapp.bar_chart(&monthly, "month", &["north", "south", "east"]).stacked();
 
 // Dates on x (2026-03-05, 2026-03, 2026-03-05 14:30) get a time axis.
-dapp.area_chart(&per_day, "date", &["revenue"]);
+dapp.area_chart(&per_day, "date", "revenue");
 
 // Bars compare totals: add up the orders of each region first.
 let by_region = selected.map(|orders| orders.group_by("region").sum("revenue"));
-dapp.bar_chart(by_region, "region", &["revenue"]);
+dapp.bar_chart(by_region, "region", "revenue");
 
-dapp.scatter_chart(&selected, "units", &["revenue"]);
+dapp.scatter_chart(&selected, "units", "revenue");
 
 // How one column's values are spread.
 dapp.histogram(&selected, "revenue").bins(10);
 
 // Long category names: sideways bars, largest first.
-dapp.bar_chart(&by_product, "product", &["revenue"]).horizontal();
+dapp.bar_chart(&by_product, "product", "revenue").horizontal();
 
 // A row per day and region: one line per region, orders added up.
-dapp.line_chart(&selected, "date", &["revenue"]).series_by("region");
+dapp.line_chart(&selected, "date", "revenue").series_by("region");
 
 // Numbers that span powers of ten: a log scale.
-dapp.bar_chart(&by_crate, "crate", &["downloads"]).log_y();
+dapp.bar_chart(&by_crate, "crate", "downloads").log_y();
 
 // When the point is one number, a figure says it better than a chart.
 dapp.metric("Revenue", format_compact(48_250.0)).delta(12.5, "% vs last month");
@@ -418,7 +418,7 @@ dapp.button("New").add_class(badge::pill);
 ## How big is an app?
 
 `hello_dappr` is about 35 KiB of WebAssembly, gzipped. The largest Cargo
-feature is `sanitizehtml`: its sanitizer is a full HTML parser, so the `html`
+feature is `sanitize`: its sanitizer is a full HTML parser, so the `html`
 example grows from 24 to 575 KiB gzipped by sanitizing. Turning the feature on
 costs nothing until the app sanitizes, and HTML that is part of your app needs
 no sanitizing: `dapp.html` shows it as it is.

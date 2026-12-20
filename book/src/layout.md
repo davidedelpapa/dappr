@@ -102,7 +102,7 @@ each tab is a container:
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp, sales: Signal<DTable>) {
 let [chart, data] = dapp.tabs(["Chart", "Data"]);
-chart.line_chart(&sales, "month", &["revenue"]);
+chart.line_chart(&sales, "month", "revenue");
 data.table(&sales);
 # }
 ```
@@ -217,13 +217,13 @@ dapp.nav()
     .link("Orders (CSV)", "orders.csv")
     .link("Products (JSON)", "products.json");
 
-dapp.expander("Help").id("help");
+dapp.expander("Help").set_id("help");
 # }
 ```
 
 A link takes any address: another page, a file, or `#an-id` on this page,
 which scrolls there, clear of the bar. Give a component its id with
-`id(..)`. Picking a link closes the dropdown it was in.
+`set_id(..)`. Picking a link closes the dropdown it was in.
 
 On screens narrower than 768px the menu folds behind a ☰ button, which
 opens it as a list below the bar. The button shows only when the menu has

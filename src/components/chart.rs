@@ -18,7 +18,7 @@ use crate::communication::signals::Signal;
 use crate::communication::subscription::Subscription;
 use crate::communication::IntoSignal;
 use crate::components::table::Table;
-use crate::data::table::DTable;
+use crate::data::table::{DTable, IntoColumns};
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use std::cell::RefCell;
@@ -89,9 +89,16 @@ fn child(parent: &HtmlElement, tag: &str, class: &str) -> HtmlElement {
 impl Chart {
     /// A chart of `source`: column `x` along the x-axis, one series per
     /// column in `y`.
-    pub fn new(kind: ChartKind, source: impl IntoSignal<DTable>, x: &str, y: &[&str]) -> Self {
+    pub(crate) fn new(
+        kind: ChartKind,
+        source: impl IntoSignal<DTable>,
+        x: &str,
+        y: impl IntoColumns,
+    ) -> Self {
         let data = source.into_signal();
-        let spec = ChartSpec::new(kind, x, y);
+        let y = y.into_columns();
+        let y: Vec<&str> = y.iter().map(String::as_str).collect();
+        let spec = ChartSpec::new(kind, x, &y);
 
         let el = dom::create_element("figure");
         el.set_class_name("dappr-chart");
@@ -114,7 +121,7 @@ impl Chart {
         let table_data = Signal::new(DTable::new());
         let table = Table::new(&table_data);
         details
-            .append_child(table.get_element())
+            .append_child(table.element())
             .expect("Failed to build the chart");
 
         let parts = Parts {
@@ -291,7 +298,7 @@ impl Chart {
     ///
     /// ```ignore
     /// // 03/05/2026 is the 5th of March here, not the 3rd of May.
-    /// dapp.line_chart(&data, "date", &["visits"]).date_format("%m/%d/%Y");
+    /// dapp.line_chart(&data, "date", "visits").date_format("%m/%d/%Y");
     /// ```
     pub fn date_format(self, format: &str) -> Self {
         self.update(|state| state.spec.date_format = Some(format.to_string()))
@@ -311,7 +318,7 @@ impl Chart {
     /// several zones on the clock of one of them. Chainable.
     ///
     /// ```ignore
-    /// dapp.line_chart(&data, "time", &["load"]).time_offset("+01:00");
+    /// dapp.line_chart(&data, "time", "load").time_offset("+01:00");
     /// ```
     ///
     /// # Panics
@@ -338,7 +345,7 @@ impl Chart {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// # let downloads = DTable::new();
-    /// dapp.line_chart(&downloads, "date", &["downloads"])
+    /// dapp.line_chart(&downloads, "date", "downloads")
     ///     .series_by("crate")
     ///     .log_y();
     /// ```
@@ -386,7 +393,7 @@ impl Chart {
     ///      2026-03-02,serde,430\n2026-03-02,tokio,270",
     /// )
     /// .unwrap();
-    /// dapp.line_chart(&downloads, "date", &["downloads"])
+    /// dapp.line_chart(&downloads, "date", "downloads")
     ///     .series_by("crate")
     ///     .title("Downloads per day");
     /// ```
@@ -412,8 +419,10 @@ impl Chart {
     }
 }
 
+crate::framework::traits::debug_as_component!(Chart);
+
 impl Component for Chart {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }

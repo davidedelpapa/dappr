@@ -34,6 +34,15 @@ pub struct Subscription {
     owns_resource: bool,
 }
 
+/// Shows whether it is still attached: `Subscription { attached: true }`.
+impl std::fmt::Debug for Subscription {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Subscription")
+            .field("attached", &self.detach.is_some())
+            .finish()
+    }
+}
+
 impl Subscription {
     /// Wraps a detach action. Internal constructor: components and `Signal`
     /// build a `Subscription` from whatever their own "remove me" logic is.

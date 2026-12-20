@@ -30,6 +30,7 @@ use super::table::{Cell, DColumn, DTable};
 /// date, usually). Missing values give missing results; a running total
 /// carries on past them.
 #[derive(Debug, Clone, PartialEq)]
+#[must_use = "a Window computes nothing until it is passed to `with_window`"]
 pub struct Window {
     kind: Kind,
     column: String,
@@ -202,10 +203,10 @@ fn with_window(table: &DTable, name: &str, window: &Window, groups: &[&[usize]])
         }
     }
     let mut out = table.clone();
-    match out.columns.iter_mut().find(|column| column.title == name) {
+    match out.columns.iter_mut().find(|column| column.name == name) {
         Some(column) => column.cells = cells,
         None => out.columns.push(DColumn {
-            title: name.to_string(),
+            name: name.to_string(),
             cells,
         }),
     }

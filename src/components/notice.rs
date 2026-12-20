@@ -48,8 +48,10 @@ impl Notice {
     }
 }
 
+crate::framework::traits::debug_as_component!(Notice);
+
 impl Component for Notice {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }

@@ -39,7 +39,7 @@ fn root_variable(name: &str) -> String {
 
 fn click(component: &impl Component) {
     component
-        .get_element()
+        .element()
         .clone()
         .unchecked_into::<HtmlElement>()
         .click();
@@ -58,7 +58,7 @@ fn test_every_page_has_one_nav_bar_before_the_app() {
     );
 
     let nav = dapp.nav();
-    let bar: &HtmlElement = nav.get_element();
+    let bar: &HtmlElement = nav.element();
     assert_eq!(bar.tag_name(), "HEADER");
     assert!(!bar.has_attribute("hidden"));
     // Before the app, in its parent (the sidebar, once made, goes between).
@@ -70,8 +70,8 @@ fn test_every_page_has_one_nav_bar_before_the_app() {
         next.is_some(),
         "the bar should come before the app, beside it"
     );
-    assert_eq!(dapp.nav().get_element(), bar, "one bar, whoever asks");
-    assert_eq!(dapp.container().nav().get_element(), bar);
+    assert_eq!(dapp.nav().element(), bar, "one bar, whoever asks");
+    assert_eq!(dapp.container().nav().element(), bar);
 }
 
 #[wasm_bindgen_test]
@@ -105,7 +105,7 @@ fn test_theme_button_flips_the_page_and_remembers() {
     let dapp = Dapp::new();
     dapp.set_theme(Theme::Light);
     let button = dapp.nav().theme_button();
-    let label = || button.get_element().get_attribute("aria-label").unwrap();
+    let label = || button.element().get_attribute("aria-label").unwrap();
     assert_eq!(label(), "Switch to the dark theme");
 
     click(&button);
@@ -129,7 +129,7 @@ fn test_theme_button_flips_the_page_and_remembers() {
 fn test_hidden_nav_takes_no_room() {
     let dapp = Dapp::new();
     assert_eq!(root_variable("--dappr-nav-height"), "3rem");
-    let height = dapp.nav().get_element().get_bounding_client_rect().height();
+    let height = dapp.nav().element().get_bounding_client_rect().height();
     assert!(
         height > 30.0,
         "the bar should have its height, got {height}"
@@ -138,7 +138,7 @@ fn test_hidden_nav_takes_no_room() {
     dapp.nav().visible(false);
     assert_eq!(root_variable("--dappr-nav-height"), "0px");
     assert_eq!(
-        dapp.nav().get_element().get_bounding_client_rect().height(),
+        dapp.nav().element().get_bounding_client_rect().height(),
         0.0
     );
 
@@ -150,17 +150,9 @@ fn test_hidden_nav_takes_no_room() {
 fn test_theme_button_can_be_hidden() {
     let dapp = Dapp::new();
     dapp.nav().theme_button().visible(false);
-    assert!(dapp
-        .nav()
-        .theme_button()
-        .get_element()
-        .has_attribute("hidden"));
+    assert!(dapp.nav().theme_button().element().has_attribute("hidden"));
     dapp.nav().theme_button().visible(true);
-    assert!(!dapp
-        .nav()
-        .theme_button()
-        .get_element()
-        .has_attribute("hidden"));
+    assert!(!dapp.nav().theme_button().element().has_attribute("hidden"));
 }
 
 /// From 992px up, the sidebar is a column that stays in view: it starts
@@ -172,8 +164,8 @@ fn test_sidebar_starts_below_the_nav_bar() {
     if window().unwrap().inner_width().unwrap().as_f64().unwrap() < 992.0 {
         return;
     }
-    let bar = dapp.nav().get_element().get_bounding_client_rect();
-    let side = sidebar.get_element().get_bounding_client_rect();
+    let bar = dapp.nav().element().get_bounding_client_rect();
+    let side = sidebar.element().get_bounding_client_rect();
     assert_eq!(side.top(), bar.bottom());
 }
 
@@ -225,7 +217,7 @@ fn test_menu_links_and_dropdowns_go_in_order() {
         ]
         .map(|(a, b)| (a.to_string(), b.to_string()))
     );
-    let details = data.get_element();
+    let details = data.element();
     assert_eq!(details.tag_name(), "DETAILS");
     assert!(details.class_list().contains("dropdown"));
     assert_eq!(
@@ -244,7 +236,7 @@ fn test_menu_links_and_dropdowns_go_in_order() {
 fn test_menu_button_opens_and_closes_the_folded_menu() {
     let dapp = Dapp::new();
     dapp.nav().link("Docs", "#docs");
-    let bar = dapp.nav().get_element().clone();
+    let bar = dapp.nav().element().clone();
     assert_eq!(
         toggle().get_attribute("aria-controls").unwrap(),
         "dappr-nav-menu"
@@ -274,19 +266,19 @@ fn test_menu_button_opens_and_closes_the_folded_menu() {
 fn test_picking_a_link_closes_its_dropdown_and_the_menu() {
     let dapp = Dapp::new();
     let more = dapp.nav().dropdown("More").link("Top", "#");
-    let bar = dapp.nav().get_element().clone();
+    let bar = dapp.nav().element().clone();
     toggle().click();
-    more.get_element().set_attribute("open", "").unwrap();
+    more.element().set_attribute("open", "").unwrap();
 
     let link: HtmlElement = more
-        .get_element()
+        .element()
         .query_selector("a")
         .unwrap()
         .unwrap()
         .dyn_into()
         .unwrap();
     link.click();
-    assert!(!more.get_element().has_attribute("open"));
+    assert!(!more.element().has_attribute("open"));
     assert!(!bar.class_list().contains("dappr-nav-open"));
     menu().set_inner_html("");
 }

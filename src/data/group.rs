@@ -36,6 +36,7 @@ use std::collections::HashMap;
 /// skipped. `min`, `max`, `first`, `last` and `n_unique` work on any value,
 /// so the earliest of a column of dates is its `min`.
 #[derive(Debug, Clone, PartialEq)]
+#[must_use = "an Agg computes nothing until it is passed to `agg`"]
 pub struct Agg {
     kind: Kind,
     column: Option<String>,
@@ -253,6 +254,17 @@ pub struct GroupBy<'a> {
     pub(crate) groups: Vec<(Vec<Cell>, Vec<usize>)>,
 }
 
+/// Shows the keys and how many groups there are:
+/// `GroupBy { keys: ["region"], groups: 4 }`.
+impl std::fmt::Debug for GroupBy<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("GroupBy")
+            .field("keys", &self.keys)
+            .field("groups", &self.groups.len())
+            .finish()
+    }
+}
+
 impl DTable {
     /// Puts the rows in groups that share the values of `keys`: one column
     /// (`"region"`) or several (`&["region", "month"]`). Then sum each group
@@ -344,7 +356,7 @@ impl GroupBy<'_> {
             .iter()
             .enumerate()
             .map(|(at, key)| DColumn {
-                title: key.clone(),
+                name: key.clone(),
                 cells: self
                     .groups
                     .iter()
@@ -356,9 +368,9 @@ impl GroupBy<'_> {
             .into_iter()
             .filter(|aggregate| aggregate.fits(self.table))
         {
-            let taken: Vec<String> = columns.iter().map(|column| column.title.clone()).collect();
+            let taken: Vec<String> = columns.iter().map(|column| column.name.clone()).collect();
             columns.push(DColumn {
-                title: aggregate.output_name(&taken),
+                name: aggregate.output_name(&taken),
                 cells: self
                     .groups
                     .iter()

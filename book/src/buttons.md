@@ -213,8 +213,8 @@ share these methods:
 
 | Method | Does |
 |---|---|
-| `get_element()` | the HTML element itself |
-| `id("…")` | sets the `id` |
+| `element()` | the HTML element itself |
+| `set_id("…")` | sets the `id` |
 | `add_class("…")`, `remove_class("…")` | CSS classes |
 | `set_attribute(name, value)`, `get_attribute(name)` | any attribute |
 | `add_event_listener(event, callback)` | listen to a DOM event |

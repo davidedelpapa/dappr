@@ -39,6 +39,7 @@ pub struct Button {
 impl Button {
     /// A button showing `label`. [`Dapp::button`](crate::app::Dapp::button)
     /// makes one and adds it to the page.
+    #[doc(hidden)]
     pub fn new(label: &str) -> Self {
         let el = dom::create_element("button");
         el.set_text_content(Some(label));
@@ -126,8 +127,10 @@ impl Button {
     }
 }
 
+crate::framework::traits::debug_as_component!(Button);
+
 impl Component for Button {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }

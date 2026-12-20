@@ -58,7 +58,7 @@ fn test_each_kind_has_its_class_its_role_and_its_text() {
         (dapp.success("It worked"), "success", "status", "It worked"),
     ];
     for &(ref notice, kind, role, text) in &cases {
-        let el = notice.get_element();
+        let el = notice.element();
         assert_eq!(el.tag_name(), "DIV");
         assert_eq!(el.class_name(), format!("dappr-notice dappr-notice-{kind}"));
         assert_eq!(el.get_attribute("role").as_deref(), Some(role), "{kind}");
@@ -67,7 +67,7 @@ fn test_each_kind_has_its_class_its_role_and_its_text() {
     // Added in order, at the end of the page.
     let elements: Vec<Element> = cases
         .iter()
-        .map(|(notice, ..)| notice.get_element().clone().unchecked_into())
+        .map(|(notice, ..)| notice.element().clone().unchecked_into())
         .collect();
     for pair in elements.windows(2) {
         assert_eq!(pair[0].next_element_sibling().as_ref(), Some(&pair[1]));
@@ -87,7 +87,7 @@ fn test_each_kind_has_its_own_colour_and_icon() {
     let mut edges = Vec::new();
     let mut icons = Vec::new();
     for notice in &notices {
-        let el = notice.get_element();
+        let el = notice.element();
         assert_eq!(css(el, "display"), "flex");
         let edge = css(el, "border-left-color");
         // The icon is painted in the edge's colour, through the kind's shape.
@@ -122,12 +122,12 @@ fn test_a_notice_follows_a_signal() {
     let missing = Signal::new(0);
     let notice = dapp.warning(missing.map(|n| format!("{n} rows have no date")));
     assert_eq!(
-        notice.get_element().text_content().as_deref(),
+        notice.element().text_content().as_deref(),
         Some("0 rows have no date")
     );
     missing.set(3);
     assert_eq!(
-        notice.get_element().text_content().as_deref(),
+        notice.element().text_content().as_deref(),
         Some("3 rows have no date")
     );
 }
@@ -136,7 +136,7 @@ fn test_a_notice_follows_a_signal() {
 fn test_a_notice_keeps_line_breaks_and_wraps_long_words() {
     let dapp = Dapp::new();
     let notice = dapp.error("Two problems:\n- no date\n- no region");
-    let el = notice.get_element();
+    let el = notice.element();
     assert_eq!(css(el, "white-space"), "pre-line");
     let line: f64 = css(el, "line-height")
         .trim_end_matches("px")
@@ -149,13 +149,13 @@ fn test_a_notice_keeps_line_breaks_and_wraps_long_words() {
 
     let narrow = dapp.container();
     narrow
-        .get_element()
+        .element()
         .style()
         .set_property("width", "12rem")
         .unwrap();
     let long = narrow.error(format!("https://example.com/{}", "a".repeat(200)));
     assert!(
-        long.get_element().scroll_width() <= narrow.get_element().client_width(),
+        long.element().scroll_width() <= narrow.element().client_width(),
         "a long URL wraps inside the notice"
     );
 }
@@ -166,12 +166,12 @@ fn test_a_hidden_notice_takes_no_room_and_comes_back() {
     let failed = Signal::new(false);
     let notice = dapp.error("It failed").visible(&failed);
     assert!(
-        takes_no_room(notice.get_element()),
+        takes_no_room(notice.element()),
         "hidden despite display: flex"
     );
     failed.set(true);
-    assert!(!takes_no_room(notice.get_element()));
-    assert_eq!(css(notice.get_element(), "display"), "flex");
+    assert!(!takes_no_room(notice.element()));
+    assert_eq!(css(notice.element(), "display"), "flex");
 }
 
 #[wasm_bindgen_test]
@@ -180,8 +180,8 @@ fn test_a_container_has_notices_too() {
     let card = dapp.card();
     let notice = card.success("Saved");
     assert_eq!(
-        notice.get_element().parent_element().unwrap(),
-        card.get_element().clone().unchecked_into::<Element>()
+        notice.element().parent_element().unwrap(),
+        card.element().clone().unchecked_into::<Element>()
     );
 }
 
@@ -191,10 +191,7 @@ fn test_a_clone_is_another_handle_to_the_same_notice() {
     let notice = dapp.info("Before");
     let other = notice.clone();
     other.bind_text("After");
-    assert_eq!(
-        notice.get_element().text_content().as_deref(),
-        Some("After")
-    );
+    assert_eq!(notice.element().text_content().as_deref(), Some("After"));
 }
 
 #[wasm_bindgen_test]
@@ -203,7 +200,7 @@ fn test_a_failed_load_looks_like_an_error_notice() {
     let data = Signal::new(Loadable::<String>::Loading);
     let status = dapp.load_status(&data);
     let error = dapp.error("It failed");
-    let (status_el, error_el) = (status.get_element(), error.get_element());
+    let (status_el, error_el) = (status.element(), error.element());
 
     // Loading: a muted line with Pico's spinner, not a notice.
     assert_ne!(css(status_el, "display"), "flex");

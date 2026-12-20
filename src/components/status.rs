@@ -20,6 +20,7 @@ pub struct LoadStatus {
 
 impl LoadStatus {
     /// A status line following `source`.
+    #[doc(hidden)]
     pub fn new<T: Clone + 'static>(source: &Signal<Loadable<T>>) -> Self {
         let el = dom::create_element("p");
         el.set_class_name(crate::DAPPR_STYLE::dappr_load_status);
@@ -31,8 +32,10 @@ impl LoadStatus {
     }
 }
 
+crate::framework::traits::debug_as_component!(LoadStatus);
+
 impl Component for LoadStatus {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }

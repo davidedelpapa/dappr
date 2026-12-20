@@ -6,7 +6,9 @@ use super::format::{
 };
 use super::histogram::bins_of;
 use super::scale::{log_ticks, nice_ticks, padded, whole_ticks, Scale};
-use super::series::{prepare, Prepared};
+#[cfg(test)]
+use super::series::prepare;
+use super::series::Prepared;
 use super::{ChartKind, ChartSpec, Layout, Plot, PointLayout, RowLayout, SeriesLayout, FONT_SIZE};
 use crate::data::table::{Cell, DTable};
 use std::fmt::Write;
@@ -36,11 +38,12 @@ pub(super) fn message(width: f64, height: f64, text: &str) -> Plot {
 }
 
 /// Draws `data` as `spec` describes, `width` pixels wide.
-pub fn render(spec: &ChartSpec, data: &DTable, width: f64) -> Plot {
+#[cfg(test)]
+pub(crate) fn render(spec: &ChartSpec, data: &DTable, width: f64) -> Plot {
     render_prepared(spec, &prepare(spec, data), width)
 }
 
-/// Draws what [`prepare`] made of `spec` and its data.
+/// Draws what `series::prepare` made of `spec` and its data.
 pub(crate) fn render_prepared(
     spec: &ChartSpec,
     prepared: &Result<Prepared, String>,

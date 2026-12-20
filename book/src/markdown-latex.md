@@ -51,7 +51,7 @@ A price like $5 is not mistaken for math.
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let [editor, preview] = dapp.columns();
-let notes = editor.textarea("Markdown").rows(10).with_value("# Notes".to_string());
+let notes = editor.textarea("Markdown").rows(10).with_value("# Notes");
 preview.card().markdown(notes.value());      // a live preview
 # }
 ```

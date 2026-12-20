@@ -39,7 +39,7 @@ let by_region = selected.map(|orders| {
         .group_by("region").sum("revenue")
         .sort_by("region", false)
 });
-left.bar_chart(by_region, "region", &["revenue"])
+left.bar_chart(by_region, "region", "revenue")
     .title("Revenue by region")
     .height(280);
 ```

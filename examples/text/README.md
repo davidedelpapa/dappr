@@ -26,7 +26,7 @@ title!("Dappr text examples");
 subtitle!("Every kind of text, fixed or following what you type");
 
 header!("Text that follows an input");
-let name = dapp.text_input("Your name").with_value("Ada".to_string());
+let name = dapp.text_input("Your name").with_value("Ada");
 let letters = name.value().map(|name| name.chars().count());
 
 // Each {} is filled in with the next Signal: at once, and again on
