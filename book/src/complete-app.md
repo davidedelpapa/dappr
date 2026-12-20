@@ -124,11 +124,11 @@ revenue_col.metric(
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp, shown: Signal<DTable>) {
 // Revenue per day: dates become a time axis.
-let per_day = shown.map(|t| t.sum_by("date", &["revenue"]).sort_by("date", false));
+let per_day = shown.map(|t| t.group_by("date").sum("revenue").sort_by("date", false));
 dapp.area_chart(per_day, "date", &["revenue"]).title("Revenue per day").height(240);
 
 let [left, right] = dapp.columns();
-let per_product = shown.map(|t| t.sum_by("product", &["revenue"]).sort_by("revenue", true));
+let per_product = shown.map(|t| t.group_by("product").sum("revenue").sort_by("revenue", true));
 left.bar_chart(per_product, "product", &["revenue"])
     .horizontal()
     .title("Revenue by product");
@@ -229,10 +229,10 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
     );
 
     // Charts
-    let per_day = shown.map(|t| t.sum_by("date", &["revenue"]).sort_by("date", false));
+    let per_day = shown.map(|t| t.group_by("date").sum("revenue").sort_by("date", false));
     dapp.area_chart(per_day, "date", &["revenue"]).title("Revenue per day").height(240);
     let [left, right] = dapp.columns();
-    let per_product = shown.map(|t| t.sum_by("product", &["revenue"]).sort_by("revenue", true));
+    let per_product = shown.map(|t| t.group_by("product").sum("revenue").sort_by("revenue", true));
     left.bar_chart(per_product, "product", &["revenue"])
         .horizontal()
         .title("Revenue by product");

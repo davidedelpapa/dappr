@@ -152,7 +152,7 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 #### Data ([#3], [#4])
 
 - `DTable`, a small column-oriented table of typed cells, with `filter`,
-  `sort_by`, `select`, `head`, `sum_by`, row access by column name and column
+  `sort_by`, `select`, `head`, row access by column name and column
   statistics. Carried over from [rustream], the first version of this
   project.
 - Loading from CSV and TSV (`CsvOptions`: delimiter, headers, flexible rows,
@@ -187,6 +187,34 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
     `mailto:` or same-site addresses only;
   - `Table::row_clicked` and `Table::selected` follow the row clicked or
     picked with the keyboard, and mark it.
+- Working with tables, each method giving a new table ([#49]):
+  - `group_by(keys)`, by one column or several, then `count`, `sum`,
+    `mean`, `median`, `min` or `max`, or several at once with
+    `agg([Agg::…])`: `count`, `sum`, `mean`, `median`, `min`, `max`,
+    `first`, `last`, `n_unique`, `std` and `quantile`, each renamed with
+    `.named(…)`. Groups come in order of first appearance; `head(n)` keeps
+    the first rows of each, `apply` runs a function on each, `tables` hands
+    them over. `DTable::agg` sums up the whole table in one row;
+  - `dates_to(column, Period::…)` rounds dates down to the start of their
+    day, week (from Monday), month, quarter or year, written `2026-03-01`;
+    `read_dates(column, format)` rewrites dates such as `03/05/2026` that
+    way;
+  - `join`, `left_join` and `outer_join`, on one key or several, with a pair
+    for keys named differently; a clashing name from the other table gets
+    `_right`;
+  - `pivot(index, columns, values)` turns a long table wide, adding up
+    repeats; `pivot_with` takes another aggregate; `unpivot` turns it long
+    again;
+  - `with_window(name, Window::…)`, on the table or per group: `cum_sum`,
+    `diff`, `pct_change`, `rolling_mean`, `rolling_sum`, `lag`, `rank` and
+    `share`;
+  - `with_column`, `rename`, `drop`, `distinct`, `drop_missing`,
+    `fill_missing`, `fill_forward`, `tail`, `slice`, `append` (columns
+    matched by name) and `describe`;
+  - `sort_by` and `select` take several columns, as `&["region", "units"]`
+    or a `Vec<String>`; `DColumn` gains `median`, `quantile`, `std`,
+    `count`, `n_unique` and `value_counts`.
+  The book has a new chapter, *Grouping, joining and reshaping*.
 
 #### Charts ([#5], [#6], [#7])
 
@@ -442,6 +470,14 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   | `event.prevent_default()` | the same |
   | any other `web_sys::Event` method | `event.raw().…` |
 
+- **Breaking:** `DTable::sum_by` is replaced by `group_by`, which sums up in
+  other ways too. ([#49])
+
+  | Before | After |
+  |---|---|
+  | `orders.sum_by("region", &["units"])` | `orders.group_by("region").sum("units")` |
+  | `orders.sum_by("region", &["units", "revenue"])` | `orders.group_by("region").sum(&["units", "revenue"])` |
+
 ### Fixed
 
 - Buttons and inputs stopped responding right after creation, because
@@ -574,3 +610,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#46]: https://github.com/davidedelpapa/dappr/pull/46
 [#47]: https://github.com/davidedelpapa/dappr/pull/47
 [#48]: https://github.com/davidedelpapa/dappr/pull/48
+[#49]: https://github.com/davidedelpapa/dappr/pull/49

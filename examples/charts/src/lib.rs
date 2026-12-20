@@ -111,7 +111,12 @@ fn app(dapp: &Dapp) {
 
     // Dates on the x-axis become a time axis: orders are placed by
     // when they happened, however unevenly they are spread.
-    let per_day = selected.map(|orders| orders.sum_by("date", &["revenue"]).sort_by("date", false));
+    let per_day = selected.map(|orders| {
+        orders
+            .group_by("date")
+            .sum("revenue")
+            .sort_by("date", false)
+    });
     dapp.area_chart(per_day, "date", &["revenue"])
         .title("Revenue per day")
         .height(260);
@@ -134,7 +139,8 @@ fn app(dapp: &Dapp) {
     // the filter; sorting by name keeps each region's bar in its place.
     let by_region = selected.map(|orders| {
         orders
-            .sum_by("region", &["revenue"])
+            .group_by("region")
+            .sum("revenue")
             .sort_by("region", false)
     });
     left.bar_chart(by_region, "region", &["revenue"])
@@ -151,7 +157,8 @@ fn app(dapp: &Dapp) {
     // Long category names read best on sideways bars, largest first.
     let by_product = selected.map(|orders| {
         orders
-            .sum_by("product", &["revenue"])
+            .group_by("product")
+            .sum("revenue")
             .sort_by("revenue", true)
     });
     dapp.bar_chart(by_product, "product", &["revenue"])

@@ -94,8 +94,8 @@ See the [`text` example](https://github.com/davidedelpapa/dappr/tree/main/exampl
 ## Data
 
 `DTable` is a small table of typed cells. Load one from CSV or JSON (or build
-it row by row), reshape it with `filter` / `sort_by` / `select` / `head`, and
-show it with `dapp.table`. Give `dapp.table` a `Signal<DTable>` and the table
+it row by row), shape it with `filter`, `sort_by`, `group_by`, joins and
+pivots, and show it with `dapp.table`. Give `dapp.table` a `Signal<DTable>` and the table
 on the page follows your inputs:
 
 ```rust
@@ -123,7 +123,14 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
 - **Loading:** `DTable::from_csv`, `from_tsv`, `from_json`; `CsvOptions` for
   other delimiters, files without headers, strict row lengths. Numbers and
   booleans are recognised; empty fields are missing values.
-- **Columns:** `sum`, `mean`, `min`, `max`, `unique`.
+- **Working with it:** `group_by("region").sum("units")` or `.agg([Agg::…])`
+  for totals, averages and counts per group; `dates_to("date",
+  Period::Month)` for weeks, months and years; `join` / `left_join` /
+  `outer_join`; `pivot` and `unpivot`; running totals, changes and moving
+  averages with `with_window`; `with_column`, `fill_missing`, `append`,
+  `describe` and more. Each gives a new table, so they chain.
+- **Columns:** `sum`, `mean`, `median`, `quantile`, `std`, `min`, `max`,
+  `unique`, `value_counts`.
 - **The table on the page:** click a header to sort by its column.
   `.search()` adds a search box, `.format("downloads", Format::Compact)`
   writes a column's numbers (`312M`), `.link(column, |row| …)` makes its
@@ -177,7 +184,7 @@ dapp.bar_chart(&monthly, "month", &["north", "south", "east"]).stacked();
 dapp.area_chart(&per_day, "date", &["revenue"]);
 
 // Bars compare totals: add up the orders of each region first.
-let by_region = selected.map(|orders| orders.sum_by("region", &["revenue"]));
+let by_region = selected.map(|orders| orders.group_by("region").sum("revenue"));
 dapp.bar_chart(by_region, "region", &["revenue"]);
 
 dapp.scatter_chart(&selected, "units", &["revenue"]);

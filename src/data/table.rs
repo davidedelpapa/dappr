@@ -196,8 +196,8 @@ tuple_into_row!(A, B, C, D, E, F, G, H);
 /// A named column of cells.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DColumn {
-    title: String,
-    cells: Vec<Cell>,
+    pub(crate) title: String,
+    pub(crate) cells: Vec<Cell>,
 }
 
 impl DColumn {
@@ -291,24 +291,192 @@ impl DColumn {
         self.numbers().into_iter().reduce(f64::max)
     }
 
+    /// The middle number, or the mean of the two middle ones; `None` if
+    /// there are no numbers.
+    pub fn median(&self) -> Option<f64> {
+        self.quantile(0.5)
+    }
+
+    /// The number below which a share `q` (0 to 1) of the numbers fall,
+    /// between the two nearest when it falls between them: `quantile(0.9)`
+    /// is the 90th percentile. `None` if there are no numbers.
+    pub fn quantile(&self, q: f64) -> Option<f64> {
+        quantile(self.numbers(), q)
+    }
+
+    /// The sample standard deviation of the numbers: how far they spread
+    /// around their mean. `None` with fewer than two numbers.
+    pub fn std(&self) -> Option<f64> {
+        std_dev(&self.numbers())
+    }
+
+    /// How many cells hold a value: the column's length, less its missing
+    /// values.
+    pub fn count(&self) -> usize {
+        self.cells.iter().filter(|cell| !cell.is_null()).count()
+    }
+
+    /// How many different values the column holds, missing values aside.
+    pub fn n_unique(&self) -> usize {
+        let mut seen = std::collections::HashSet::new();
+        self.cells
+            .iter()
+            .filter(|cell| !cell.is_null())
+            .filter(|cell| seen.insert(KeyCell::from(*cell)))
+            .count()
+    }
+
     /// The different values in the column, in order of first appearance.
     /// Handy to fill a `select` with the choices present in the data.
     pub fn unique(&self) -> Vec<Cell> {
-        let mut seen: Vec<Cell> = Vec::new();
-        for cell in &self.cells {
-            if !seen.contains(cell) {
-                seen.push(cell.clone());
-            }
+        let mut seen = std::collections::HashSet::new();
+        self.cells
+            .iter()
+            .filter(|cell| seen.insert(KeyCell::from(*cell)))
+            .cloned()
+            .collect()
+    }
+
+    /// How often each value occurs: a table with the value and a `count`
+    /// column, most frequent first (ties in order of first appearance).
+    /// Missing values are counted too.
+    ///
+    /// ```
+    /// # use dappr::data::table::{Cell, DColumn};
+    /// let colours = DColumn::from_values("colour", ["red", "blue", "red"]);
+    /// let counts = colours.value_counts();
+    /// assert_eq!(counts.headers(), ["colour", "count"]);
+    /// assert_eq!(counts.get(0, "colour"), Some(&Cell::from("red")));
+    /// assert_eq!(counts.get(0, "count"), Some(&Cell::from(2)));
+    /// ```
+    pub fn value_counts(&self) -> DTable {
+        let mut table = DTable::new();
+        table.push_column(self.clone());
+        table
+            .group_by(self.title.as_str())
+            .count()
+            .sort_by("count", true)
+    }
+}
+
+/// The `q` quantile of `numbers`, by linear interpolation between the two
+/// nearest ranks; `q` is held between 0 and 1.
+pub(crate) fn quantile(mut numbers: Vec<f64>, q: f64) -> Option<f64> {
+    if numbers.is_empty() {
+        return None;
+    }
+    numbers.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal));
+    let at = q.clamp(0.0, 1.0) * (numbers.len() - 1) as f64;
+    let (low, high) = (at.floor() as usize, at.ceil() as usize);
+    Some(numbers[low] + (numbers[high] - numbers[low]) * (at - low as f64))
+}
+
+/// The sample standard deviation (divided by n - 1).
+pub(crate) fn std_dev(numbers: &[f64]) -> Option<f64> {
+    if numbers.len() < 2 {
+        return None;
+    }
+    let mean = numbers.iter().sum::<f64>() / numbers.len() as f64;
+    let squares: f64 = numbers.iter().map(|n| (n - mean).powi(2)).sum();
+    Some((squares / (numbers.len() - 1) as f64).sqrt())
+}
+
+/// A cell as a key for grouping and joining: equal cells are equal keys,
+/// and `-0` is `0`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) enum KeyCell {
+    Null,
+    Bool(bool),
+    Number(u64),
+    Text(String),
+}
+
+impl From<&Cell> for KeyCell {
+    fn from(cell: &Cell) -> KeyCell {
+        match cell {
+            Cell::Null => KeyCell::Null,
+            Cell::Bool(value) => KeyCell::Bool(*value),
+            Cell::Number(number) if *number == 0.0 => KeyCell::Number(0),
+            Cell::Number(number) if number.is_nan() => KeyCell::Number(f64::NAN.to_bits()),
+            Cell::Number(number) => KeyCell::Number(number.to_bits()),
+            Cell::Text(text) => KeyCell::Text(text.clone()),
         }
-        seen
+    }
+}
+
+/// One column name or several, wherever a method takes columns:
+/// `"region"`, `&["region", "month"]`, or a list built as the app runs
+/// (`Vec<String>`, `&[String]`).
+pub trait IntoColumns {
+    /// The names, in order.
+    fn into_columns(self) -> Vec<String>;
+}
+
+impl IntoColumns for &str {
+    fn into_columns(self) -> Vec<String> {
+        vec![self.to_string()]
+    }
+}
+
+impl IntoColumns for String {
+    fn into_columns(self) -> Vec<String> {
+        vec![self]
+    }
+}
+
+impl IntoColumns for &String {
+    fn into_columns(self) -> Vec<String> {
+        vec![self.clone()]
+    }
+}
+
+impl IntoColumns for &[&str] {
+    fn into_columns(self) -> Vec<String> {
+        self.iter().map(|name| name.to_string()).collect()
+    }
+}
+
+impl<const N: usize> IntoColumns for &[&str; N] {
+    fn into_columns(self) -> Vec<String> {
+        self.iter().map(|name| name.to_string()).collect()
+    }
+}
+
+impl IntoColumns for &[String] {
+    fn into_columns(self) -> Vec<String> {
+        self.to_vec()
+    }
+}
+
+impl IntoColumns for Vec<String> {
+    fn into_columns(self) -> Vec<String> {
+        self
+    }
+}
+
+impl IntoColumns for &Vec<String> {
+    fn into_columns(self) -> Vec<String> {
+        self.clone()
+    }
+}
+
+impl IntoColumns for &Vec<&str> {
+    fn into_columns(self) -> Vec<String> {
+        self.iter().map(|name| name.to_string()).collect()
+    }
+}
+
+impl IntoColumns for Vec<&str> {
+    fn into_columns(self) -> Vec<String> {
+        self.into_iter().map(String::from).collect()
     }
 }
 
 /// A table: named columns, all the same length.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DTable {
-    title: String,
-    columns: Vec<DColumn>,
+    pub(crate) title: String,
+    pub(crate) columns: Vec<DColumn>,
 }
 
 impl DTable {
@@ -446,7 +614,8 @@ impl DTable {
         (0..self.n_rows()).map(move |index| Row { table: self, index })
     }
 
-    fn with_rows(&self, indices: &[usize]) -> DTable {
+    /// A new table with these rows, in this order.
+    pub(crate) fn with_rows(&self, indices: &[usize]) -> DTable {
         DTable {
             title: self.title.clone(),
             columns: self
@@ -478,17 +647,42 @@ impl DTable {
         self.with_rows(&indices)
     }
 
-    /// A new table sorted by a column: missing values first, then by value.
-    /// With `descending`, the whole order is reversed. Rows that compare
-    /// equal keep their relative order. An unknown column leaves the order
-    /// unchanged.
-    pub fn sort_by(&self, column: &str, descending: bool) -> DTable {
-        let Some(column) = self.column(column) else {
+    /// A new table sorted by a column, or by several: by the first, then
+    /// by the next among rows that tie, and so on. Missing values come
+    /// first, then values in order. With `descending`, the whole order is
+    /// reversed. Rows that tie on every column keep their relative order.
+    /// Unknown columns are skipped.
+    ///
+    /// ```
+    /// # use dappr::data::table::DTable;
+    /// let mut orders = DTable::with_columns(&["region", "units"]);
+    /// orders.push_row(("South", 5));
+    /// orders.push_row(("North", 2));
+    /// orders.push_row(("North", 7));
+    /// let sorted = orders.sort_by(&["region", "units"], false);
+    /// assert_eq!(sorted.row(0).unwrap().number("units"), Some(2.0));
+    ///
+    /// // Opposite directions: sort by the second column first; the sort
+    /// // by the first keeps that order among its ties.
+    /// let biggest_per_region = orders.sort_by("units", true).sort_by("region", false);
+    /// assert_eq!(biggest_per_region.row(0).unwrap().number("units"), Some(7.0));
+    /// ```
+    pub fn sort_by(&self, columns: impl IntoColumns, descending: bool) -> DTable {
+        let columns: Vec<&DColumn> = columns
+            .into_columns()
+            .iter()
+            .filter_map(|name| self.column(name))
+            .collect();
+        if columns.is_empty() {
             return self.clone();
-        };
+        }
         let mut indices: Vec<usize> = (0..self.n_rows()).collect();
         indices.sort_by(|&a, &b| {
-            let order = column.cells[a].compare(&column.cells[b]);
+            let order = columns
+                .iter()
+                .map(|column| column.cells[a].compare(&column.cells[b]))
+                .find(|order| order.is_ne())
+                .unwrap_or(Ordering::Equal);
             if descending {
                 order.reverse()
             } else {
@@ -496,48 +690,6 @@ impl DTable {
             }
         });
         self.with_rows(&indices)
-    }
-
-    /// A new table with one row per distinct value of `key`, holding the
-    /// sum of each of `columns` over the rows that share it. Groups come in
-    /// order of first appearance; values that are not numbers count as zero.
-    /// This is the usual step before a bar chart.
-    ///
-    /// ```
-    /// # use dappr::data::table::DTable;
-    /// let mut orders = DTable::with_columns(&["region", "units"]);
-    /// orders.push_row(("North", 2));
-    /// orders.push_row(("South", 5));
-    /// orders.push_row(("North", 3));
-    /// let totals = orders.sum_by("region", &["units"]);
-    /// assert_eq!(totals.n_rows(), 2);
-    /// assert_eq!(totals.row(0).unwrap().number("units"), Some(5.0));
-    /// ```
-    pub fn sum_by(&self, key: &str, columns: &[&str]) -> DTable {
-        let mut titles = vec![key];
-        titles.extend(columns.iter().filter(|name| self.column(name).is_some()));
-        let mut out = DTable::with_columns(&titles);
-        out.title = self.title.clone();
-        let Some(key_column) = self.column(key) else {
-            return out;
-        };
-        let groups = key_column.unique();
-        for group in groups {
-            let mut row = vec![group.clone()];
-            for title in &titles[1..] {
-                let cells = self.column(title).map(DColumn::cells).unwrap_or(&[]);
-                let sum: f64 = key_column
-                    .cells
-                    .iter()
-                    .zip(cells)
-                    .filter(|(k, _)| **k == group)
-                    .filter_map(|(_, cell)| cell.as_f64())
-                    .sum();
-                row.push(Cell::Number(sum));
-            }
-            out.push_row(row);
-        }
-        out
     }
 
     /// A new table with the first `n` rows.
@@ -548,10 +700,11 @@ impl DTable {
 
     /// A new table with only these columns, in this order. Unknown names
     /// are skipped.
-    pub fn select(&self, columns: &[&str]) -> DTable {
+    pub fn select(&self, columns: impl IntoColumns) -> DTable {
         DTable {
             title: self.title.clone(),
             columns: columns
+                .into_columns()
                 .iter()
                 .filter_map(|title| self.column(title).cloned())
                 .collect(),
@@ -726,14 +879,16 @@ mod tests {
     }
 
     #[test]
-    fn sum_by_groups_in_first_seen_order() {
-        let totals = cities().sum_by("country", &["population", "nope"]);
-        assert_eq!(totals.headers(), vec!["country", "population"]);
-        assert_eq!(totals.get(0, "country"), Some(&Cell::from("Italy")));
-        assert!((totals.row(0).unwrap().number("population").unwrap() - 4.12).abs() < 1e-9);
-        // Lyon's missing population counts as zero.
-        assert_eq!(totals.row(1).unwrap().number("population"), Some(2.1));
-        assert_eq!(cities().sum_by("nope", &["population"]).n_rows(), 0);
+    fn sort_by_several_columns_breaks_ties_in_order() {
+        let sorted = cities().sort_by(&["country", "population"], false);
+        let names: Vec<String> = sorted
+            .rows()
+            .map(|row| row.text("city").unwrap().to_string())
+            .collect();
+        assert_eq!(names, ["Lyon", "Paris", "Milan", "Rome"]);
+        let reversed = cities().sort_by(&["country", "population"], true);
+        assert_eq!(reversed.get(0, "city"), Some(&Cell::from("Rome")));
+        assert_eq!(cities().sort_by(&["nope"], true), cities());
     }
 
     #[test]
@@ -761,6 +916,30 @@ mod tests {
             table.column("country").unwrap().unique(),
             vec![Cell::from("Italy"), Cell::from("France")]
         );
+    }
+
+    #[test]
+    fn quantiles_spread_and_counts() {
+        let numbers = DColumn::from_values("n", [Some(4.0), None, Some(1.0), Some(3.0), Some(2.0)]);
+        assert_eq!(numbers.median(), Some(2.5));
+        assert_eq!(numbers.quantile(0.0), Some(1.0));
+        assert_eq!(numbers.quantile(1.0), Some(4.0));
+        assert_eq!(numbers.quantile(0.25), Some(1.75));
+        assert!((numbers.std().unwrap() - 1.290_994_448_7).abs() < 1e-9);
+        assert_eq!(DColumn::from_values("n", [1.0]).std(), None);
+        assert_eq!(numbers.count(), 4);
+        assert_eq!(DColumn::new("n").median(), None);
+
+        let words = DColumn::from_values("w", [Some("a"), Some("b"), None, Some("a")]);
+        assert_eq!(words.n_unique(), 2);
+        assert_eq!(words.unique().len(), 3);
+        // -0 and 0 are the same value.
+        assert_eq!(DColumn::from_values("z", [0.0, -0.0]).n_unique(), 1);
+        let counts = words.value_counts();
+        assert_eq!(counts.headers(), ["w", "count"]);
+        assert_eq!(counts.get(0, "w"), Some(&Cell::from("a")));
+        assert_eq!(counts.get(0, "count"), Some(&Cell::from(2)));
+        assert_eq!(counts.n_rows(), 3);
     }
 
     #[test]

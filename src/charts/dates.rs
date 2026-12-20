@@ -6,7 +6,7 @@ const MONTHS: [&str; 12] = [
 ];
 
 /// Days from 1970-01-01 to the given date (proleptic Gregorian calendar).
-fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
+pub(crate) fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     let y = if month <= 2 { year - 1 } else { year };
     let era = y.div_euclid(400);
     let year_of_era = y.rem_euclid(400);
@@ -17,7 +17,7 @@ fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
 }
 
 /// The date that is `days` after 1970-01-01, as (year, month, day).
-fn civil_from_days(days: i64) -> (i64, u32, u32) {
+pub(crate) fn civil_from_days(days: i64) -> (i64, u32, u32) {
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let day_of_era = z.rem_euclid(146_097);
@@ -223,7 +223,7 @@ pub fn parse_date(text: &str) -> Option<f64> {
 /// The offset from UTC, in minutes, that a date read by [`parse_date`] was
 /// written in: that of its time (`2026-03-05T14:30+01:00` is 60), and 0 for
 /// times without one and for dates alone.
-pub(super) fn written_offset(text: &str) -> i32 {
+pub(crate) fn written_offset(text: &str) -> i32 {
     let text = text.trim();
     if text
         .chars()
