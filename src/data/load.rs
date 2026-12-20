@@ -66,6 +66,46 @@ impl<T> Loadable<T> {
     }
 }
 
+impl<T: Clone> Loadable<T> {
+    /// Both values once both have arrived. Until then: failed as soon as
+    /// either has failed (with the first one's reason), loading while
+    /// either is loading, and idle while either has not been asked for.
+    ///
+    /// ```
+    /// # use dappr::prelude::*;
+    /// let names = Loadable::Ready("serde");
+    /// assert_eq!(names.zip(&Loadable::Ready(42)), Loadable::Ready(("serde", 42)));
+    /// assert_eq!(names.zip(&Loadable::<i32>::Loading), Loadable::Loading);
+    /// ```
+    ///
+    /// To wait for several Signals of `Loadable`s, use
+    /// [`when_ready!`](crate::when_ready).
+    pub fn zip<U: Clone>(&self, other: &Loadable<U>) -> Loadable<(T, U)> {
+        match (self, other) {
+            (Loadable::Ready(a), Loadable::Ready(b)) => Loadable::Ready((a.clone(), b.clone())),
+            _ => __not_ready(&[self.map(|_| ()), other.map(|_| ())]).unwrap_or(Loadable::Idle),
+        }
+    }
+}
+
+/// The state of several loads together, unless all are ready: failed if
+/// any failed (the first one's reason), loading if any is loading, else
+/// idle. `None` when all are ready. For [`when_ready!`](crate::when_ready)
+/// and [`Loadable::zip`].
+#[doc(hidden)]
+pub fn __not_ready<U>(states: &[Loadable<()>]) -> Option<Loadable<U>> {
+    if let Some(reason) = states.iter().find_map(Loadable::error) {
+        return Some(Loadable::Failed(reason.to_string()));
+    }
+    if states.iter().any(Loadable::is_loading) {
+        return Some(Loadable::Loading);
+    }
+    if states.iter().any(|state| matches!(state, Loadable::Idle)) {
+        return Some(Loadable::Idle);
+    }
+    None
+}
+
 impl<T: Clone + Default> Loadable<T> {
     /// The value if it has arrived, otherwise an empty one (an empty table,
     /// an empty string). Convenient to keep showing *something* while

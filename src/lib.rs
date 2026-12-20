@@ -95,6 +95,7 @@ pub mod prelude {
     pub use crate::live;
     #[cfg(feature = "markdown")]
     pub use crate::markdown;
+    pub use crate::when_ready;
     pub use crate::{caption, header, subheader, subtitle, text, title};
 
     pub use crate::charts::{

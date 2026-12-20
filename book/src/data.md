@@ -276,3 +276,36 @@ This is the heart of most data apps. [A complete app](complete-app.md) builds a
 whole one this way.
 
 ![A table filtered from the sidebar, sorted by units with a click on the header, and the order picked in the table shown in the sidebar](images/data.png)
+
+## How much data fits
+
+Everything runs in the visitor's browser, so the data's size is felt there.
+These are the times measured in headless Chromium on a cloud machine, for a
+release build and a table of five columns (`trunk build --release`; a debug
+build is several times slower):
+
+| Rows | Read from CSV | `group_by(..).sum(..)` | Memory |
+|---:|---:|---:|---:|
+| 10,000 | 12 ms | 2 ms | 1 MB |
+| 50,000 | 26 ms | 4 ms | 8 MB |
+| 200,000 | 100 ms | 13 ms | 33 MB |
+
+`dapp.table` draws at most 1,000 rows (`.max_rows(n)` changes that), so
+drawing it takes about the same time whatever the data's size: 40 to 60 ms.
+Sorting by a header and each search keystroke cost about as much, up to 60 ms
+at 200,000 rows. The first keystroke after new data takes longer (about
+125 ms at 200,000 rows), as it reads every row's text once.
+
+What follows from it:
+
+- **Tens of thousands of rows are fine** as they are: everything answers in
+  well under a tenth of a second.
+- **For hundreds of thousands, sum up first.** A chart of 200,000 points says
+  no more than one of the daily or weekly totals, and draws far quicker. Do it
+  in the app with [`group_by` and `dates_to`](transform.md), or ahead of time,
+  in the job that makes the file, so the visitor downloads less.
+- **A smaller `.max_rows(n)`** makes every redraw quicker, for a table that
+  changes as the visitor types or drags a slider.
+- **Memory** is about 33 MB per million cells of short values like these,
+  text included; every new table a method returns takes its own share while
+  it is kept. WebAssembly can use 4 GB at most, and a phone gives much less.
