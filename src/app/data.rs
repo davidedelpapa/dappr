@@ -11,15 +11,15 @@
 //! [`Dapp::load_status`] reports on.
 use crate::app::Dapp;
 use crate::charts::ChartKind;
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::components::chart::Chart;
 use crate::components::drawing::{Canvas, Svg};
 use crate::components::metric::Metric;
 use crate::components::status::LoadStatus;
 use crate::components::table::Table;
 use crate::data::load::Loadable;
-use crate::data::table::DTable;
+use crate::data::table::{DTable, IntoColumns};
 use crate::framework::traits::Component;
 
 /// Data
@@ -47,7 +47,7 @@ impl Dapp {
     /// Long tables show their first 1000 rows; chain `.max_rows(n)` to change that.
     pub fn table(&self, source: impl IntoSignal<DTable>) -> Table {
         let table = Table::new(source);
-        self.append(table.get_element());
+        self.append(table.element());
         table
     }
 
@@ -67,7 +67,7 @@ impl Dapp {
     /// ```
     pub fn load_status<T: Clone + 'static>(&self, source: &Signal<Loadable<T>>) -> LoadStatus {
         let status = LoadStatus::new(source);
-        self.append(status.get_element());
+        self.append(status.element());
         status
     }
 
@@ -76,15 +76,19 @@ impl Dapp {
         kind: ChartKind,
         source: impl IntoSignal<DTable>,
         x: &str,
-        y: &[&str],
+        y: impl IntoColumns,
     ) -> Chart {
         let chart = Chart::new(kind, source, x, y);
-        self.append(chart.get_element());
+        self.append(chart.element());
         chart
     }
 
     /// A line chart: how the `y` columns change along `x`. Use it when `x`
     /// has an order -- dates, steps, a measured quantity.
+    ///
+    /// `y` is one column's name, `"north"`, or a list of them,
+    /// `&["north", "south"]`: one line each. The other charts take `y` the
+    /// same way.
     ///
     /// Like [`table`](Dapp::table), `source` is a `DTable` for a fixed chart
     /// or a `Signal<DTable>` for one that follows the data. Chain `.title()`,
@@ -103,7 +107,12 @@ impl Dapp {
     /// line, and so are dates written like `2026-03-05`, `2026-03` or
     /// `2026-03-05 14:30`, which get a time axis. Other text is spaced
     /// evenly in row order.
-    pub fn line_chart(&self, source: impl IntoSignal<DTable>, x: &str, y: &[&str]) -> Chart {
+    pub fn line_chart(
+        &self,
+        source: impl IntoSignal<DTable>,
+        x: &str,
+        y: impl IntoColumns,
+    ) -> Chart {
         self.chart(ChartKind::Line, source, x, y)
     }
 
@@ -116,9 +125,14 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let visits = DTable::from_csv("day,visits\n2026-03-01,120\n2026-03-02,180").unwrap();
-    /// dapp.area_chart(&visits, "day", &["visits"]).title("Visits per day");
+    /// dapp.area_chart(&visits, "day", "visits").title("Visits per day");
     /// ```
-    pub fn area_chart(&self, source: impl IntoSignal<DTable>, x: &str, y: &[&str]) -> Chart {
+    pub fn area_chart(
+        &self,
+        source: impl IntoSignal<DTable>,
+        x: &str,
+        y: impl IntoColumns,
+    ) -> Chart {
         self.chart(ChartKind::Area, source, x, y)
     }
 
@@ -144,9 +158,14 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let sales = DTable::from_csv("region,revenue\nNorth,4916\nSouth,3875").unwrap();
-    /// dapp.bar_chart(&sales, "region", &["revenue"]).title("Revenue by region");
+    /// dapp.bar_chart(&sales, "region", "revenue").title("Revenue by region");
     /// ```
-    pub fn bar_chart(&self, source: impl IntoSignal<DTable>, x: &str, y: &[&str]) -> Chart {
+    pub fn bar_chart(
+        &self,
+        source: impl IntoSignal<DTable>,
+        x: &str,
+        y: impl IntoColumns,
+    ) -> Chart {
         self.chart(ChartKind::Bar, source, x, y)
     }
 
@@ -158,9 +177,14 @@ impl Dapp {
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
     /// let trips = DTable::from_csv("minutes,km\n12,3.1\n25,7.4\n8,1.9").unwrap();
-    /// dapp.scatter_chart(&trips, "minutes", &["km"]);
+    /// dapp.scatter_chart(&trips, "minutes", "km");
     /// ```
-    pub fn scatter_chart(&self, source: impl IntoSignal<DTable>, x: &str, y: &[&str]) -> Chart {
+    pub fn scatter_chart(
+        &self,
+        source: impl IntoSignal<DTable>,
+        x: &str,
+        y: impl IntoColumns,
+    ) -> Chart {
         self.chart(ChartKind::Scatter, source, x, y)
     }
 
@@ -183,7 +207,7 @@ impl Dapp {
     /// ```
     pub fn metric(&self, label: &str, value: impl IntoSignal<String>) -> Metric {
         let metric = Metric::new(label, value);
-        self.append(metric.get_element());
+        self.append(metric.element());
         metric
     }
 
@@ -201,7 +225,7 @@ impl Dapp {
     /// ```
     pub fn svg(&self, source: impl IntoSignal<String>) -> Svg {
         let svg = Svg::new(source);
-        self.append(svg.get_element());
+        self.append(svg.element());
         svg
     }
 
@@ -210,7 +234,7 @@ impl Dapp {
     /// [`Canvas::draw`] and [`Canvas::draw_on`].
     pub fn canvas(&self, width: u32, height: u32) -> Canvas {
         let canvas = Canvas::new(width, height);
-        self.append(canvas.get_element());
+        self.append(canvas.element());
         canvas
     }
 }

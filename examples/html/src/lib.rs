@@ -11,13 +11,13 @@ fn app(dapp: &Dapp) {
     title!("Raw HTML example");
     dapp.html("<h2>This is an example of injected raw HTML</h2>");
     dapp.html("<p>This is another example of injected raw HTML.</p>");
-    #[cfg(feature = "sanitizehtml")]
+    #[cfg(feature = "sanitize")]
     sanitized(dapp);
 }
 
 /// HTML from elsewhere, sanitized before it is shown. Needs the
-/// `sanitizehtml` feature, on by default in this example.
-#[cfg(feature = "sanitizehtml")]
+/// `sanitize` feature, on by default in this example.
+#[cfg(feature = "sanitize")]
 fn sanitized(dapp: &Dapp) {
     dapp.sanitized_html(
         "<h1>This is an example of sanitized HTML instead.</h1>",
@@ -31,7 +31,7 @@ fn sanitized(dapp: &Dapp) {
     // HTML typed by the user: every tag is removed, as you type.
     let input = dapp
         .text_input("Insert some HTML code")
-        .with_value("<b>Bold</b> and <i>italic</i>".to_string());
+        .with_value("<b>Bold</b> and <i>italic</i>");
     dapp.sanitized_html(
         live!("Your HTML, with every tag removed: {}", input.value()),
         Sanitize::RemoveAll,

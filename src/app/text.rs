@@ -27,7 +27,7 @@
 use crate::app::Dapp;
 use crate::communication::IntoSignal;
 use crate::components::html::RawHtml;
-#[cfg(any(feature = "sanitizehtml", doc, test))]
+#[cfg(any(feature = "sanitize", doc, test))]
 use crate::components::html::Sanitize;
 use crate::components::text::Text;
 use crate::framework::traits::Component;
@@ -36,7 +36,7 @@ use crate::framework::traits::Component;
 impl Dapp {
     fn add_text(&self, tag: &str, class: Option<&str>, text: impl IntoSignal<String>) -> Text {
         let el = Text::new(tag, class, text);
-        self.append(el.get_element());
+        self.append(el.element());
         el
     }
 
@@ -92,7 +92,7 @@ impl Dapp {
     /// ```no_run
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
-    /// let name = dapp.text_input("Name").with_value("Ada".to_string());
+    /// let name = dapp.text_input("Name").with_value("Ada");
     /// dapp.text("Type a name above.");
     /// dapp.text(name.value().map(|n| format!("Hello, {n}!")));
     /// dapp.text(live!("Hello, {}!", name.value())); // the same
@@ -127,12 +127,12 @@ impl Dapp {
     /// ```
     pub fn html(&self, html: impl IntoSignal<String>) -> RawHtml {
         let el = RawHtml::new(html);
-        self.append(el.get_element());
+        self.append(el.element());
         el
     }
 
     /// Raw HTML, sanitized first: `sanitize` says how much markup to keep.
-    /// Needs the `sanitizehtml` feature.
+    /// Needs the `sanitize` feature.
     ///
     /// ```no_run
     /// # use dappr::prelude::*;
@@ -140,10 +140,10 @@ impl Dapp {
     /// let comment = dapp.text_input("Comment");
     /// dapp.sanitized_html(comment.value(), Sanitize::Untrusted);
     /// ```
-    #[cfg(any(feature = "sanitizehtml", doc, test))]
+    #[cfg(any(feature = "sanitize", doc, test))]
     pub fn sanitized_html(&self, html: impl IntoSignal<String>, sanitize: Sanitize) -> RawHtml {
         let el = RawHtml::sanitized(html, sanitize);
-        self.append(el.get_element());
+        self.append(el.element());
         el
     }
 }

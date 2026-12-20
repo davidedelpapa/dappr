@@ -70,7 +70,7 @@ async fn test_upload_reads_the_picked_file() {
     let dapp = Dapp::new();
     let upload = dapp.file_upload("Your data").accept(".csv,.json");
     assert_eq!(
-        upload.get_element().inner_html(),
+        upload.element().inner_html(),
         "<span>Your data</span><input type=\"file\" accept=\".csv,.json\">"
     );
     assert!(upload.get().is_none());
@@ -94,14 +94,14 @@ async fn test_upload_table_picks_the_parser_and_reports_bad_files() {
     let status = dapp.load_status(&data);
     let view = dapp.table(&data);
     let rows = || {
-        view.get_element()
+        view.element()
             .query_selector_all("tbody tr")
             .unwrap()
             .length()
     };
 
     assert_eq!(data.get(), Loadable::Idle);
-    assert!(status.get_element().hidden());
+    assert!(status.element().hidden());
     assert_eq!(rows(), 0);
 
     user_picks(
@@ -112,21 +112,23 @@ async fn test_upload_table_picks_the_parser_and_reports_bad_files() {
     until_file(&upload, "cities.json").await;
     assert_eq!(data.get().ready().unwrap().headers(), vec!["city"]);
     assert_eq!(rows(), 2);
-    assert!(status.get_element().hidden());
+    assert!(status.element().hidden());
 
     user_picks(&upload, "broken.json", "{ not json");
     until_file(&upload, "broken.json").await;
     assert!(data.get().error().unwrap().contains("invalid JSON"));
     assert_eq!(rows(), 0);
-    assert!(!status.get_element().hidden());
-    assert!(status
-        .get_element()
-        .text_content()
-        .unwrap()
-        .starts_with("Could not load the data: invalid JSON"));
+    assert!(!status.element().hidden());
+    assert!(
+        status
+            .element()
+            .text_content()
+            .unwrap()
+            .starts_with("Could not load the data: invalid JSON")
+    );
     // A failure is an error notice, announced at once.
     assert!(is_error_notice(&status));
-    assert_eq!(status.get_element().get_attribute("role").unwrap(), "alert");
+    assert_eq!(status.element().get_attribute("role").unwrap(), "alert");
 
     // Clearing from code empties the picker and goes back to idle.
     upload.set(None);
@@ -135,18 +137,15 @@ async fn test_upload_table_picks_the_parser_and_reports_bad_files() {
         upload.control().unchecked_ref::<HtmlInputElement>().value(),
         ""
     );
-    assert!(status.get_element().hidden());
+    assert!(status.element().hidden());
     assert!(!is_error_notice(&status));
-    assert_eq!(
-        status.get_element().get_attribute("role").unwrap(),
-        "status"
-    );
+    assert_eq!(status.element().get_attribute("role").unwrap(), "status");
 }
 
 /// Whether the status line has the error notice's classes.
 #[cfg(all(feature = "csv", feature = "json"))]
 fn is_error_notice(status: &LoadStatus) -> bool {
-    let classes = status.get_element().class_list();
+    let classes = status.element().class_list();
     classes.contains("dappr-load-status")
         && classes.contains("dappr-notice")
         && classes.contains("dappr-notice-error")
@@ -188,11 +187,27 @@ async fn test_fetch_reports_missing_files_and_bad_content() {
     assert!(message.contains("404"), "unexpected message: {message}");
 
     let bad = fetch_table("data:application/json,%7Boops");
-    assert!(settled(&bad)
-        .await
-        .error()
-        .expect("bad JSON should fail")
-        .contains("invalid JSON"));
+    assert!(
+        settled(&bad)
+            .await
+            .error()
+            .expect("bad JSON should fail")
+            .contains("invalid JSON")
+    );
+}
+
+#[wasm_bindgen_test]
+async fn test_send_gives_the_text_or_a_fetch_error() {
+    let text = Request::get(csv_url("a\n1")).send().await;
+    assert_eq!(text, Ok("a\n1".to_string()));
+
+    let missing = Request::get("/definitely-not-here-dappr.csv").send().await;
+    match missing {
+        Err(DataError::Fetch(message)) => {
+            assert!(message.contains("404"), "unexpected message: {message}")
+        }
+        other => panic!("a 404 should be a DataError::Fetch, not {other:?}"),
+    }
 }
 
 #[cfg(all(feature = "csv", feature = "json"))]
@@ -211,10 +226,10 @@ async fn test_when_ready_joins_two_fetches_and_reports_either_failure() {
     let ready = ready.ready().expect("both should load");
     assert_eq!(ready.headers(), ["crate", "downloads", "owner"]);
     assert_eq!(ready.get(1, "owner"), Some(&Cell::from("carllerche")));
-    assert!(status.get_element().hidden());
+    assert!(status.element().hidden());
     assert_eq!(
         table
-            .get_element()
+            .element()
             .query_selector_all("tbody tr")
             .unwrap()
             .length(),
@@ -303,7 +318,7 @@ async fn test_a_request_sends_its_method_headers_and_body() {
             r#"[{"url":"/api/sales","method":"POST","headers":[["authorization","Bearer demo-token"],["content-type","application/json"]],"body":"{\"year\":2026}"}]"#
         );
 
-        let reply = dappr::data::fetch::get_text(Request::put("/api/note").body("hello")).await.unwrap();
+        let reply = Request::put("/api/note").body("hello").send().await.unwrap();
         assert_eq!(reply, "a,b\n1,2\n3,4");
         assert!(sent().ends_with(
             r#"{"url":"/api/note","method":"PUT","headers":[],"body":"hello"}]"#
@@ -366,10 +381,12 @@ async fn test_fetch_table_refuses_a_web_page() {
 
     // Labelled as plain text, but the body starts like a page.
     let sniffed = fetch_table(data_url("text/plain", "\n  <html><body>hi</body></html>"));
-    assert!(settled(&sniffed)
-        .await
-        .error()
-        .is_some_and(|message| message.ends_with("sent a web page, not data")));
+    assert!(
+        settled(&sniffed)
+            .await
+            .error()
+            .is_some_and(|message| message.ends_with("sent a web page, not data"))
+    );
 
     // Data that a server labels as HTML by mistake still loads.
     let mislabelled = fetch_table(data_url("text/html", "city,pop\nRome,2.75"));
@@ -393,7 +410,7 @@ async fn test_fetch_follows_a_url_signal_and_drives_the_page() {
     let status = dapp.load_status(&data);
     let view = dapp.table(&data);
     let cells = || -> Vec<String> {
-        let nodes = view.get_element().query_selector_all("td").unwrap();
+        let nodes = view.element().query_selector_all("td").unwrap();
         (0..nodes.length())
             .map(|i| nodes.item(i).unwrap().text_content().unwrap())
             .collect()
@@ -401,26 +418,20 @@ async fn test_fetch_follows_a_url_signal_and_drives_the_page() {
 
     // An empty URL asks for nothing.
     assert_eq!(data.get(), Loadable::Idle);
-    assert!(status.get_element().hidden());
+    assert!(status.element().hidden());
 
     url.set(csv_url("n\n1\n2"));
     assert!(data.get().is_loading());
-    assert!(!status.get_element().hidden());
-    assert_eq!(
-        status.get_element().get_attribute("aria-busy").unwrap(),
-        "true"
-    );
+    assert!(!status.element().hidden());
+    assert_eq!(status.element().get_attribute("aria-busy").unwrap(), "true");
     // Loading is not a notice; a screen reader hears it when idle.
-    assert!(!status.get_element().class_list().contains("dappr-notice"));
-    assert_eq!(
-        status.get_element().get_attribute("role").unwrap(),
-        "status"
-    );
+    assert!(!status.element().class_list().contains("dappr-notice"));
+    assert_eq!(status.element().get_attribute("role").unwrap(), "status");
     settled(&data).await;
     assert_eq!(cells(), vec!["1", "2"]);
-    assert!(status.get_element().hidden());
+    assert!(status.element().hidden());
     assert_eq!(
-        status.get_element().get_attribute("aria-busy").unwrap(),
+        status.element().get_attribute("aria-busy").unwrap(),
         "false"
     );
 

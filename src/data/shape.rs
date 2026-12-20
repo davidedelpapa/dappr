@@ -4,7 +4,7 @@
 //! [`unpivot`](DTable::unpivot)).
 //!
 //! Each method gives a new table and leaves the old one as it was.
-use super::group::{unique_name, Agg};
+use super::group::{Agg, unique_name};
 use super::table::{Cell, DColumn, DTable, IntoColumns, KeyCell, Row};
 use std::collections::{HashMap, HashSet};
 
@@ -26,10 +26,10 @@ impl DTable {
     pub fn with_column<T: Into<Cell>>(&self, name: &str, value: impl Fn(&Row) -> T) -> DTable {
         let cells: Vec<Cell> = self.rows().map(|row| value(&row).into()).collect();
         let mut out = self.clone();
-        match out.columns.iter_mut().find(|column| column.title == name) {
+        match out.columns.iter_mut().find(|column| column.name == name) {
             Some(column) => column.cells = cells,
             None => out.columns.push(DColumn {
-                title: name.to_string(),
+                name: name.to_string(),
                 cells,
             }),
         }
@@ -44,9 +44,9 @@ impl DTable {
             return self.clone();
         }
         let mut out = self.clone();
-        out.columns.retain(|column| column.title != to);
-        if let Some(column) = out.columns.iter_mut().find(|column| column.title == from) {
-            column.title = to.to_string();
+        out.columns.retain(|column| column.name != to);
+        if let Some(column) = out.columns.iter_mut().find(|column| column.name == from) {
+            column.name = to.to_string();
         }
         out
     }
@@ -60,7 +60,7 @@ impl DTable {
             columns: self
                 .columns
                 .iter()
-                .filter(|column| !gone.contains(&column.title))
+                .filter(|column| !gone.contains(&column.name))
                 .cloned()
                 .collect(),
         }
@@ -142,7 +142,7 @@ impl DTable {
 
     fn change_cells(&self, column: &str, change: impl FnOnce(&mut Vec<Cell>)) -> DTable {
         let mut out = self.clone();
-        if let Some(column) = out.columns.iter_mut().find(|c| c.title == column) {
+        if let Some(column) = out.columns.iter_mut().find(|c| c.name == column) {
             change(&mut column.cells);
         }
         out
@@ -182,17 +182,17 @@ impl DTable {
         let (rows, other_rows) = (self.n_rows(), other.n_rows());
         let mut out = self.clone();
         for column in &mut out.columns {
-            match other.column(&column.title) {
+            match other.column(&column.name) {
                 Some(theirs) => column.cells.extend_from_slice(&theirs.cells),
                 None => column.cells.resize(rows + other_rows, Cell::Null),
             }
         }
         for theirs in &other.columns {
-            if self.column(&theirs.title).is_none() {
+            if self.column(&theirs.name).is_none() {
                 let mut cells = vec![Cell::Null; rows];
                 cells.extend_from_slice(&theirs.cells);
                 out.columns.push(DColumn {
-                    title: theirs.title.clone(),
+                    name: theirs.name.clone(),
                     cells,
                 });
             }
@@ -221,7 +221,7 @@ impl DTable {
         ]);
         for column in self.columns.iter().filter(|column| column.is_numeric()) {
             out.push_row(vec![
-                Cell::from(column.title.as_str()),
+                Cell::from(column.name.as_str()),
                 Cell::from(column.count()),
                 Cell::from(column.mean()),
                 Cell::from(column.std()),
@@ -324,7 +324,7 @@ impl DTable {
                 title
             };
             taken.insert(title.clone());
-            out.columns.push(DColumn { title, cells });
+            out.columns.push(DColumn { name: title, cells });
         }
         out
     }
@@ -355,14 +355,14 @@ impl DTable {
         let gathered: Vec<&DColumn> = self
             .columns
             .iter()
-            .filter(|column| !keep.contains(&column.title))
+            .filter(|column| !keep.contains(&column.name))
             .collect();
         let rows = self.n_rows();
         let mut columns: Vec<DColumn> = keep
             .iter()
             .filter_map(|title| self.column(title))
             .map(|column| DColumn {
-                title: column.title.clone(),
+                name: column.name.clone(),
                 cells: (0..gathered.len())
                     .flat_map(|_| column.cells.iter().cloned())
                     .collect(),
@@ -371,14 +371,14 @@ impl DTable {
         let name = unique_name(name, &keep);
         let value = unique_name(value, &[keep.clone(), vec![name.clone()]].concat());
         columns.push(DColumn {
-            title: name,
+            name,
             cells: gathered
                 .iter()
-                .flat_map(|column| std::iter::repeat_n(Cell::from(column.title.as_str()), rows))
+                .flat_map(|column| std::iter::repeat_n(Cell::from(column.name.as_str()), rows))
                 .collect(),
         });
         columns.push(DColumn {
-            title: value,
+            name: value,
             cells: gathered
                 .iter()
                 .flat_map(|column| column.cells.iter().cloned())
@@ -486,7 +486,9 @@ mod tests {
         let summary = table().describe();
         assert_eq!(
             summary.headers(),
-            ["column", "count", "mean", "std", "min", "25%", "50%", "75%", "max"]
+            [
+                "column", "count", "mean", "std", "min", "25%", "50%", "75%", "max"
+            ]
         );
         assert_eq!(summary.n_rows(), 1);
         let row = summary.row(0).unwrap();

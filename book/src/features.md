@@ -10,7 +10,7 @@ uses.
 | `markdown` | yes | `dapp.markdown`, `markdown!(..)` |
 | `latex` | yes | `dapp.latex`, `latex!(..)`, math in Markdown |
 | `ndarray` | no | `DTable::from_ndarray` |
-| `sanitizehtml` | no | `sanitized_html`, `Sanitize` |
+| `sanitize` | no | `sanitized_html`, `Sanitize` |
 | `all` | no | all of the above |
 
 To pick features yourself:

@@ -10,9 +10,9 @@
 //!     data.text("Shown once its label is clicked.");
 //! }
 //! ```
+use crate::app::Dapp;
 use crate::app::address;
 use crate::app::layout::Container;
-use crate::app::Dapp;
 use crate::communication::signals::Signal;
 use crate::framework::dom;
 use crate::framework::traits::Component;
@@ -56,6 +56,16 @@ pub struct Tab {
     selected: Signal<usize>,
 }
 
+impl std::fmt::Debug for Tab {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Tab")
+            .field("index", &self.index)
+            .field("selected", &self.selected)
+            .field("panel", &self.panel)
+            .finish()
+    }
+}
+
 impl Tab {
     /// Shows this tab, as a click on its label would. For tabs made by
     /// [`tabs_in_address`](Dapp::tabs_in_address) the address follows, but
@@ -96,7 +106,7 @@ impl Dapp {
     /// # let dapp = Dapp::new();
     /// # let sales = Signal::new(DTable::new());
     /// let [chart, data] = dapp.tabs(["Chart", "Data"]);
-    /// chart.line_chart(&sales, "month", &["revenue"]);
+    /// chart.line_chart(&sales, "month", "revenue");
     /// data.table(&sales);
     /// ```
     ///
@@ -171,7 +181,7 @@ impl Dapp {
             // it; the app fills a plain container inside it, whose id and
             // visibility are the app's own.
             let outer = root.child_container("div");
-            let el = outer.get_element();
+            let el = outer.element();
             el.set_class_name(crate::DAPPR_STYLE::dappr_tabpanel);
             el.set_id(&panel_id);
             set(el, "role", "tabpanel");
@@ -187,7 +197,7 @@ impl Dapp {
             }
         });
         let buttons = Rc::new(buttons);
-        let root_el = root.get_element();
+        let root_el = root.element();
 
         // In the address: which tab to start on, and the link both ways.
         let address = name.map(|name| (name.to_string(), Rc::new(slugs(&labels))));

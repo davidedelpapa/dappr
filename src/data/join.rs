@@ -174,10 +174,10 @@ impl DTable {
                 let from_right = on
                     .iter()
                     .zip(&right_keys)
-                    .find(|((left, _), _)| *left == column.title)
+                    .find(|((left, _), _)| *left == column.name)
                     .and_then(|(_, right)| *right);
                 DColumn {
-                    title: column.title.clone(),
+                    name: column.name.clone(),
                     cells: pairs
                         .iter()
                         .map(|&(left, right)| match (left, from_right) {
@@ -192,16 +192,16 @@ impl DTable {
         for column in other
             .columns
             .iter()
-            .filter(|column| !right_key_names.contains(&&column.title))
+            .filter(|column| !right_key_names.contains(&&column.name))
         {
-            let taken: Vec<String> = columns.iter().map(|column| column.title.clone()).collect();
-            let title = if taken.contains(&column.title) {
-                unique_name(&format!("{}_right", column.title), &taken)
+            let taken: Vec<String> = columns.iter().map(|column| column.name.clone()).collect();
+            let name = if taken.contains(&column.name) {
+                unique_name(&format!("{}_right", column.name), &taken)
             } else {
-                column.title.clone()
+                column.name.clone()
             };
             columns.push(DColumn {
-                title,
+                name,
                 cells: pairs
                     .iter()
                     .map(|&(_, right)| cell(column, right))

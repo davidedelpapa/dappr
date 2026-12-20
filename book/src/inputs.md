@@ -284,7 +284,7 @@ runs](loading.md).
 # fn demo(dapp: &Dapp) {
 let name = dapp
     .text_input("Name")
-    .with_value("Ada".to_string());   // a starting value
+    .with_value("Ada");   // a starting value
 
 let current: String = name.get();     // the value right now
 name.set("Grace".to_string());        // change it: the box follows
@@ -335,7 +335,7 @@ dapp.text(live!("Quantity: {}", quantity.value()));   // still yours
 ```
 
 `field.control()` gives the underlying `<input>` (or `<select>`, …) element,
-and `get_element()` the whole field including its label, for styling.
+and `element()` the whole field including its label, for styling.
 
 ## In the address: links that open the app as it was
 

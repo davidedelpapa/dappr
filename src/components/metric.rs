@@ -39,6 +39,7 @@ impl Metric {
     /// Signal of either to follow. Numbers are written as `format!("{}")`
     /// would; to choose how the value reads, format it yourself, for
     /// example with [`format_compact`](crate::charts::format_compact).
+    #[doc(hidden)]
     pub fn new(label: &str, value: impl IntoSignal<String>) -> Self {
         let value = value.into_signal();
         let el = dom::create_element("div");
@@ -124,8 +125,10 @@ impl Metric {
     }
 }
 
+crate::framework::traits::debug_as_component!(Metric);
+
 impl Component for Metric {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }

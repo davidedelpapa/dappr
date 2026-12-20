@@ -11,13 +11,19 @@ Each value is a `Cell`, one of:
 | Cell | Holds |
 |---|---|
 | `Cell::Number(f64)` | any number |
-| `Cell::Text(String)` | text |
+| `Cell::Text(Rc<str>)` | text |
 | `Cell::Bool(bool)` | `true` or `false` |
 | `Cell::Null` | a missing value |
 
 When data is loaded from text, each field becomes the right kind on its own:
 `42` a number, `true` a boolean, an empty field a missing value, anything else
 text.
+
+Text is held in an `Rc<str>`, so copying a table (filtering, sorting, or
+reading a Signal of one) shares the text rather than copying it. Make cells
+with `Cell::from(..)` or `.into()` from text, numbers and booleans, and read
+them with `as_str()`, `as_f64()` and `as_bool()`. More kinds of cell may come
+in later releases, so a `match` on a cell needs a `_ =>` arm.
 
 ## Building a table in code
 

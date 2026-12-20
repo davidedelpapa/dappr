@@ -13,16 +13,16 @@
 //! changes with the theme by itself. `dark_mode` is for what the app draws
 //! with colours of its own, such as a plotters chart.
 use crate::app::Dapp;
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::components::button::Button;
 use crate::components::field::Field;
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use std::cell::RefCell;
 use std::fmt;
-use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::prelude::*;
 use web_sys::HtmlElement;
 
 /// How the page is shown: light, dark, or as the viewer's system says.
@@ -126,7 +126,7 @@ impl Dapp {
         // The switch shows the page's theme, however it changes.
         let value = field.value();
         dom::bind(
-            field.get_element(),
+            field.element(),
             dark.subscribe(move |dark| {
                 if value.get() != *dark {
                     value.set(*dark);
@@ -181,7 +181,7 @@ const THEME_ICON: &str = r#"<svg viewBox="0 0 24 24" aria-hidden="true"><circle 
 /// read out and shown on hover, says what a click will do.
 pub(crate) fn theme_button() -> Button {
     let button = Button::new("");
-    let el = button.get_element().clone();
+    let el = button.element().clone();
     el.set_inner_html(THEME_ICON);
     el.set_class_name(crate::DAPPR_STYLE::dappr_theme_button);
     let _ = el.set_attribute("type", "button");

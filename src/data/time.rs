@@ -27,7 +27,11 @@ use crate::charts::{
 };
 
 /// A span of the calendar, for [`DTable::dates_to`].
+///
+/// More spans may be added in a minor release, so a `match` on it needs a
+/// `_` arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Period {
     /// A day: times of day are dropped.
     Day,
@@ -111,10 +115,10 @@ impl DTable {
 
     fn rewrite(&self, column: &str, read: impl Fn(&str) -> Option<String>) -> DTable {
         let mut out = self.clone();
-        if let Some(column) = out.columns.iter_mut().find(|c| c.title == column) {
+        if let Some(column) = out.columns.iter_mut().find(|c| c.name == column) {
             for cell in &mut column.cells {
                 *cell = match cell {
-                    Cell::Text(text) => read(text).map_or(Cell::Null, Cell::Text),
+                    Cell::Text(text) => read(text).map_or(Cell::Null, Cell::from),
                     _ => Cell::Null,
                 };
             }

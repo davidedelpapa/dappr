@@ -54,6 +54,17 @@ pub struct Dapp {
     pub(crate) root: HtmlElement,
 }
 
+impl std::fmt::Debug for Dapp {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Dapp")
+            .field(
+                "element",
+                &crate::framework::traits::ElementSummary(&self.root),
+            )
+            .finish()
+    }
+}
+
 impl Default for Dapp {
     fn default() -> Self {
         Self::new()

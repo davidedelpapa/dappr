@@ -40,7 +40,7 @@ use std::fmt::Display;
 /// Typed inputs
 impl Dapp {
     fn add_field<T>(&self, field: Field<T>) -> Field<T> {
-        self.append(field.get_element());
+        self.append(field.element());
         field
     }
 
@@ -61,29 +61,38 @@ impl Dapp {
         self.add_field(Field::textarea(label))
     }
 
-    /// A number input starting at `initial`. Chain `.min()`, `.max()` and
-    /// `.step()` to constrain it.
+    /// A number input starting at `initial`. Its value is an `f64`; the
+    /// numbers given to it may be whole (`30` works as well as `30.0`).
+    /// Chain `.min()`, `.max()` and `.step()` to constrain it.
     ///
     /// ```no_run
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
-    /// let age = dapp.number("Age", 30.0).min(0.0).max(120.0).step(1.0);
-    /// dapp.text(live!("Age: {}", age.value()));
+    /// let price = dapp.number("Price", 9.5).min(0).step(0.01);
+    /// dapp.text(live!("Price: {}", price.value()));
     /// ```
-    pub fn number(&self, label: &str, initial: f64) -> Field<f64> {
-        self.add_field(Field::number(label, initial))
+    pub fn number(&self, label: &str, initial: impl Into<f64>) -> Field<f64> {
+        self.add_field(Field::number(label, initial.into()))
     }
 
     /// A slider from `min` to `max`, starting at `initial`, with the current
-    /// value shown beside the label. Chain `.step()` for steps other than 1.
+    /// value shown beside the label. Its value is an `f64`; the numbers given
+    /// to it may be whole. Chain `.step()` for steps other than 1.
     ///
     /// ```no_run
     /// # use dappr::prelude::*;
     /// # let dapp = Dapp::new();
-    /// let opacity = dapp.slider("Opacity", 0.0, 1.0, 0.8).step(0.05);
+    /// let opacity = dapp.slider("Opacity", 0, 1, 0.8).step(0.05);
+    /// let celsius = dapp.slider("Celsius", -20, 40, 20);
     /// ```
-    pub fn slider(&self, label: &str, min: f64, max: f64, initial: f64) -> Field<f64> {
-        self.add_field(Field::slider(label, min, max, initial))
+    pub fn slider(
+        &self,
+        label: &str,
+        min: impl Into<f64>,
+        max: impl Into<f64>,
+        initial: impl Into<f64>,
+    ) -> Field<f64> {
+        self.add_field(Field::slider(label, min.into(), max.into(), initial.into()))
     }
 
     /// A number input for whole numbers, starting at `initial`. Its value is
@@ -95,8 +104,8 @@ impl Dapp {
     /// let copies = dapp.integer("Copies", 1).min(1).max(99);
     /// dapp.text(live!("Printing {} copies", copies.value()));
     /// ```
-    pub fn integer(&self, label: &str, initial: i64) -> Field<i64> {
-        self.add_field(Field::integer(label, initial))
+    pub fn integer(&self, label: &str, initial: impl Into<i64>) -> Field<i64> {
+        self.add_field(Field::integer(label, initial.into()))
     }
 
     /// A slider over the whole numbers from `min` to `max`, starting at
@@ -109,8 +118,19 @@ impl Dapp {
     /// let rooms = dapp.integer_slider("Rooms", 1, 10, 2);
     /// let price = rooms.value().map(|rooms| 80.0 * *rooms as f64);
     /// ```
-    pub fn integer_slider(&self, label: &str, min: i64, max: i64, initial: i64) -> Field<i64> {
-        self.add_field(Field::integer_slider(label, min, max, initial))
+    pub fn integer_slider(
+        &self,
+        label: &str,
+        min: impl Into<i64>,
+        max: impl Into<i64>,
+        initial: impl Into<i64>,
+    ) -> Field<i64> {
+        self.add_field(Field::integer_slider(
+            label,
+            min.into(),
+            max.into(),
+            initial.into(),
+        ))
     }
 
     /// A checkbox.
@@ -182,7 +202,7 @@ impl Dapp {
         T: Display + Clone + PartialEq + 'static,
     {
         let multiselect = MultiSelect::new(label, options);
-        self.append(multiselect.get_element());
+        self.append(multiselect.element());
         multiselect
     }
 
@@ -224,7 +244,7 @@ impl Dapp {
     /// ```
     pub fn button(&self, label: &str) -> Button {
         let el = Button::new(label);
-        self.append(el.get_element());
+        self.append(el.element());
         el
     }
 }

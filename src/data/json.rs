@@ -15,8 +15,8 @@
 //! ```
 // rustream's `<Json>` component (src/components/json.rs) parsed text into a
 // serde_json::Value for display; turning JSON into a table is new here.
-use super::table::{Cell, DColumn, DTable};
 use super::DataError;
+use super::table::{Cell, DColumn, DTable};
 use serde_json::Value;
 
 /// A JSON value as a cell. Nested lists and objects are kept as their JSON
@@ -26,8 +26,8 @@ fn cell(value: &Value) -> Cell {
         Value::Null => Cell::Null,
         Value::Bool(b) => Cell::Bool(*b),
         Value::Number(n) => n.as_f64().map_or(Cell::Null, Cell::Number),
-        Value::String(s) => Cell::Text(s.clone()),
-        nested => Cell::Text(nested.to_string()),
+        Value::String(s) => Cell::Text(s.as_str().into()),
+        nested => Cell::Text(nested.to_string().into()),
     }
 }
 

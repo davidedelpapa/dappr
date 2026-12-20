@@ -4,7 +4,7 @@ use dappr::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 use wasm_bindgen_test::*;
-use web_sys::{window, Element, HtmlInputElement};
+use web_sys::{Element, HtmlInputElement, window};
 
 wasm_bindgen_test_configure!(run_in_browser);
 
@@ -177,7 +177,7 @@ fn test_theme_switch_follows_the_page() {
 fn test_theme_names_read_well_as_options() {
     let dapp = fresh_page();
     let choice = dapp.radio("Theme", &[Theme::System, Theme::Light, Theme::Dark]);
-    let labels = choice.get_element().text_content().unwrap();
+    let labels = choice.element().text_content().unwrap();
     assert!(labels.contains("System") && labels.contains("Light") && labels.contains("Dark"));
 
     dapp.set_theme(choice.value());

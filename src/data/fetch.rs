@@ -26,15 +26,16 @@
 //!
 //! The browser decides what a page may fetch. Files served next to the app
 //! always work; another site must allow it (CORS), or the request fails.
-use super::load::{parse_table, Loadable};
+use super::DataError;
+use super::load::{Loadable, parse_table};
 use super::request::Request;
 use super::table::DTable;
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
-use wasm_bindgen_futures::{spawn_local, JsFuture};
+use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{Headers, RequestInit, Response};
 
 /// The body of a successful response, with its `Content-Type`.
@@ -51,7 +52,7 @@ fn js_message(error: wasm_bindgen::JsValue) -> String {
         .unwrap_or_else(|| "request failed".to_string())
 }
 
-async fn send(request: &Request) -> Result<Fetched, String> {
+async fn send_request(request: &Request) -> Result<Fetched, String> {
     let label = request.label();
     if let Some(problem) = request.problem() {
         return Err(format!("{label}: {problem}"));
@@ -94,16 +95,30 @@ async fn send(request: &Request) -> Result<Fetched, String> {
     Ok(Fetched { text, content_type })
 }
 
-/// Sends `request`, or fetches a URL, and returns the text of the answer.
-/// For use in your own `async` code; most apps want [`fetch_text`] or
-/// [`fetch_table`] instead.
-///
-/// ```ignore
-/// let text = get_text("notes.txt").await?;
-/// let reply = get_text(Request::post("/api/echo").body("hello")).await?;
-/// ```
-pub async fn get_text(request: impl Into<Request>) -> Result<String, String> {
-    send(&request.into()).await.map(|fetched| fetched.text)
+impl Request {
+    /// Sends the request and returns the text of the answer, for your own
+    /// `async` code: a button that saves something, say. Most apps want
+    /// [`fetch_text`] or [`fetch_table`] instead, which keep the answer in a
+    /// Signal and fetch again when the request changes.
+    ///
+    /// An answer with an error status (400 or above), a network failure, or
+    /// a request the browser refuses gives [`DataError::Fetch`], whose text
+    /// says what happened.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # async fn demo() -> Result<(), DataError> {
+    /// let notes = Request::get("notes.txt").send().await?;
+    /// let reply = Request::post("/api/echo").body("hello").send().await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub async fn send(&self) -> Result<String, DataError> {
+        send_request(self)
+            .await
+            .map(|fetched| fetched.text)
+            .map_err(DataError::Fetch)
+    }
 }
 
 /// The engine behind `fetch_text` and `fetch_table`: sends the request
@@ -140,7 +155,7 @@ fn fetch_with<T: Clone + 'static>(
             let (target, latest, finish) = (target.clone(), Rc::clone(&latest), Rc::clone(&finish));
             let request = request.clone();
             spawn_local(async move {
-                let result = send(&request).await;
+                let result = send_request(&request).await;
                 // A newer request has started, or nobody is waiting any more.
                 let Some(output) = target.upgrade().filter(|_| latest.get() == number) else {
                     return;

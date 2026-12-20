@@ -61,9 +61,11 @@ fn line_end_labels_appear_only_when_they_fit() {
     // Same end value: the labels would sit on top of each other.
     let mut close = sales();
     close.push_row(("May", 100, 101));
-    assert!(!render(&spec, &close, 640.0)
-        .svg
-        .contains("dappr-chart-end-labels"));
+    assert!(
+        !render(&spec, &close, 640.0)
+            .svg
+            .contains("dappr-chart-end-labels")
+    );
 
     // One series needs no name beside it.
     let single = render(
@@ -218,10 +220,12 @@ fn series_limits_are_applied_and_reported() {
 
     let scatter = render(&ChartSpec::new(ChartKind::Scatter, "x", &y), &table, 600.0);
     assert_eq!(scatter.layout.unwrap().series.len(), MAX_SCATTER_SERIES);
-    assert!(scatter
-        .note
-        .unwrap()
-        .starts_with("Showing the first 3 of 10 series"));
+    assert!(
+        scatter
+            .note
+            .unwrap()
+            .starts_with("Showing the first 3 of 10 series")
+    );
 }
 
 #[test]
@@ -670,14 +674,18 @@ fn the_time_axis_is_drawn_in_the_offset_the_times_share() {
     // Asked for UTC, or another offset: that, whatever the data.
     let mut utc = spec.clone();
     utc.time_offset = Some(0);
-    assert!(!render(&utc, &new_york_day("23:59-05:00"), 640.0)
-        .svg
-        .contains(">Mar 5<"));
+    assert!(
+        !render(&utc, &new_york_day("23:59-05:00"), 640.0)
+            .svg
+            .contains(">Mar 5<")
+    );
     let mut fixed = spec;
     fixed.time_offset = Some(-300);
-    assert!(render(&fixed, &new_york_day("23:59-04:00"), 640.0)
-        .svg
-        .contains(">Mar 5<"));
+    assert!(
+        render(&fixed, &new_york_day("23:59-04:00"), 640.0)
+            .svg
+            .contains(">Mar 5<")
+    );
 }
 
 // ---- Horizontal bars ----
@@ -1130,18 +1138,17 @@ fn a_log_x_histogram_has_ranges_even_on_the_log_scale() {
     assert_eq!(counts, 7.0);
     // Equal widths on screen.
     let xs: Vec<f64> = layout.rows.iter().map(|r| r.x).collect();
-    assert!(xs
-        .windows(3)
-        .all(|w| ((w[1] - w[0]) - (w[2] - w[1])).abs() < 0.5));
+    assert!(
+        xs.windows(3)
+            .all(|w| ((w[1] - w[0]) - (w[2] - w[1])).abs() < 0.5)
+    );
     // Labelled at powers of ten.
     let labels = tick_labels(&plot.svg);
     assert!(labels.contains(&"1".to_string()) || labels.contains(&"10".to_string()));
-    assert!(labels
-        .iter()
-        .all(
-            |l| ["1", "10", "100", "1,000", "1K", "10K", "100K", "1M"].contains(&l.as_str())
-                || l.parse::<f64>().is_ok()
-        ));
+    assert!(labels.iter().all(|l| {
+        ["1", "10", "100", "1,000", "1K", "10K", "100K", "1M"].contains(&l.as_str())
+            || l.parse::<f64>().is_ok()
+    }));
     assert_eq!(
         plot.note.as_deref(),
         Some("Left out 1 value at or below zero: a log scale cannot show it")

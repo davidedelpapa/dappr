@@ -20,9 +20,19 @@
 // kept the same length, and filter / sort / column statistics are new.
 use std::cmp::Ordering;
 use std::fmt;
+use std::rc::Rc;
 
 /// One value in a table.
+///
+/// Text is kept in an `Rc<str>`: copying a table, as filtering, sorting or
+/// reading a `Signal<DTable>` does, shares the text instead of copying it.
+/// Build cells with `Cell::from("text")` or `.into()`, and read text with
+/// [`as_str`](Cell::as_str).
+///
+/// More kinds of cell may be added in a minor release, so a `match` on a
+/// cell needs a `_` arm.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum Cell {
     /// A missing value.
     Null,
@@ -31,7 +41,7 @@ pub enum Cell {
     /// Any number.
     Number(f64),
     /// Text.
-    Text(String),
+    Text(Rc<str>),
 }
 
 impl Cell {
@@ -55,7 +65,7 @@ impl Cell {
             .all(|c| c.is_ascii_digit() || matches!(c, '.' | '-' | '+' | 'e' | 'E'));
         match trimmed.parse::<f64>() {
             Ok(number) if looks_numeric => Cell::Number(number),
-            _ => Cell::Text(text.to_string()),
+            _ => Cell::Text(text.into()),
         }
     }
 
@@ -70,7 +80,7 @@ impl Cell {
     /// The text, if this cell is text.
     pub fn as_str(&self) -> Option<&str> {
         match self {
-            Cell::Text(text) => Some(text),
+            Cell::Text(text) => Some(text.as_ref()),
             _ => None,
         }
     }
@@ -138,17 +148,22 @@ impl From<bool> for Cell {
 }
 impl From<&str> for Cell {
     fn from(value: &str) -> Cell {
-        Cell::Text(value.to_string())
+        Cell::Text(value.into())
     }
 }
 impl From<String> for Cell {
     fn from(value: String) -> Cell {
-        Cell::Text(value)
+        Cell::Text(value.into())
     }
 }
 impl From<&String> for Cell {
     fn from(value: &String) -> Cell {
-        Cell::Text(value.clone())
+        Cell::Text(value.as_str().into())
+    }
+}
+impl From<Rc<str>> for Cell {
+    fn from(value: Rc<str>) -> Cell {
+        Cell::Text(value)
     }
 }
 impl<T: Into<Cell>> From<Option<T>> for Cell {
@@ -196,35 +211,35 @@ tuple_into_row!(A, B, C, D, E, F, G, H);
 /// A named column of cells.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DColumn {
-    pub(crate) title: String,
+    pub(crate) name: String,
     pub(crate) cells: Vec<Cell>,
 }
 
 impl DColumn {
-    /// An empty column.
-    pub fn new(title: &str) -> DColumn {
+    /// An empty column called `name`.
+    pub fn new(name: &str) -> DColumn {
         DColumn {
-            title: title.to_string(),
+            name: name.to_string(),
             cells: Vec::new(),
         }
     }
 
-    /// A column holding `values`.
-    pub fn from_values<T: Into<Cell>>(title: &str, values: impl IntoIterator<Item = T>) -> DColumn {
+    /// A column called `name`, holding `values`.
+    pub fn from_values<T: Into<Cell>>(name: &str, values: impl IntoIterator<Item = T>) -> DColumn {
         DColumn {
-            title: title.to_string(),
+            name: name.to_string(),
             cells: values.into_iter().map(Into::into).collect(),
         }
     }
 
     /// The column's name.
-    pub fn title(&self) -> &str {
-        &self.title
+    pub fn name(&self) -> &str {
+        &self.name
     }
 
     /// Renames the column.
-    pub fn set_title(&mut self, title: &str) {
-        self.title = title.to_string();
+    pub fn set_name(&mut self, name: &str) {
+        self.name = name.to_string();
     }
 
     /// The cells, top to bottom.
@@ -353,7 +368,7 @@ impl DColumn {
         let mut table = DTable::new();
         table.push_column(self.clone());
         table
-            .group_by(self.title.as_str())
+            .group_by(self.name.as_str())
             .count()
             .sort_by("count", true)
     }
@@ -388,7 +403,7 @@ pub(crate) enum KeyCell {
     Null,
     Bool(bool),
     Number(u64),
-    Text(String),
+    Text(std::rc::Rc<str>),
 }
 
 impl From<&Cell> for KeyCell {
@@ -473,7 +488,11 @@ impl IntoColumns for Vec<&str> {
 }
 
 /// A table: named columns, all the same length.
+///
+/// Methods that change a table, such as `filter`, `sort_by` or `select`,
+/// return a new one and leave this one as it was.
 #[derive(Debug, Clone, PartialEq, Default)]
+#[must_use = "table methods return a new table and leave this one unchanged"]
 pub struct DTable {
     pub(crate) title: String,
     pub(crate) columns: Vec<DColumn>,
@@ -486,10 +505,10 @@ impl DTable {
     }
 
     /// An empty table with these columns, ready for [`push_row`](DTable::push_row).
-    pub fn with_columns(titles: &[&str]) -> DTable {
+    pub fn with_columns(names: &[&str]) -> DTable {
         DTable {
             title: String::new(),
-            columns: titles.iter().map(|title| DColumn::new(title)).collect(),
+            columns: names.iter().map(|name| DColumn::new(name)).collect(),
         }
     }
 
@@ -545,13 +564,13 @@ impl DTable {
 
     /// The column names.
     pub fn headers(&self) -> Vec<String> {
-        self.columns.iter().map(|col| col.title.clone()).collect()
+        self.columns.iter().map(|col| col.name.clone()).collect()
     }
 
     /// Renames the columns, left to right. Extra names are ignored.
-    pub fn set_headers(&mut self, titles: &[&str]) {
-        for (column, title) in self.columns.iter_mut().zip(titles) {
-            column.set_title(title);
+    pub fn set_headers(&mut self, names: &[&str]) {
+        for (column, name) in self.columns.iter_mut().zip(names) {
+            column.set_name(name);
         }
     }
 
@@ -561,14 +580,14 @@ impl DTable {
     }
 
     /// The column with this name.
-    pub fn column(&self, title: &str) -> Option<&DColumn> {
-        self.columns.iter().find(|column| column.title == title)
+    pub fn column(&self, name: &str) -> Option<&DColumn> {
+        self.columns.iter().find(|column| column.name == name)
     }
 
     /// Adds an empty column (filled with missing values if the table
     /// already has rows).
-    pub fn new_column(&mut self, title: &str) {
-        self.push_column(DColumn::new(title));
+    pub fn new_column(&mut self, name: &str) {
+        self.push_column(DColumn::new(name));
     }
 
     /// Adds a column. If its length differs from the table's, the shorter
@@ -622,7 +641,7 @@ impl DTable {
                 .columns
                 .iter()
                 .map(|column| DColumn {
-                    title: column.title.clone(),
+                    name: column.name.clone(),
                     cells: indices.iter().map(|&i| column.cells[i].clone()).collect(),
                 })
                 .collect(),
@@ -683,11 +702,7 @@ impl DTable {
                 .map(|column| column.cells[a].compare(&column.cells[b]))
                 .find(|order| order.is_ne())
                 .unwrap_or(Ordering::Equal);
-            if descending {
-                order.reverse()
-            } else {
-                order
-            }
+            if descending { order.reverse() } else { order }
         });
         self.with_rows(&indices)
     }
@@ -706,7 +721,7 @@ impl DTable {
             columns: columns
                 .into_columns()
                 .iter()
-                .filter_map(|title| self.column(title).cloned())
+                .filter_map(|name| self.column(name).cloned())
                 .collect(),
         }
     }
@@ -717,6 +732,22 @@ impl DTable {
 pub struct Row<'a> {
     table: &'a DTable,
     index: usize,
+}
+
+/// Shows the row's position and its cells by column:
+/// `Row 0 {"city": Text("Rome"), "population": Number(2750000.0)}`.
+impl fmt::Debug for Row<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Row {} ", self.index)?;
+        f.debug_map()
+            .entries(
+                self.table
+                    .columns
+                    .iter()
+                    .map(|column| (&column.name, &column.cells[self.index])),
+            )
+            .finish()
+    }
 }
 
 impl<'a> Row<'a> {
@@ -784,6 +815,35 @@ mod tests {
         table.push_row(("Milan", "Italy", 1.37));
         table.push_row(("Lyon", "France", None::<f64>));
         table
+    }
+
+    #[test]
+    fn rows_print_their_cells_by_column() {
+        let table = cities();
+        assert_eq!(
+            format!("{:?}", table.row(0).unwrap()),
+            r#"Row 0 {"city": Text("Rome"), "country": Text("Italy"), "population": Number(2.75)}"#
+        );
+    }
+
+    #[test]
+    fn copies_of_a_table_share_their_text() {
+        let table = cities();
+        let italy = table.filter(|row| row.text("country") == Some("Italy"));
+        let (Some(Cell::Text(a)), Some(Cell::Text(b))) =
+            (table.get(0, "city"), italy.get(0, "city"))
+        else {
+            panic!("expected text cells");
+        };
+        assert!(
+            Rc::ptr_eq(a, b),
+            "the filtered table should share Rome's text"
+        );
+        assert_eq!(Cell::from("Rome").as_str(), Some("Rome"));
+        assert_eq!(
+            Cell::from(String::from("Rome")),
+            Cell::from(Rc::<str>::from("Rome"))
+        );
     }
 
     #[test]

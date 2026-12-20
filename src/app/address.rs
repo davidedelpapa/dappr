@@ -15,8 +15,8 @@ use crate::app::Dapp;
 use crate::communication::signals::Signal;
 use std::cell::RefCell;
 use std::collections::HashMap;
-use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::prelude::Closure;
 
 thread_local! {
     /// One Signal per parameter name, so every caller sees the same value.

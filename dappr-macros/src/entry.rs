@@ -79,13 +79,13 @@ fn check(func: &ItemFn) -> Result<(), TokenStream> {
             return Err(error(
                 sig.paren_token.span.join(),
                 &format!("the app function takes the page as its one parameter: {SHAPE}"),
-            ))
+            ));
         }
         _ => {
             return Err(error(
                 sig.inputs.span(),
                 &format!("the app function takes one parameter, the page: {SHAPE}"),
-            ))
+            ));
         }
     }
     match sig.inputs.first() {
@@ -93,13 +93,13 @@ fn check(func: &ItemFn) -> Result<(), TokenStream> {
             return Err(error(
                 receiver.span(),
                 &format!("the app function cannot be a method: {SHAPE}"),
-            ))
+            ));
         }
         Some(FnArg::Typed(param)) if !matches!(*param.ty, Type::Reference(_)) => {
             return Err(error(
                 param.ty.span(),
                 "the app function borrows the page: write `dapp: &Dapp`",
-            ))
+            ));
         }
         _ => {}
     }

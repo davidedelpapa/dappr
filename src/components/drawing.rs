@@ -9,8 +9,8 @@
 // `<Canvas>` / `<CanvasElement>` (src/components/canvas.rs). The drawing
 // callback of `<CanvasElement>` became `Canvas::draw`; the fixed canvas id
 // rustream had a TODO about is now generated, one per canvas.
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use std::cell::Cell;
@@ -30,6 +30,7 @@ pub struct Svg {
 
 impl Svg {
     /// Shows `source`.
+    #[doc(hidden)]
     pub fn new(source: impl IntoSignal<String>) -> Self {
         let source = source.into_signal();
         let el = dom::create_element("div");
@@ -46,8 +47,10 @@ impl Svg {
     }
 }
 
+crate::framework::traits::debug_as_component!(Svg);
+
 impl Component for Svg {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }
@@ -75,6 +78,7 @@ pub struct Canvas {
 
 impl Canvas {
     /// A canvas `width` by `height` pixels, with a unique `id`.
+    #[doc(hidden)]
     pub fn new(width: u32, height: u32) -> Self {
         let el = dom::create_element("div");
         el.set_class_name("dappr-canvas");
@@ -159,8 +163,10 @@ impl Canvas {
     }
 }
 
+crate::framework::traits::debug_as_component!(Canvas);
+
 impl Component for Canvas {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }

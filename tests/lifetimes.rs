@@ -35,13 +35,13 @@ fn test_unmount_ends_the_link_to_a_signal() {
     let text = dapp.text(live!("Hello, {}!", name));
     assert_eq!(name.subscriber_count(), 1);
     name.set("Alan".to_string());
-    assert_eq!(text.get_element().text_content().unwrap(), "Hello, Alan!");
+    assert_eq!(text.element().text_content().unwrap(), "Hello, Alan!");
 
     text.unmount();
     assert_eq!(name.subscriber_count(), 0);
     // The removed element is left alone from now on.
     name.set("Grace".to_string());
-    assert_eq!(text.get_element().text_content().unwrap(), "Hello, Alan!");
+    assert_eq!(text.element().text_content().unwrap(), "Hello, Alan!");
 }
 
 /// A component built but never put on the page keeps its bindings, since
@@ -103,7 +103,7 @@ fn test_unmount_frees_signals_derived_for_the_component() {
         (1, 1)
     );
     quantity.set(5.0);
-    assert_eq!(total.get_element().text_content().unwrap(), "Total: 10");
+    assert_eq!(total.element().text_content().unwrap(), "Total: 10");
 
     total.unmount();
     assert_eq!(
@@ -126,7 +126,7 @@ fn test_clear_releases_everything_in_a_container() {
     // With a search box and rows to pick, which add listeners of their own.
     let searchable = container.table(&data).search();
     let _ = searchable.selected();
-    container.line_chart(&data, "name", &["age"]);
+    container.line_chart(&data, "name", "age");
     container.histogram(&data, "age");
     #[cfg(feature = "markdown")]
     container.markdown(&text);
@@ -162,7 +162,7 @@ fn test_clear_releases_everything_in_a_container() {
     assert!(bound_count() > before);
 
     container.clear();
-    assert_eq!(container.get_element().child_element_count(), 0);
+    assert_eq!(container.element().child_element_count(), 0);
     assert_eq!(data.subscriber_count(), 0);
     assert_eq!(text.subscriber_count(), 0);
     assert_eq!(number.subscriber_count(), 0);
@@ -194,7 +194,7 @@ fn test_rebuilding_a_region_does_not_accumulate() {
         });
         region.metric("Rows", shown.map(|t| t.n_rows().to_string()));
         region.table(&shown);
-        region.bar_chart(&shown, "name", &["age"]);
+        region.bar_chart(&shown, "name", "age");
         let slider = region.slider("Minimum age", 0.0, 100.0, 0.0);
         region.text(live!("At least {}", slider.value()));
 
@@ -232,7 +232,7 @@ async fn test_removal_by_plain_dom_code_is_noticed() {
     assert_eq!(value.subscriber_count(), 2);
 
     // Not `unmount`: the element is simply taken out of the document.
-    card.get_element().remove();
+    card.element().remove();
     settle().await;
     assert_eq!(value.subscriber_count(), 0);
 }
@@ -246,15 +246,12 @@ async fn test_moving_an_element_keeps_its_bindings() {
     settle().await;
 
     // Taken out and put back elsewhere in the same turn: a move.
-    right
-        .get_element()
-        .append_child(text.get_element())
-        .unwrap();
+    right.element().append_child(text.element()).unwrap();
     settle().await;
     assert_eq!(value.subscriber_count(), 1);
     value.set(7);
-    assert_eq!(text.get_element().text_content().unwrap(), "7");
-    assert!(right.get_element().contains(Some(text.get_element())));
+    assert_eq!(text.element().text_content().unwrap(), "7");
+    assert!(right.element().contains(Some(text.element())));
 }
 
 /// A component built before it is added to the page is not mistaken for a
@@ -269,14 +266,14 @@ async fn test_a_component_not_yet_on_the_page_keeps_its_bindings() {
     assert_eq!(data.subscriber_count(), 1);
 
     dapp.container()
-        .get_element()
-        .append_child(table.get_element())
+        .element()
+        .append_child(table.element())
         .unwrap();
     settle().await;
     data.set(people().head(1));
     assert_eq!(
         table
-            .get_element()
+            .element()
             .query_selector_all("tbody tr")
             .unwrap()
             .length(),
@@ -308,10 +305,10 @@ fn test_unmounted_inputs_and_buttons_stop_listening() {
     let button = dapp.button("Click");
     let clicks_in = clicks.clone();
     button.pressed(move || clicks_in.set(clicks_in.get() + 1));
-    button.get_element().click();
+    button.element().click();
     assert_eq!(clicks.get(), 1);
     button.unmount();
-    button.get_element().click();
+    button.element().click();
     assert_eq!(clicks.get(), 1);
 
     // A radio group: one listener per option, all released together.
@@ -347,18 +344,13 @@ async fn test_fetch_stops_following_the_url_when_unused() {
 
     url.set("data:text/csv,n%0A1%0A2".to_string());
     for _ in 0..100 {
-        if view
-            .get_element()
-            .query_selector("tbody tr")
-            .unwrap()
-            .is_some()
-        {
+        if view.element().query_selector("tbody tr").unwrap().is_some() {
             break;
         }
         settle().await;
     }
     assert_eq!(
-        view.get_element()
+        view.element()
             .query_selector_all("tbody tr")
             .unwrap()
             .length(),
@@ -401,7 +393,7 @@ fn test_a_component_can_unmount_itself_while_handling_its_own_click() {
     let before = bound_count();
 
     let chip = dapp.container();
-    chip.id("self-removing");
+    chip.set_id("self-removing");
     let button = chip.button("dismiss");
     button.bind_text(count.map(|c| format!("{c} left")));
     assert_eq!(count.subscriber_count(), 1);
@@ -413,7 +405,7 @@ fn test_a_component_can_unmount_itself_while_handling_its_own_click() {
         count_in.set(count_in.get() - 1);
         after_in.set(true);
     });
-    let element = button.get_element().clone();
+    let element = button.element().clone();
     drop(button);
 
     element.click();
@@ -421,12 +413,14 @@ fn test_a_component_can_unmount_itself_while_handling_its_own_click() {
     assert_eq!(count.get(), 2);
     assert_eq!(count.subscriber_count(), 0);
     assert_eq!(bound_count(), before);
-    assert!(web_sys::window()
-        .unwrap()
-        .document()
-        .unwrap()
-        .get_element_by_id("self-removing")
-        .is_none());
+    assert!(
+        web_sys::window()
+            .unwrap()
+            .document()
+            .unwrap()
+            .get_element_by_id("self-removing")
+            .is_none()
+    );
     // The listener went with it.
     element.click();
     assert_eq!(count.get(), 2);
@@ -442,17 +436,15 @@ fn test_a_clone_is_another_handle_to_the_same_component() {
     let log = dapp.container();
     let log_for_later = log.clone();
     log_for_later.text("From the clone");
-    assert!(log
-        .get_element()
-        .is_same_node(Some(log_for_later.get_element())));
-    assert_eq!(log.get_element().text_content().unwrap(), "From the clone");
+    assert!(log.element().is_same_node(Some(log_for_later.element())));
+    assert_eq!(log.element().text_content().unwrap(), "From the clone");
 
     // A field: one value, one box on the page.
     let name = dapp.text_input("Name");
     name.clone().set("Ada".to_string());
     assert_eq!(name.value().get(), "Ada");
     let input: HtmlInputElement = name
-        .get_element()
+        .element()
         .query_selector("input")
         .unwrap()
         .unwrap()
@@ -466,7 +458,7 @@ fn test_a_clone_is_another_handle_to_the_same_component() {
     button
         .clone()
         .pressed(move || counter.set(counter.get() + 1));
-    button.get_element().click();
+    button.element().click();
     assert_eq!(clicks.get(), 1);
 }
 
@@ -477,7 +469,7 @@ fn test_dropping_a_clone_keeps_the_component_and_unmount_through_any_ends_it() {
     let dapp = Dapp::new();
     let name = Signal::new("Ada".to_string());
     let text = dapp.text(live!("Hello, {}!", name));
-    let element = text.get_element().clone();
+    let element = text.element().clone();
 
     drop(text.clone());
     name.set("Alan".to_string());
@@ -490,4 +482,23 @@ fn test_dropping_a_clone_keeps_the_component_and_unmount_through_any_ends_it() {
     other.unmount();
     assert!(!element.is_connected());
     assert_eq!(name.subscriber_count(), 0);
+}
+
+/// `set_after_delay` sets the value once the delay is over. It keeps the
+/// Signal until then, even with no other handle left, and lets it go after.
+#[wasm_bindgen_test]
+async fn test_set_after_delay_sets_the_value_later() {
+    let message = Signal::new("Saving…".to_string());
+    message.set_after_delay("Saved.".to_string(), 5);
+    assert_eq!(message.get(), "Saving…");
+    settle().await;
+    assert_eq!(message.get(), "Saved.");
+
+    let counter = Signal::new(0);
+    let weak = counter.downgrade();
+    counter.set_after_delay(1, 5);
+    drop(counter);
+    assert!(weak.upgrade().is_some(), "kept until the delay is over");
+    settle().await;
+    assert!(weak.upgrade().is_none(), "let go once it has been set");
 }

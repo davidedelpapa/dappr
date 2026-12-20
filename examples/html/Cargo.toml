@@ -1,7 +1,7 @@
 [package]
 name = "rawhtml"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 authors = ["Davide Del Papa"]
 description = "Dappr example: raw and sanitized HTML"
 publish = false
@@ -14,5 +14,5 @@ dappr = { path = "../../" }
 
 [features]
 # On by default so the example shows the sanitized variants too.
-default = ["sanitizehtml"]
-sanitizehtml = ["dappr/sanitizehtml"]
+default = ["sanitize"]
+sanitize = ["dappr/sanitize"]

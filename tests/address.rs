@@ -4,7 +4,7 @@
 use dappr::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
-use web_sys::{window, HtmlSelectElement};
+use web_sys::{HtmlSelectElement, window};
 
 wasm_bindgen_test_configure!(run_in_browser);
 
@@ -216,7 +216,7 @@ fn history_length() -> u32 {
 /// The label buttons of a set of tabs, from one of its tabs.
 fn tab_button(tab: &Tab, index: u32) -> web_sys::HtmlElement {
     let root = tab
-        .get_element()
+        .element()
         .parent_element()
         .unwrap()
         .parent_element()

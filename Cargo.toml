@@ -26,6 +26,9 @@ rustdoc-args = ["--cfg", "docsrs"]
 crate-type = ["cdylib", "rlib"]
 
 [workspace]
+# Edition 2024 would default to resolver 3, which picks dependencies that
+# still support `rust-version`. CI should test the newest ones, as an app on
+# a current Rust gets them; the MSRV job asks for the older ones itself.
 resolver = "2"
 members = [
     "dappr-macros",
@@ -36,7 +39,7 @@ members = [
 ]
 
 [workspace.package]
-edition = "2021"
+edition = "2024"
 rust-version = "1.85"
 authors = ["Davide Del Papa"]
 license = "MIT"
@@ -132,15 +135,15 @@ web-sys = { workspace = true, features = ["EventInit"] }
 # uses. CSV, JSON, Markdown and LaTeX are on by default; turn them off with
 # `default-features = false`.
 #
-# `sanitizehtml` adds `dapp.sanitized_html` and the levels of `Sanitize`, for
+# `sanitize` adds `dapp.sanitized_html` and the levels of `Sanitize`, for
 # HTML from users or other sites. The sanitizer is a full HTML parser: an app
 # that sanitizes grows by about 550 KiB gzipped, while one that only turns the
 # feature on (`all` does) pays nothing for it.
 default = ["csv", "json", "latex", "markdown"]
-all = ["csv", "json", "latex", "markdown", "ndarray", "sanitizehtml"]
+all = ["csv", "json", "latex", "markdown", "ndarray", "sanitize"]
 markdown = ["dep:pulldown-cmark"]
 latex = ["dep:pulldown-latex"]
 csv = ["dep:csv"]
 json = ["dep:serde_json", "dep:serde"]
 ndarray = ["dep:ndarray"]
-sanitizehtml = ["dep:sanitize_html"]
+sanitize = ["dep:sanitize_html"]

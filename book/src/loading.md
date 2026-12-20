@@ -76,7 +76,7 @@ the button:
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-let url_box = dapp.text_input("URL").with_value("prices.csv".to_string());
+let url_box = dapp.text_input("URL").with_value("prices.csv");
 let url = Signal::new(String::new());          // empty: nothing yet
 
 dapp.button("Load").pressed(clone!(url => move || url.set(url_box.get())));
@@ -131,8 +131,16 @@ dapp.table(&sales);
   application/json`; `.body(text)` sends text as it is.
 
 `fetch_text` takes a `Request` too. In your own `async` code,
-`dappr::data::fetch::get_text(request).await` sends one and gives the text of
-the answer.
+`request.send().await` sends one and gives the text of the answer, or a
+`DataError::Fetch` saying what went wrong:
+
+```rust
+# use dappr::prelude::*;
+# async fn demo() -> Result<(), DataError> {
+let reply = Request::post("/api/notes").body("Buy milk").send().await?;
+# Ok(())
+# }
+```
 
 A `Request`'s `Debug` output names its headers but not their values, so
 printing one doesn't print a token. The token is still in the app, though,
@@ -216,7 +224,7 @@ load's value.
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-let name = dapp.text_input("Crate").with_value("serde".to_string()).value();
+let name = dapp.text_input("Crate").with_value("serde").value();
 let crates = fetch_table("data/crates.csv");
 let downloads = fetch_table(name.map(|name| format!("data/downloads/{name}.csv")));
 

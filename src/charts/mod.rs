@@ -1,21 +1,27 @@
-//! Charts drawn from a [`DTable`](crate::data::table::DTable): line, area, bar, scatter and histogram.
+//! Charts drawn from a [`DTable`](crate::data::table::DTable): line, area,
+//! bar, scatter and histogram. Apps make them with
+//! [`Dapp::line_chart`](crate::app::Dapp::line_chart) and its siblings.
 //!
-//! This module is the drawing half: [`render`] turns a [`ChartSpec`] and a
-//! table into an SVG string plus a [`Layout`] describing where every value
-//! ended up. It touches no browser API, so it is tested natively. The
-//! [`Chart`](crate::components::chart::Chart) component puts the result on
-//! the page and adds the legend, hover read-out and data table.
-//!
-//! The look follows a few fixed rules: thin marks, a recessive hairline
-//! grid, one y-axis, text in text colours (never in a series colour), and a
-//! palette of eight colours assigned in a fixed order so a series keeps its
-//! colour whatever the data is filtered to.
-//!
-//! The drawing is spread over a few files: `render` (line, area, bar and
-//! scatter charts, and histograms), `bars` (stacking, and bars turned on
-//! their side), `scale` (the value axis), `dates` (time axes and reading
-//! dates), `histogram` (bins), `series` (one series per value of a column)
-//! and `format` (numbers and text).
+//! What this module offers apps directly is how charts write numbers and
+//! read dates, for use in your own text and tables: [`format_value`],
+//! [`format_compact`], [`parse_date`] and [`parse_date_with`].
+
+// This module is the drawing half: `render` turns a `ChartSpec` and a table
+// into an SVG string plus a `Layout` describing where every value ended up.
+// It touches no browser API, so it is tested natively. The `Chart`
+// component puts the result on the page and adds the legend, hover read-out
+// and data table.
+//
+// The look follows a few fixed rules: thin marks, a recessive hairline
+// grid, one y-axis, text in text colours (never in a series colour), and a
+// palette of eight colours assigned in a fixed order so a series keeps its
+// colour whatever the data is filtered to.
+//
+// The drawing is spread over a few files: `render` (line, area, bar and
+// scatter charts, and histograms), `bars` (stacking, and bars turned on
+// their side), `scale` (the value axis), `dates` (time axes and reading
+// dates), `histogram` (bins), `series` (one series per value of a column)
+// and `format` (numbers and text).
 
 mod bars;
 mod dates;
@@ -29,21 +35,24 @@ mod tests;
 
 pub(crate) use dates::{civil_from_days, days_from_civil, parse_offset, written_offset};
 pub use dates::{parse_date, parse_date_with};
+pub(crate) use format::escape;
 pub(crate) use format::group_thousands;
-pub use format::{escape, format_compact, format_value};
-pub use histogram::histogram_table;
+pub use format::{format_compact, format_value};
+#[cfg(test)]
+pub(crate) use histogram::histogram_table;
 pub(crate) use histogram::histogram_table_named;
-pub use render::render;
+#[cfg(test)]
+pub(crate) use render::render;
 pub(crate) use render::render_prepared;
 pub(crate) use series::prepare;
 
 /// How many series a line or bar chart draws. The palette has eight colours
 /// that stay tellable apart (including for colour-blind readers) when they
 /// sit next to each other; a ninth would not be.
-pub const MAX_SERIES: usize = 8;
+pub(crate) const MAX_SERIES: usize = 8;
 /// How many series a scatter chart draws. In a scatter every colour can end
 /// up beside every other, and only the first three stay distinct that way.
-pub const MAX_SCATTER_SERIES: usize = 3;
+pub(crate) const MAX_SCATTER_SERIES: usize = 3;
 
 const FONT_SIZE: f64 = 12.0;
 /// Rough width of one character of tick text, to reserve room for labels
@@ -53,7 +62,7 @@ const MAX_LABEL_CHARS: usize = 18;
 
 /// The kind of chart.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum ChartKind {
+pub(crate) enum ChartKind {
     /// Lines, for change along an ordered x (time, steps).
     Line,
     /// Lines with the space down to zero lightly filled, for an amount that
@@ -70,7 +79,7 @@ pub enum ChartKind {
 
 /// What to draw: which columns, and how.
 #[derive(Debug, Clone, PartialEq)]
-pub struct ChartSpec {
+pub(crate) struct ChartSpec {
     /// The kind of chart.
     pub kind: ChartKind,
     /// The column along the x-axis.
@@ -160,7 +169,7 @@ impl ChartSpec {
 
 /// One x position in a drawn chart.
 #[derive(Debug, Clone, PartialEq)]
-pub struct RowLayout {
+pub(crate) struct RowLayout {
     /// Horizontal position, in pixels from the left of the drawing.
     pub x: f64,
     /// The x value as text.
@@ -169,7 +178,7 @@ pub struct RowLayout {
 
 /// One value in a drawn chart.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct PointLayout {
+pub(crate) struct PointLayout {
     /// Vertical position of the value, in pixels from the top.
     pub y: f64,
     /// The value itself.
@@ -178,7 +187,7 @@ pub struct PointLayout {
 
 /// One series in a drawn chart.
 #[derive(Debug, Clone, PartialEq)]
-pub struct SeriesLayout {
+pub(crate) struct SeriesLayout {
     /// The column name.
     pub name: String,
     /// One entry per row; `None` where the value is missing.
@@ -187,7 +196,7 @@ pub struct SeriesLayout {
 
 /// Where everything is in a drawn chart, for hit-testing the pointer.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Layout {
+pub(crate) struct Layout {
     /// The kind of chart.
     pub kind: ChartKind,
     /// Whether the chart is turned on its side (horizontal bars). Then the
@@ -214,7 +223,7 @@ pub struct Layout {
 
 /// A drawn chart.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Plot {
+pub(crate) struct Plot {
     /// The drawing.
     pub svg: String,
     /// Where things are, or `None` if there was nothing to draw.

@@ -1,7 +1,7 @@
 [package]
 name = "bench_dappr"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 description = "Dappr's app for the benchmarks in bench/"
 publish = false
 

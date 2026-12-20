@@ -16,11 +16,7 @@ impl Bins {
     /// `i == counts.len()`.
     pub(super) fn edge(&self, i: usize) -> f64 {
         let at = self.first + self.step * i as f64;
-        if self.log {
-            10f64.powf(at)
-        } else {
-            at
-        }
+        if self.log { 10f64.powf(at) } else { at }
     }
 
     /// Edge `i` as written for a reader: on a log scale, to three
@@ -36,11 +32,7 @@ impl Bins {
     /// The middle of range `i`, as the axis places it.
     pub(super) fn middle(&self, i: usize) -> f64 {
         let at = self.first + self.step * (i as f64 + 0.5);
-        if self.log {
-            10f64.powf(at)
-        } else {
-            at
-        }
+        if self.log { 10f64.powf(at) } else { at }
     }
 
     /// Whether edge `i` is a power of ten on a log scale: where the axis
@@ -146,7 +138,8 @@ fn log_bins(values: &[f64], target: usize) -> Bins {
 /// The table a histogram of `column` draws: one row per range, with columns
 /// `from`, `to` and `rows` (how many rows of `data` fall in the range).
 /// `None` if the column is missing or holds no numbers.
-pub fn histogram_table(data: &DTable, column: &str, bins: usize) -> Option<DTable> {
+#[cfg(test)]
+pub(crate) fn histogram_table(data: &DTable, column: &str, bins: usize) -> Option<DTable> {
     histogram_table_named(data, column, bins, "rows", false)
 }
 

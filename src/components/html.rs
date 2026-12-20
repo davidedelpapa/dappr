@@ -3,34 +3,37 @@
 use crate::communication::IntoSignal;
 use crate::framework::dom;
 use crate::framework::traits::Component;
-#[cfg(feature = "sanitizehtml")]
+#[cfg(feature = "sanitize")]
 use sanitize_html::rules::predefined::{BASIC, DEFAULT, RELAXED, RESTRICTED, UNTRUSTED};
-#[cfg(feature = "sanitizehtml")]
+#[cfg(feature = "sanitize")]
 use sanitize_html::sanitize_str;
 use web_sys::HtmlElement;
 
-/// Sanitize level
-///
 /// How much of the HTML given to
 /// [`sanitized_html`](crate::app::Dapp::sanitized_html) to keep: the
-/// levels other than `None` need the `sanitizehtml` feature.
+/// levels other than `None` need the `sanitize` feature.
+///
+/// More levels may be added in a minor release, so a `match` on it needs a
+/// `_` arm.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Sanitize {
     /// Default no sanitizing
     None,
     /// Basic allows a variety of markup including formatting elements, links, and lists.
-    #[cfg(any(feature = "sanitizehtml", doc))]
+    #[cfg(any(feature = "sanitize", doc))]
     Basic,
     /// Relaxed allows an even wider variety of markup, including images and tables.
-    #[cfg(any(feature = "sanitizehtml", doc))]
+    #[cfg(any(feature = "sanitize", doc))]
     Relaxed,
     /// Restricted allows only very simple inline markup. No links, images, or block elements.
-    #[cfg(any(feature = "sanitizehtml", doc))]
+    #[cfg(any(feature = "sanitize", doc))]
     Restricted,
     /// Untrusted removes all tags but text emphasizing and links
-    #[cfg(any(feature = "sanitizehtml", doc))]
+    #[cfg(any(feature = "sanitize", doc))]
     Untrusted,
     /// RemoveAll removes all tags, leaving just the text (*de facto* it removes all html)
-    #[cfg(any(feature = "sanitizehtml", doc))]
+    #[cfg(any(feature = "sanitize", doc))]
     RemoveAll,
 }
 
@@ -39,19 +42,19 @@ impl Sanitize {
     fn apply(&self, html: String) -> String {
         match self {
             Sanitize::None => html,
-            #[cfg(feature = "sanitizehtml")]
+            #[cfg(feature = "sanitize")]
             Sanitize::RemoveAll => {
                 sanitize_str(&DEFAULT, &html).expect("Failed Sanitize::RemoveAll")
             }
-            #[cfg(feature = "sanitizehtml")]
+            #[cfg(feature = "sanitize")]
             Sanitize::Basic => sanitize_str(&BASIC, &html).expect("Failed Sanitize::Basic"),
-            #[cfg(feature = "sanitizehtml")]
+            #[cfg(feature = "sanitize")]
             Sanitize::Relaxed => sanitize_str(&RELAXED, &html).expect("Failed Sanitize::Relaxed"),
-            #[cfg(feature = "sanitizehtml")]
+            #[cfg(feature = "sanitize")]
             Sanitize::Restricted => {
                 sanitize_str(&RESTRICTED, &html).expect("Failed Sanitize::Restricted")
             }
-            #[cfg(feature = "sanitizehtml")]
+            #[cfg(feature = "sanitize")]
             Sanitize::Untrusted => {
                 sanitize_str(&UNTRUSTED, &html).expect("Failed Sanitize::Untrusted")
             }
@@ -78,11 +81,13 @@ pub struct RawHtml {
 
 impl RawHtml {
     /// A `<div>` holding `html`, sanitized with `sanitize` first.
+    #[doc(hidden)]
     pub fn sanitized(html: impl IntoSignal<String>, sanitize: Sanitize) -> RawHtml {
         Self::showing(html, move |html| sanitize.apply(html.to_string()))
     }
 
     /// A `<div>` holding `html`, inserted as it is.
+    #[doc(hidden)]
     pub fn new(html: impl IntoSignal<String>) -> RawHtml {
         // Not through `sanitized`, even with `Sanitize::None`: that would link
         // in the whole sanitizer, about 550 KiB gzipped, though nothing here
@@ -103,8 +108,10 @@ impl RawHtml {
     }
 }
 
+crate::framework::traits::debug_as_component!(RawHtml);
+
 impl Component for RawHtml {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }

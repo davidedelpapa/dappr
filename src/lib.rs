@@ -51,9 +51,20 @@
 //! # Cargo features
 //!
 //! `csv`, `json`, `markdown` and `latex` are on by default; `ndarray` and
-//! `sanitizehtml` are off. Items that need a feature say so.
+//! `sanitize` are off. Items that need a feature say so.
 #![cfg_attr(docsrs, feature(doc_cfg))]
 pub use dappr_macros::*;
+
+/// The `web-sys` crate Dappr is built on, for code that works with what
+/// Dappr hands out: the drawing context of a
+/// [`Canvas`](crate::components::drawing::Canvas), an
+/// [`Event`](crate::framework::event::Event)'s raw event, a field's
+/// control. Using this one keeps the versions in step.
+///
+/// It has the browser APIs Dappr itself uses turned on. For others, add
+/// `web-sys` to your own dependencies, at the same version, with the
+/// features you need.
+pub use web_sys;
 
 /// The main Dappr app, the entry point for all the components: the
 /// [`Dapp`](crate::app::Dapp) page and its methods, grouped by topic.
@@ -81,12 +92,12 @@ pub mod __private {
 
 /// Prelude: all the needed imports to run a data app
 pub mod prelude {
+    #[doc(hidden)]
+    pub use crate::app::DAPP_INSTANCE;
+    pub use crate::app::Dapp;
     pub use crate::app::layout::{Container, PageWidth};
     pub use crate::app::tabs::Tab;
     pub use crate::app::theme::Theme;
-    pub use crate::app::Dapp;
-    #[doc(hidden)]
-    pub use crate::app::DAPP_INSTANCE;
     pub use crate::clone;
     pub use crate::computed;
     pub use crate::dapp;
@@ -98,13 +109,11 @@ pub mod prelude {
     pub use crate::when_ready;
     pub use crate::{caption, header, subheader, subtitle, text, title};
 
-    pub use crate::charts::{
-        format_compact, format_value, parse_date, parse_date_with, ChartKind, ChartSpec,
-    };
+    pub use crate::charts::{format_compact, format_value, parse_date, parse_date_with};
+    pub use crate::communication::IntoSignal;
     pub use crate::communication::dispatcher::Dispatcher;
     pub use crate::communication::signals::{Signal, WeakSignal};
     pub use crate::communication::subscription::Subscription;
-    pub use crate::communication::IntoSignal;
     pub use crate::components::button::*;
     pub use crate::components::chart::Chart;
     pub use crate::components::drawing::{Canvas, Svg};
@@ -121,16 +130,16 @@ pub mod prelude {
     pub use crate::components::status::LoadStatus;
     pub use crate::components::table::{Format, Table};
     pub use crate::components::text::*;
+    pub use crate::data::DataError;
     #[cfg(feature = "csv")]
     pub use crate::data::csv::CsvOptions;
     pub use crate::data::fetch::{fetch_table, fetch_text};
     pub use crate::data::group::{Agg, GroupBy};
-    pub use crate::data::load::{parse_table, Loadable};
+    pub use crate::data::load::{Loadable, parse_table};
     pub use crate::data::request::Request;
     pub use crate::data::table::{Cell, DColumn, DTable, Row};
     pub use crate::data::time::Period;
     pub use crate::data::window::Window;
-    pub use crate::data::DataError;
     pub use crate::framework::event::{Event, MouseButton};
     pub use crate::framework::traits::*;
     pub use dappr_macros::{style, style_file};

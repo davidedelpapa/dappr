@@ -191,9 +191,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `Request`, for an API that wants more than a URL: `Request::post(url)` (or
   `get`, `put`, `patch`, `delete`) with `.header(name, value)`,
   `.json(&value)` (anything serde serializes; sets the `Content-Type`) or
-  `.body(text)`. `fetch_table`, `fetch_text` and `get_text` take one, or a
-  Signal of one, wherever they took a URL, which still works as a `GET`. Its
-  `Debug` output leaves out header values and the body. ([#42])
+  `.body(text)`. `fetch_table` and `fetch_text` take one, or a Signal of
+  one, wherever they took a URL, which still works as a `GET`;
+  `request.send().await` sends one and gives back the reply's text. Its
+  `Debug` output leaves out header values and the body. ([#42], [#53])
 - Tables to work with ([#46]):
   - every table sorts by a column when its header is clicked: numbers
     largest first, text A to Z, then the other way, then the data's own
@@ -341,6 +342,22 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   once. There are no notice macros: `error!` and `info!` are the logging
   crates' names.
 
+#### Rounding off the API ([#53])
+
+- Every public type prints with `{:?}`: a Signal as its value
+  (`Signal(42)`), a component or field as its element
+  (`Button { element: <button id="save"> }`), a row by column
+  (`Row 0 {"city": Text("Rome"), ..}`).
+- Number inputs take whole numbers where they took decimals:
+  `dapp.slider("Opacity", 0, 1, 0.8)`, `dapp.number("Price", 10).min(0)`.
+  A field's `set` and `with_value`, and a multi-select's `with_value`, take
+  anything that converts: `.with_value("Ada")`.
+- The charts take one y column as a plain string, as well as a list:
+  `dapp.line_chart(&sales, "month", "revenue")`.
+- `dappr::web_sys`, the `web-sys` Dappr is built on, for a canvas's drawing
+  context or an event's raw event without a second dependency to keep in
+  step.
+
 #### Project
 
 - A CI workflow that checks formatting, runs the native and browser tests,
@@ -395,7 +412,7 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   that is not handed the page. The `data` example and the book's complete app
   load their table with `?`. ([#30])
 - **Breaking:** the `dappr-core` crate is merged into `dappr`. Its features
-  (`csv`, `json`, `latex`, `markdown`, `ndarray`, `sanitizehtml`) are now
+  (`csv`, `json`, `latex`, `markdown`, `ndarray`, `sanitize`) are now
   `dappr`'s, with the same names and defaults. The prelude exports the same
   names as before, so an app that imports only `dappr::prelude::*` needs no
   change. Other paths move: ([#11])
@@ -515,6 +532,28 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   | `orders.sum_by("region", &["units"])` | `orders.group_by("region").sum("units")` |
   | `orders.sum_by("region", &["units", "revenue"])` | `orders.group_by("region").sum(&["units", "revenue"])` |
 
+- **Breaking:** the review of the whole API before 0.1.0 renames a few
+  things and closes off what was public by accident. ([#53])
+
+  | Before | After |
+  |---|---|
+  | `component.get_element()` | `component.element()` |
+  | `component.id("save")` | `component.set_id("save")` (it clashed with `Canvas::id()`, which gives the canvas's id) |
+  | `column.title()`, `column.set_title(..)` (a `DColumn`) | `column.name()`, `column.set_name(..)` |
+  | `get_text(request).await`, failing with a `String` | `request.send().await`, failing with `DataError::Fetch` |
+  | the `sanitizehtml` feature | `sanitize` |
+  | `Cell::Text(String)`: `Cell::Text(name)` | `Cell::Text(Rc<str>)`: `Cell::from(name)`; `as_str()` and `row.text(..)` as before. Copies of a table share their text, so copying or filtering one is about twice as fast |
+  | a `match` on `Cell`, `DataError`, `Sanitize`, `Period` or `PageWidth` | the same, with a `_ =>` arm: they can gain variants in a 0.1.x release |
+  | `Button::new(..)`, `Table::new(..)`, `Field::text(..)` and the other standalone constructors | `dapp.button(..)`, `dapp.table(..)`, `dapp.text_input(..)`: nothing could put a component built on its own on the page. The constructors are hidden from the documentation |
+  | `dappr::charts::{ChartKind, ChartSpec, Layout, Plot, render, histogram_table, escape, MAX_SERIES}` | internal; `format_value`, `format_compact` and `parse_date` stay. `ChartKind` and `ChartSpec` leave the prelude |
+  | `dappr::framework::dom` | hidden from the documentation: it is Dappr's own plumbing |
+  | `signal.update_after_delay(value, ms)`, `ms` an `i32` | `signal.set_after_delay(value, ms)`, `ms` a `u32`: it sets a value, as `set` does, while `update` takes a closure |
+
+- Dappr, its macros, the examples and the book are written in Rust 2024.
+  Editions are chosen per crate, so apps on any edition use Dappr as before,
+  and the oldest Rust supported stays 1.85. The book's *Getting started*
+  shows `edition = "2024"`, what `cargo new` writes today. ([#54])
+
 ### Fixed
 
 - Buttons and inputs stopped responding right after creation, because
@@ -527,9 +566,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   crate root; they now use `$crate` paths. ([#1])
 - A slider with a fractional start or range was moved to a whole number by
   the browser while its value said otherwise. ([#5])
-- `dappr::data::fetch::get_text` could not be reached, because `dappr`'s own
-  `data` module hid `dappr-core`'s. ([#11])
-- `sanitize_html` was compiled even without the `sanitizehtml` feature.
+- `dappr::data::fetch` could not be reached, because `dappr`'s own `data`
+  module hid `dappr-core`'s. ([#11])
+- `sanitize_html` was compiled even without the `sanitize` feature.
   ([#11])
 - Chart axis labels at the edge of the drawing were cut off; they are pulled
   inside. ([#6])
@@ -551,7 +590,7 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - Display equations in Markdown showed a vertical scrollbar and could lose
   the top of a superscript, and those from `dapp.latex` lost a few pixels at
   the bottom. Both now leave room for their glyphs. ([#19])
-- With `sanitizehtml` on, an app that showed HTML without sanitizing it
+- With `sanitize` on, an app that showed HTML without sanitizing it
   (`dapp.html`, `dapp.html_static`) still carried the whole sanitizer, up to
   about 550 KiB gzipped. Only an app that sanitizes carries it now. ([#19])
 - A chart's read-out keyed every value with a line, even for the dots of a
@@ -651,3 +690,5 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#50]: https://github.com/davidedelpapa/dappr/pull/50
 [#51]: https://github.com/davidedelpapa/dappr/pull/51
 [#52]: https://github.com/davidedelpapa/dappr/pull/52
+[#53]: https://github.com/davidedelpapa/dappr/pull/53
+[#54]: https://github.com/davidedelpapa/dappr/pull/54

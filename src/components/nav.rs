@@ -108,7 +108,7 @@ impl Nav {
         end.set_class_name(css::dappr_nav_end);
         let toggle = menu_toggle(&el);
         let theme_button = theme::theme_button();
-        for button in [&toggle, theme_button.get_element()] {
+        for button in [&toggle, theme_button.element()] {
             let item = dom::create_element("li");
             let _ = item.append_child(button);
             let _ = end.append_child(&item);
@@ -197,8 +197,10 @@ impl Nav {
     }
 }
 
+crate::framework::traits::debug_as_component!(Nav);
+
 impl Component for Nav {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }
@@ -213,8 +215,10 @@ impl NavDropdown {
     }
 }
 
+crate::framework::traits::debug_as_component!(NavDropdown);
+
 impl Component for NavDropdown {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }

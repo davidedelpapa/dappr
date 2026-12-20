@@ -13,8 +13,8 @@
 // new: every text and attribute in its HTML is escaped, so cell text is never
 // read as HTML, and it no longer cuts text cells to 7 characters.
 use crate::charts::{escape, format_compact, format_value, group_thousands};
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::data::table::{Cell, DTable, Row};
 use crate::framework::dom;
 use crate::framework::traits::Component;
@@ -171,6 +171,7 @@ impl Table {
     /// A table showing `source`: a `DTable`, a `Signal<DTable>` to follow,
     /// or a `Signal<Loadable<DTable>>` (empty until the data is ready). See
     /// [`IntoSignal`].
+    #[doc(hidden)]
     pub fn new(source: impl IntoSignal<DTable>) -> Self {
         let data = source.into_signal();
         let el = dom::create_element("div");
@@ -496,8 +497,10 @@ impl Table {
     }
 }
 
+crate::framework::traits::debug_as_component!(Table);
+
 impl Component for Table {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }
@@ -572,7 +575,7 @@ impl View {
             .parse::<usize>()
             .ok()
             .and_then(|index| data.columns().get(index))
-            .map(|c| (c.title().to_string(), c.is_numeric()))
+            .map(|c| (c.name().to_string(), c.is_numeric()))
         else {
             return;
         };
@@ -653,7 +656,7 @@ fn table_html(data: &DTable, state: &State, rows: &[usize], picked: Option<usize
             html.push_str(" class=\"dappr-number\"");
         }
         if let Some((sorted, descending)) = &state.sort {
-            if sorted == column.title() {
+            if sorted == column.name() {
                 let order = if *descending {
                     "descending"
                 } else {
@@ -665,7 +668,7 @@ fn table_html(data: &DTable, state: &State, rows: &[usize], picked: Option<usize
         let _ = write!(
             html,
             "><button type=\"button\" class=\"dappr-sort\" data-column=\"{index}\">{}</button></th>",
-            escape(column.title())
+            escape(column.name())
         );
     }
     html.push_str("</tr></thead><tbody>");
@@ -673,12 +676,12 @@ fn table_html(data: &DTable, state: &State, rows: &[usize], picked: Option<usize
     let formats: Vec<Option<&Format>> = data
         .columns()
         .iter()
-        .map(|column| state.formats.get(column.title()))
+        .map(|column| state.formats.get(column.name()))
         .collect();
     let links: Vec<Option<&Href>> = data
         .columns()
         .iter()
-        .map(|column| state.links.get(column.title()))
+        .map(|column| state.links.get(column.name()))
         .collect();
     // The row Tab goes to: the one picked if it is shown, else the first.
     let focusable = picked
@@ -733,7 +736,7 @@ fn rows_in_order(data: &DTable, state: &mut State) -> Vec<usize> {
         let formats: Vec<Option<&Format>> = data
             .columns()
             .iter()
-            .map(|column| state.formats.get(column.title()))
+            .map(|column| state.formats.get(column.name()))
             .collect();
         let haystack = state.haystack.get_or_insert_with(|| {
             // Each row's cells as shown, in lower case, apart so that no

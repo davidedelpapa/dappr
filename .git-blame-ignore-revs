@@ -1,0 +1,5 @@
+# Commits that only reformat code, skipped by `git blame` and GitHub's blame
+# view. Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format with rustfmt's 2024 style
+36803463d3829434d89ab0d44d393fcdef9f4a9d

@@ -20,7 +20,11 @@ pub mod window;
 use std::fmt;
 
 /// What can go wrong when loading data.
+///
+/// More kinds may be added in a minor release, so a `match` on it needs a
+/// `_` arm.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum DataError {
     /// The text is not valid CSV (for the options in use).
     Csv(String),
@@ -30,6 +34,10 @@ pub enum DataError {
     Shape(String),
     /// The format needs a Cargo feature that is turned off.
     Unsupported(String),
+    /// A request failed: the site could not be reached, the browser refused
+    /// it, or the answer had an error status such as `404 Not Found`. The
+    /// text says which.
+    Fetch(String),
 }
 
 impl fmt::Display for DataError {
@@ -38,7 +46,7 @@ impl fmt::Display for DataError {
             DataError::Csv(message) => write!(f, "invalid CSV: {message}"),
             DataError::Json(message) => write!(f, "invalid JSON: {message}"),
             DataError::Shape(message) => write!(f, "cannot build a table: {message}"),
-            DataError::Unsupported(message) => f.write_str(message),
+            DataError::Unsupported(message) | DataError::Fetch(message) => f.write_str(message),
         }
     }
 }

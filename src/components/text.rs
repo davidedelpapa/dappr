@@ -31,8 +31,10 @@ impl Text {
     }
 }
 
+crate::framework::traits::debug_as_component!(Text);
+
 impl Component for Text {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.el
     }
 }

@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 use dappr::prelude::*;
 use wasm_bindgen_test::*;
-use web_sys::{window, Document};
+use web_sys::{Document, window};
 
 wasm_bindgen_test_configure!(run_in_browser);
 
@@ -19,7 +19,7 @@ fn test_html_insertion() {
 
 /// The HTML a component shows.
 fn shown(component: &impl Component) -> String {
-    component.get_element().inner_html()
+    component.element().inner_html()
 }
 
 /// HTML following a Signal shows its current value at once, inserted as
@@ -35,7 +35,7 @@ fn test_html_shows_its_signal_at_once_and_as_it_is() {
     assert_eq!(shown(&html), "<b><i>typed</i></b>");
 }
 
-#[cfg(feature = "sanitizehtml")]
+#[cfg(feature = "sanitize")]
 #[wasm_bindgen_test]
 fn test_sanitized_html_takes_out_what_its_level_does_not_allow() {
     let dapp = Dapp::new();

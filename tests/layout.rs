@@ -2,7 +2,7 @@
 use dappr::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
-use web_sys::{window, Document, Element};
+use web_sys::{Document, Element, window};
 
 wasm_bindgen_test_configure!(run_in_browser);
 
@@ -24,7 +24,7 @@ fn computed(el: &Element, property: &str) -> String {
 fn test_container_holds_what_is_added_to_it() {
     let dapp = Dapp::new();
     let container = dapp.container();
-    container.id("c1");
+    container.set_id("c1");
     dapp.text("after the container");
     container.text("inside the container");
 
@@ -36,21 +36,21 @@ fn test_container_holds_what_is_added_to_it() {
 #[wasm_bindgen_test]
 fn test_section_card_and_expander_use_semantic_elements() {
     let dapp = Dapp::new();
-    assert_eq!(dapp.section().get_element().tag_name(), "SECTION");
-    assert_eq!(dapp.card().get_element().tag_name(), "ARTICLE");
+    assert_eq!(dapp.section().element().tag_name(), "SECTION");
+    assert_eq!(dapp.card().element().tag_name(), "ARTICLE");
 
     let titled = dapp.card_titled("Title");
     titled.text("body");
     assert_eq!(
-        titled.get_element().inner_html(),
+        titled.element().inner_html(),
         "<header>Title</header><p>body</p>"
     );
 
     let closed = dapp.expander("More");
     closed.text("hidden");
-    assert_eq!(closed.get_element().tag_name(), "DETAILS");
+    assert_eq!(closed.element().tag_name(), "DETAILS");
     assert_eq!(
-        closed.get_element().inner_html(),
+        closed.element().inner_html(),
         "<summary>More</summary><p>hidden</p>"
     );
     assert!(closed.get_attribute("open").is_none());
@@ -65,7 +65,7 @@ fn test_columns_count_comes_from_the_pattern() {
     b.text("B");
     c.text("C");
 
-    let row = a.get_element().parent_element().unwrap();
+    let row = a.element().parent_element().unwrap();
     assert_eq!(row.child_element_count(), 3);
     assert_eq!(row.class_name(), "dappr-columns");
     assert_eq!(computed(&row, "display"), "flex");
@@ -82,8 +82,8 @@ fn test_weighted_columns_have_proportional_widths() {
     narrow.text("narrow");
 
     let (w, n) = (
-        wide.get_element().get_bounding_client_rect(),
-        narrow.get_element().get_bounding_client_rect(),
+        wide.element().get_bounding_client_rect(),
+        narrow.element().get_bounding_client_rect(),
     );
     assert_eq!(w.top(), n.top(), "columns should sit on the same row");
     let ratio = w.width() / n.width();
@@ -102,14 +102,14 @@ fn test_columns_n_takes_its_count_at_run_time() {
         column.text(name);
     }
 
-    let row = columns[0].get_element().parent_element().unwrap();
+    let row = columns[0].element().parent_element().unwrap();
     assert_eq!(row.class_name(), "dappr-columns");
     assert_eq!(row.child_element_count(), 4);
     assert_eq!(row.text_content().unwrap(), "NorthSouthEastWest");
 
-    let first = columns[0].get_element().get_bounding_client_rect();
+    let first = columns[0].element().get_bounding_client_rect();
     for column in &columns[1..] {
-        let rect = column.get_element().get_bounding_client_rect();
+        let rect = column.element().get_bounding_client_rect();
         assert_eq!(
             rect.top(),
             first.top(),
@@ -128,7 +128,7 @@ fn test_columns_n_of_zero_adds_nothing() {
     let dapp = Dapp::new();
     let container = dapp.container();
     assert!(container.columns_n(0).is_empty());
-    assert_eq!(container.get_element().child_element_count(), 0);
+    assert_eq!(container.element().child_element_count(), 0);
 }
 
 #[wasm_bindgen_test]
@@ -139,10 +139,10 @@ fn test_containers_nest() {
     let [inner_a, _inner_b] = card.columns();
     inner_a.button("deep");
 
-    let button = inner_a.get_element().first_element_child().unwrap();
+    let button = inner_a.element().first_element_child().unwrap();
     assert_eq!(button.tag_name(), "BUTTON");
-    assert!(left.get_element().contains(Some(&button)));
-    assert!(card.get_element().contains(Some(&button)));
+    assert!(left.element().contains(Some(&button)));
+    assert!(card.element().contains(Some(&button)));
 }
 
 /// Inside `with`, `text!` and `dapp!` target the container; afterwards they
@@ -152,8 +152,8 @@ fn test_with_redirects_text_macro_and_restores() {
     dapp!(dapp, {
         let outer = dapp.container();
         let inner = outer.container();
-        outer.id("with-outer");
-        inner.id("with-inner");
+        outer.set_id("with-outer");
+        inner.set_id("with-inner");
 
         outer.with(|_| {
             text!("outer-1");
@@ -176,12 +176,14 @@ fn test_with_redirects_text_macro_and_restores() {
         "inner-1inner-2outer-1outer-2"
     );
     assert!(!outer.text_content().unwrap().contains("page-level"));
-    assert!(document()
-        .get_element_by_id("dapp")
-        .unwrap()
-        .text_content()
-        .unwrap()
-        .contains("page-level-after-with"));
+    assert!(
+        document()
+            .get_element_by_id("dapp")
+            .unwrap()
+            .text_content()
+            .unwrap()
+            .contains("page-level-after-with")
+    );
 }
 
 /// `with` returns whatever its body returns.
@@ -190,7 +192,7 @@ fn test_with_returns_the_body_value() {
     let dapp = Dapp::new();
     let input = dapp.card().with(|card| card.text_input("inside"));
     assert_eq!(
-        input.get_element().parent_element().unwrap().tag_name(),
+        input.element().parent_element().unwrap().tag_name(),
         "ARTICLE"
     );
 }
@@ -208,11 +210,12 @@ fn test_sidebar_is_single_and_sits_before_the_app() {
     assert_eq!(sidebar.text_content().unwrap(), "from the pagefrom a card");
     let app = document().get_element_by_id("dapp").unwrap();
     assert_eq!(sidebar.next_element_sibling().unwrap(), app);
-    assert!(app
-        .parent_element()
-        .unwrap()
-        .class_list()
-        .contains("dappr-has-sidebar"));
+    assert!(
+        app.parent_element()
+            .unwrap()
+            .class_list()
+            .contains("dappr-has-sidebar")
+    );
 }
 
 /// A container can be removed with everything in it.
@@ -220,7 +223,7 @@ fn test_sidebar_is_single_and_sits_before_the_app() {
 fn test_container_unmount_removes_its_content() {
     let dapp = Dapp::new();
     let card = dapp.card();
-    card.id("doomed");
+    card.set_id("doomed");
     card.text("gone soon");
     card.unmount();
     assert!(document().get_element_by_id("doomed").is_none());
@@ -252,7 +255,7 @@ fn press(target: &web_sys::HtmlElement, key: &str, alt: bool) {
 
 /// The panel around a tab's content, which the tabs show and hide.
 fn panel(tab: &Tab) -> Element {
-    tab.get_element().parent_element().unwrap()
+    tab.element().parent_element().unwrap()
 }
 
 /// The element holding a set of tabs, from one of them.
@@ -289,9 +292,9 @@ fn test_tabs_show_one_panel_at_a_time() {
         assert_eq!(attr(&panel, "role"), "tabpanel");
         assert_eq!(attr(&panel, "aria-labelledby"), button.id());
     }
-    assert_eq!(tabs[1].get_element().inner_html(), "<p>second</p>");
+    assert_eq!(tabs[1].element().inner_html(), "<p>second</p>");
     // The app's own id goes on the content, and leaves the tie alone.
-    tabs[1].id("versions");
+    tabs[1].set_id("versions");
     assert_eq!(attr(&buttons[1], "aria-controls"), panel(&tabs[1]).id());
     assert_ne!(panel(&tabs[1]).id(), "versions");
 
@@ -357,7 +360,7 @@ fn test_tabs_are_containers_and_nest() {
     left.text("left");
     inner_b.text("deep");
     inner_b.select();
-    assert_eq!(inner_b.get_element().inner_html(), "<p>deep</p>");
+    assert_eq!(inner_b.element().inner_html(), "<p>deep</p>");
     assert_eq!(shown_panels(&[inner_a.clone(), inner_b]), [false, true]);
     // Picking an inner tab leaves the outer ones as they were.
     assert!(!panel(&outer).has_attribute("hidden"));
@@ -371,7 +374,7 @@ fn test_tabs_with_no_labels_add_nothing() {
     let container = dapp.container();
     let none: [Tab; 0] = container.tabs([]);
     assert!(none.is_empty());
-    assert_eq!(container.get_element().child_element_count(), 0);
+    assert_eq!(container.element().child_element_count(), 0);
 }
 
 #[wasm_bindgen_test]
@@ -447,21 +450,17 @@ fn test_centered_moves_text_and_narrow_components_to_the_middle() {
     let dapp = Dapp::new();
     let area = dapp.container();
     let title = area.title("In the middle").centered();
-    assert_eq!(computed(title.get_element(), "text-align"), "center");
+    assert_eq!(computed(title.element(), "text-align"), "center");
 
     let button = area.button("Start").centered();
-    let el = button.get_element();
-    assert!(rect(el).width() < rect(area.get_element()).width() / 2.0);
-    assert_near(
-        middle_x(el),
-        content_middle_x(area.get_element()),
-        "a button",
-    );
+    let el = button.element();
+    assert!(rect(el).width() < rect(area.element()).width() / 2.0);
+    assert_near(middle_x(el), content_middle_x(area.element()), "a button");
 
     let switch = area.switch("On", false).centered();
     assert_near(
-        middle_x(switch.get_element()),
-        content_middle_x(area.get_element()),
+        middle_x(switch.element()),
+        content_middle_x(area.element()),
         "a switch",
     );
     area.unmount();
@@ -481,29 +480,18 @@ fn test_a_centered_container_centers_what_is_in_it_but_keeps_its_width() {
     numbers.push_row([1.0]);
     let table = hero.table(numbers);
 
-    assert_eq!(
-        rect(hero.get_element()).width(),
-        rect(plain.get_element()).width()
-    );
-    assert_eq!(computed(text.get_element(), "text-align"), "center");
-    let center = content_middle_x(hero.get_element());
-    assert_near(middle_x(button.get_element()), center, "a button");
-    assert_near(middle_x(narrow.get_element()), center, "a narrow card");
-    let svg = drawing
-        .get_element()
-        .query_selector("svg")
-        .unwrap()
-        .unwrap();
+    assert_eq!(rect(hero.element()).width(), rect(plain.element()).width());
+    assert_eq!(computed(text.element(), "text-align"), "center");
+    let center = content_middle_x(hero.element());
+    assert_near(middle_x(button.element()), center, "a button");
+    assert_near(middle_x(narrow.element()), center, "a narrow card");
+    let svg = drawing.element().query_selector("svg").unwrap().unwrap();
     assert_near(middle_x(&svg), center, "a drawing");
 
     // What is typed in a field, and table cells, keep their alignment.
-    let input = field
-        .get_element()
-        .query_selector("input")
-        .unwrap()
-        .unwrap();
+    let input = field.element().query_selector("input").unwrap().unwrap();
     assert_ne!(computed(&input, "text-align"), "center");
-    let cell = table.get_element().query_selector("td").unwrap().unwrap();
+    let cell = table.element().query_selector("td").unwrap().unwrap();
     assert_ne!(computed(&cell, "text-align"), "center");
 
     plain.unmount();
@@ -518,11 +506,11 @@ fn test_a_centered_column_keeps_its_share() {
     left.button("Short");
     right.button("Short");
     assert_near(
-        rect(left.get_element()).width(),
-        rect(right.get_element()).width(),
+        rect(left.element()).width(),
+        rect(right.element()).width(),
         "the columns",
     );
-    left.get_element().parent_element().unwrap().remove();
+    left.element().parent_element().unwrap().remove();
 }
 
 #[wasm_bindgen_test]
@@ -531,29 +519,25 @@ fn test_max_width_makes_a_narrower_centered_component() {
     let area = dapp.container();
     let card = area.card().max_width(12);
     let text = card.text("Left inside the card");
-    let el = card.get_element();
+    let el = card.element();
     assert_eq!(computed(el, "max-width"), format!("{}px", 12.0 * rem()));
     assert_near(rect(el).width(), 12.0 * rem(), "the card's width");
-    assert_near(
-        middle_x(el),
-        content_middle_x(area.get_element()),
-        "the card",
-    );
-    assert_ne!(computed(text.get_element(), "text-align"), "center");
+    assert_near(middle_x(el), content_middle_x(area.element()), "the card");
+    assert_ne!(computed(text.element(), "text-align"), "center");
 
     // Again: the new width replaces the old one, and fractions work.
     let card = card.max_width(8.5);
     assert_eq!(
-        computed(card.get_element(), "max-width"),
+        computed(card.element(), "max-width"),
         format!("{}px", 8.5 * rem())
     );
 
     // A button becomes a block of its own, so that it can move to the middle.
     let button = area.button("Wide").max_width(10);
-    assert_eq!(computed(button.get_element(), "display"), "block");
+    assert_eq!(computed(button.element(), "display"), "block");
     assert_near(
-        middle_x(button.get_element()),
-        content_middle_x(area.get_element()),
+        middle_x(button.element()),
+        content_middle_x(area.element()),
         "the button",
     );
     area.unmount();
@@ -564,14 +548,14 @@ fn test_middle_puts_the_content_in_the_middle_of_the_window() {
     let dapp = Dapp::new();
     let welcome = dapp.container().centered().middle();
     let text = welcome.text("Welcome");
-    let el = welcome.get_element();
+    let el = welcome.element();
     let window_height = window().unwrap().inner_height().unwrap().as_f64().unwrap();
     assert!(
         rect(el).height() > window_height / 2.0,
         "{} of {window_height}",
         rect(el).height()
     );
-    let (outer, inner) = (rect(el), rect(text.get_element()));
+    let (outer, inner) = (rect(el), rect(text.element()));
     assert_near(
         inner.top() + inner.height() / 2.0,
         outer.top() + outer.height() / 2.0,

@@ -2,7 +2,7 @@
 //! order things are added in.
 use dappr::prelude::*;
 use wasm_bindgen_test::*;
-use web_sys::{window, Document};
+use web_sys::{Document, window};
 
 wasm_bindgen_test_configure!(run_in_browser);
 
@@ -52,15 +52,15 @@ fn test_text_methods_make_the_same_element_fixed_or_following() {
         ),
     ];
     for (fixed, following, html) in &kinds {
-        assert_eq!(fixed.get_element().outer_html(), *html);
-        assert_eq!(following.get_element().outer_html(), *html);
+        assert_eq!(fixed.element().outer_html(), *html);
+        assert_eq!(following.element().outer_html(), *html);
     }
 
     count.set(2);
     for (fixed, following, html) in &kinds {
-        assert_eq!(fixed.get_element().outer_html(), *html);
+        assert_eq!(fixed.element().outer_html(), *html);
         assert_eq!(
-            following.get_element().outer_html(),
+            following.element().outer_html(),
             html.replace("count: 1", "count: 2")
         );
     }
@@ -81,4 +81,55 @@ fn test_elements_append_in_call_order() {
         first_pos < second_pos,
         "elements should appear in the order Dapp methods were called"
     );
+}
+
+// ---- Debug and ids ----------------------------------------------------------
+
+/// Every component prints its type and its element with `{:?}`, so a struct
+/// holding components or fields can derive `Debug`.
+#[wasm_bindgen_test]
+fn test_components_and_fields_print_with_debug() {
+    let dapp = Dapp::new();
+    let go = dapp.button("Go");
+    go.set_id("debug-go");
+    let shown = format!("{go:?}");
+    assert!(
+        shown.starts_with("Button { element: <button id=\"debug-go\""),
+        "{shown}"
+    );
+
+    let age = dapp.number("Age", 30);
+    let shown = format!("{age:?}");
+    assert!(
+        shown.starts_with("Field { value: Signal(30.0), element: <"),
+        "{shown}"
+    );
+
+    // Its fields are read only through `Debug`, which dead-code checks ignore.
+    #[allow(dead_code)]
+    #[derive(Debug)]
+    struct Form {
+        name: Field<String>,
+        picked: Signal<Option<usize>>,
+    }
+    let form = Form {
+        name: dapp.text_input("Name").with_value("Ada"),
+        picked: Signal::new(None),
+    };
+    let shown = format!("{form:?}");
+    assert!(
+        shown.contains("Signal(\"Ada\")") && shown.contains("Signal(None)"),
+        "{shown}"
+    );
+}
+
+/// `set_id` works on every component, a canvas included, whose `id()`
+/// reads its canvas's id.
+#[wasm_bindgen_test]
+fn test_set_id_works_on_a_canvas_too() {
+    let dapp = Dapp::new();
+    let canvas = dapp.canvas(10, 10);
+    canvas.set_id("debug-canvas");
+    assert_eq!(canvas.element().id(), "debug-canvas");
+    assert!(!canvas.id().is_empty());
 }

@@ -98,7 +98,7 @@ fn active_element() -> Option<Element> {
 fn test_typing_lists_names_that_start_with_it_first() {
     let dapp = Dapp::new();
     let name = dapp.text_input("Crate").suggest(crates());
-    let el = name.get_element();
+    let el = name.element();
     let input = input_of(el);
     assert!(popup(el).hidden());
 
@@ -123,7 +123,7 @@ fn test_typing_lists_names_that_start_with_it_first() {
 fn test_the_box_is_a_combobox_named_by_its_label() {
     let dapp = Dapp::new();
     let name = dapp.text_input("Crate").suggest(&["serde", "tokio"]);
-    let el = name.get_element();
+    let el = name.element();
     let input = input_of(el);
 
     assert_eq!(attr(&input, "role"), "combobox");
@@ -148,7 +148,7 @@ fn test_the_box_is_a_combobox_named_by_its_label() {
 fn test_arrow_keys_and_enter_pick_and_escape_closes() {
     let dapp = Dapp::new();
     let name = dapp.text_input("Crate").suggest(crates());
-    let el = name.get_element();
+    let el = name.element();
     let input = input_of(el);
     let target: &HtmlElement = input.as_ref();
 
@@ -187,7 +187,7 @@ fn test_arrow_keys_and_enter_pick_and_escape_closes() {
 fn test_a_click_on_an_option_picks_it_and_leaving_closes_the_list() {
     let dapp = Dapp::new();
     let name = dapp.text_input("Crate").suggest(crates());
-    let el = name.get_element();
+    let el = name.element();
     let input = input_of(el);
 
     type_text(&input, "tok");
@@ -223,7 +223,7 @@ fn test_the_list_shows_ten_and_says_how_many_more() {
     let dapp = Dapp::new();
     let names: Vec<String> = (0..12_345).map(|n| format!("crate{n}")).collect();
     let name = dapp.text_input("Crate").suggest(&names);
-    let el = name.get_element();
+    let el = name.element();
     let input = input_of(el);
 
     type_text(&input, "crate");
@@ -247,7 +247,7 @@ fn test_the_list_follows_options_that_load_later() {
     let dapp = Dapp::new();
     let names: Signal<Vec<String>> = Signal::new(Vec::new());
     let name = dapp.text_input("Crate").suggest(&names);
-    let el = name.get_element();
+    let el = name.element();
     let input = input_of(el);
 
     // Nothing to suggest yet, and nothing said about it.
@@ -266,9 +266,9 @@ fn test_the_list_follows_options_that_load_later() {
 fn test_suggestions_take_any_displayable_options() {
     let dapp = Dapp::new();
     let year = dapp.text_input("Year").suggest(&[2024, 2025, 2026]);
-    let input = input_of(year.get_element());
+    let input = input_of(year.element());
     type_text(&input, "202");
-    assert_eq!(options(year.get_element()), ["2024", "2025", "2026"]);
+    assert_eq!(options(year.element()), ["2024", "2025", "2026"]);
     press(input.as_ref(), "ArrowDown");
     press(input.as_ref(), "Enter");
     assert_eq!(year.get(), "2024");
@@ -287,7 +287,7 @@ fn test_a_textarea_cannot_take_suggestions() {
 fn test_a_multiselect_picks_values_as_chips() {
     let dapp = Dapp::new();
     let picked = dapp.multiselect("Compare", &["serde", "tokio", "rand"]);
-    let el = picked.get_element();
+    let el = picked.element();
     let input = input_of(el);
     assert!(picked.get().is_empty());
     assert!(chips(el).is_empty());
@@ -329,7 +329,7 @@ fn test_chips_and_backspace_take_values_out() {
     let picked = dapp
         .multiselect("Compare", &["serde", "tokio", "rand"])
         .with_value(vec!["serde", "tokio", "rand"]);
-    let el = picked.get_element();
+    let el = picked.element();
     let input = input_of(el);
     assert_eq!(chips(el).len(), 3);
 
@@ -365,7 +365,7 @@ fn test_a_disabled_multiselect_disables_the_box_and_the_chips() {
         .with_value(vec!["serde"])
         .placeholder("Add a crate…")
         .disabled(&off);
-    let el = picked.get_element();
+    let el = picked.element();
     let input = input_of(el);
     let chip = el.query_selector(".dappr-chip").unwrap().unwrap();
     assert_eq!(attr(&input, "placeholder"), "Add a crate…");
@@ -380,7 +380,7 @@ fn test_a_multiselect_follows_options_that_load_later() {
     let dapp = Dapp::new();
     let names: Signal<Vec<String>> = Signal::new(Vec::new());
     let picked = dapp.multiselect("Compare", &names);
-    let el = picked.get_element();
+    let el = picked.element();
     let input = input_of(el);
     type_text(&input, "tok");
     assert!(options(el).is_empty());

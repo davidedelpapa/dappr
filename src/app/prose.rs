@@ -43,7 +43,7 @@ impl Dapp {
     #[cfg(feature = "markdown")]
     pub fn markdown(&self, source: impl IntoSignal<String>) -> Markdown {
         let markdown = Markdown::new(source);
-        self.append(markdown.get_element());
+        self.append(markdown.element());
         markdown
     }
 
@@ -55,7 +55,7 @@ impl Dapp {
     #[cfg(feature = "markdown")]
     pub fn markdown_with_html(&self, source: impl IntoSignal<String>) -> Markdown {
         let markdown = Markdown::with_html(source);
-        self.append(markdown.get_element());
+        self.append(markdown.element());
         markdown
     }
 
@@ -78,7 +78,7 @@ impl Dapp {
     #[cfg(feature = "latex")]
     pub fn latex(&self, source: impl IntoSignal<String>) -> Latex {
         let latex = Latex::new(source);
-        self.append(latex.get_element());
+        self.append(latex.element());
         latex
     }
 }

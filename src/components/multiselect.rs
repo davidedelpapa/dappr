@@ -5,8 +5,8 @@
 //! finds more, with the same suggestions as
 //! [`Field::suggest`](crate::components::field::Field::suggest). Its value
 //! is a `Vec<T>` of the options picked, in the order they were picked.
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::components::field::Field;
 use crate::components::suggest::{self, Behaviour};
 use crate::framework::dom;
@@ -73,9 +73,18 @@ impl<T> Deref for MultiSelect<T> {
     }
 }
 
+/// Shows the values picked and the element.
+impl<T: std::fmt::Debug> std::fmt::Debug for MultiSelect<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // The field shows the values picked and the element.
+        let field: &dyn std::fmt::Debug = &self.field;
+        f.debug_tuple("MultiSelect").field(field).finish()
+    }
+}
+
 impl<T> Component for MultiSelect<T> {
-    fn get_element(&self) -> &HtmlElement {
-        self.field.get_element()
+    fn element(&self) -> &HtmlElement {
+        self.field.element()
     }
 }
 
@@ -83,6 +92,7 @@ impl<T: Display + Clone + PartialEq + 'static> MultiSelect<T> {
     /// A multi-select labelled `label`, over `options`: a `Vec`, a slice or
     /// an array of them, or a [`Signal`] of a `Vec` for options that load
     /// later. Nothing is picked at the start.
+    #[doc(hidden)]
     pub fn new(label: &str, options: impl IntoSignal<Vec<T>>) -> Self {
         let id = NEXT_MULTISELECT.with(|next| {
             let id = next.get();
@@ -229,10 +239,11 @@ impl<T: Display + Clone + PartialEq + 'static> MultiSelect<T> {
         }
     }
 
-    /// Chainable form of [`set`](Field::set), to start with some values
-    /// picked.
-    pub fn with_value(self, values: Vec<T>) -> Self {
-        self.field.set(values);
+    /// Starts with some values picked: anything that lists them, such as
+    /// `["serde", "tokio"]` or a `Vec`. Chainable.
+    pub fn with_value<V: Into<T>>(self, values: impl IntoIterator<Item = V>) -> Self {
+        self.field
+            .set(values.into_iter().map(Into::into).collect::<Vec<T>>());
         self
     }
 
@@ -331,7 +342,7 @@ impl<T: Display + Clone + PartialEq + FromStr + 'static> MultiSelect<T> {
 
         from_address(&param.get());
         to_address(&signal.get());
-        let el = self.field.get_element().clone();
+        let el = self.field.element().clone();
         dom::bind(&el, signal.subscribe(to_address));
         dom::bind(&el, param.subscribe(from_address));
         self

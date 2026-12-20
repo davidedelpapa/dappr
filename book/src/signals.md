@@ -217,14 +217,14 @@ Most of the time you will not need `subscribe` at all: a derived Signal
 (`map`, `computed!`) passed to a component does the same job, and cleans up
 after itself.
 
-## Later: `update_after_delay`
+## Later: `set_after_delay`
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
 let message = Signal::new("Saving…".to_string());
 dapp.text(&message);
-message.update_after_delay("Saved.".to_string(), 1500); // in milliseconds
+message.set_after_delay("Saved.".to_string(), 1500); // in milliseconds
 # }
 ```
 

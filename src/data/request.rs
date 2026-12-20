@@ -16,8 +16,8 @@
 //! dapp.load_status(&sales);
 //! dapp.table(&sales);
 //! ```
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use std::fmt;
 
 /// An HTTP request: a method, an address, headers and an optional body.
@@ -31,6 +31,7 @@ use std::fmt;
 /// Its `Debug` output names the headers but leaves out their values and the
 /// body, which may hold a token.
 #[derive(Clone, PartialEq, Eq)]
+#[must_use = "a Request does nothing until it is sent or fetched"]
 pub struct Request {
     method: &'static str,
     url: String,
