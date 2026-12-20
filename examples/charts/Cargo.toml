@@ -1,7 +1,7 @@
 [package]
 name = "charts"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 authors = ["Davide Del Papa"]
 description = "Dappr example: line, bar and scatter charts that follow the inputs"
 publish = false

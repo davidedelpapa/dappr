@@ -541,6 +541,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   | `dappr::framework::dom` | hidden from the documentation: it is Dappr's own plumbing |
   | `signal.update_after_delay(value, ms)`, `ms` an `i32` | `signal.set_after_delay(value, ms)`, `ms` a `u32`: it sets a value, as `set` does, while `update` takes a closure |
 
+- Dappr, its macros, the examples and the book are written in Rust 2024.
+  Editions are chosen per crate, so apps on any edition use Dappr as before,
+  and the oldest Rust supported stays 1.85. The book's *Getting started*
+  shows `edition = "2024"`, what `cargo new` writes today. ([#54])
+
 ### Fixed
 
 - Buttons and inputs stopped responding right after creation, because
@@ -678,3 +683,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#51]: https://github.com/davidedelpapa/dappr/pull/51
 [#52]: https://github.com/davidedelpapa/dappr/pull/52
 [#53]: https://github.com/davidedelpapa/dappr/pull/53
+[#54]: https://github.com/davidedelpapa/dappr/pull/54
