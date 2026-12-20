@@ -16,6 +16,8 @@ pub mod layout;
 
 pub mod notices;
 
+pub(crate) mod panic;
+
 pub mod tabs;
 
 #[cfg(any(feature = "markdown", feature = "latex"))]
@@ -280,9 +282,11 @@ impl<E: std::fmt::Display> MainReturn for Result<(), E> {
 pub struct MainShapes;
 
 /// What `#[dappr::main]` runs when the page loads: `app` with the page, then
-/// its outcome shown on the page.
+/// its outcome shown on the page. First it sends panics to the console and
+/// the page, from then on (see [`panic`]).
 #[doc(hidden)]
 pub fn start<R: MainReturn>(app: impl FnOnce(&Dapp) -> R) {
+    panic::install();
     let dapp = DAPP_INSTANCE.with(|dapp| dapp.borrow().clone());
     app(&dapp).show_on(&dapp);
 }

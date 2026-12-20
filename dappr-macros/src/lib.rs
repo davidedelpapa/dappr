@@ -48,6 +48,10 @@ use styles::{style_file_impl, style_impl};
 /// The error is written with `{:#}`, so an `anyhow::Error` shows its whole
 /// chain of causes, not only the outermost one.
 ///
+/// Before the function runs, the attribute sets a panic hook: a panic, then
+/// or later in a callback, is written to the browser's console with its
+/// message and place, and shown at the end of the page as an error notice.
+///
 /// The function can have any name; it stays an ordinary function. The
 /// attribute adds a second one that the browser starts (a
 /// `#[wasm_bindgen(start)]` function), so the app's crate needs no

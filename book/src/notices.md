@@ -138,6 +138,39 @@ check.pressed(move || {
 # }
 ```
 
+## When the app panics
+
+A panic is a bug, not an error to handle: an `unwrap()` on a column that is
+not there, an index past the end of a list. Rust stops the app there. Dappr
+then shows what happened in two places, in debug and release builds alike:
+
+- **On the page**, an error notice at the end: "The app stopped because of a
+  bug: called `Option::unwrap()` on a `None` value (src/lib.rs:7:43)". What
+  the app had built stays as it was, and stops following its inputs.
+- **In the browser's console**, the same message, with the stack.
+
+A common one is reading a Signal once, with `get`, before its data has
+arrived:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let crates = fetch_table("crates.csv");
+let table = crates.map(|state| state.ready_or_default());
+
+// Panics: when the app function runs, the file has not arrived yet, so the
+// table is empty and has no "downloads" column.
+// let total = table.get().column("downloads").unwrap().sum();
+
+// Follows the table instead, and has an answer while it is empty.
+let total = table.map(|t| t.column("downloads").map(|c| c.sum()).unwrap_or(0.0));
+dapp.metric("Total downloads", total.map(|n| format_compact(*n)));
+# }
+```
+
+An app that sets its own panic hook (with `std::panic::set_hook`) inside the
+app function replaces Dappr's.
+
 ## Why there are no notice macros
 
 Text has macros, `text!` and the others; notices do not. `error!`, `warn!` and
