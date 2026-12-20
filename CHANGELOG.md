@@ -334,7 +334,7 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   message and place (``called `Option::unwrap()` on a `None` value
   (src/lib.rs:7:43)``), and shown once at the end of the page as an error
   notice. It works in release builds too, and adds about 1 KiB gzipped to
-  an app.
+  an app. ([#55])
 - Notices: `error`, `warning`, `info` and `success`, on the page and on every
   container. Each is a tinted box with a coloured edge and its own icon, in
   light and dark, showing fixed text or following a Signal, and returns a
@@ -692,3 +692,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#52]: https://github.com/davidedelpapa/dappr/pull/52
 [#53]: https://github.com/davidedelpapa/dappr/pull/53
 [#54]: https://github.com/davidedelpapa/dappr/pull/54
+[#55]: https://github.com/davidedelpapa/dappr/pull/55
