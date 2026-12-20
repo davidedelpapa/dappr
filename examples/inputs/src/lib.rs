@@ -47,9 +47,19 @@ fn app(dapp: &Dapp) {
     let [form, summary] = dapp.columns_weighted([3, 2]);
 
     // ---- The inputs -------------------------------------------------
-    let name = form.text_input("Name").placeholder("Who is it for?");
+    // Suggestions from the regulars; any other name is fine too.
+    let name = form
+        .text_input("Name")
+        .placeholder("Who is it for?")
+        .suggest(&["Ada", "Alan", "Grace", "Linus", "Margaret"]);
     let size = form.radio("Size", &[Size::Small, Size::Medium, Size::Large]);
     let topping = form.select("Topping", &["Margherita", "Funghi", "Diavola"]);
+    let extras = form
+        .multiselect(
+            "Extras (+1.00 each)",
+            &["Olives", "Basil", "Rocket", "Chilli", "Anchovies"],
+        )
+        .placeholder("Add a topping…");
     let quantity = form.integer_slider("How many", 1, 10, 2);
     let extra_cheese = form.checkbox("Extra cheese (+1.50 each)", false);
     let tip = form.number("Tip", 0.0).min(0.0).step(0.5);
@@ -57,11 +67,14 @@ fn app(dapp: &Dapp) {
     let notes = form.textarea("Notes").rows(2);
 
     // ---- Computed values --------------------------------------------
-    // Each pizza: the size's price, plus cheese if ticked.
+    // Each pizza: the size's price, plus cheese if ticked, plus each
+    // extra topping picked.
     let unit_price = size
         .value()
         .zip(&extra_cheese.value())
-        .map(|(size, cheese)| size.price() + if *cheese { 1.5 } else { 0.0 });
+        .map(|(size, cheese)| size.price() + if *cheese { 1.5 } else { 0.0 })
+        .zip(&extras.value())
+        .map(|(price, extras)| price + extras.len() as f64);
     let subtotal = unit_price
         .zip(&quantity.value())
         .map(|(unit, quantity)| unit * *quantity as f64);
@@ -90,8 +103,13 @@ fn app(dapp: &Dapp) {
         let what = computed!(
             quantity = quantity.value(),
             size = size.value(),
-            topping = topping.value()
-            => format!("{quantity} x {size} {topping}")
+            topping = topping.value(),
+            extras = extras.value()
+            => if extras.is_empty() {
+                format!("{quantity} x {size} {topping}")
+            } else {
+                format!("{quantity} x {size} {topping} with {}", extras.join(", ").to_lowercase())
+            }
         );
         card.text(what);
 
@@ -107,6 +125,7 @@ fn app(dapp: &Dapp) {
         name.set(String::new());
         size.set(Size::Small);
         topping.set("Margherita");
+        extras.set(Vec::new());
         quantity.set(2);
         extra_cheese.set(false);
         tip.set(0.0);

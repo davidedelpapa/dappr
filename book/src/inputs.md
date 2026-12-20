@@ -15,6 +15,7 @@ Its `.value()` is a `Signal<T>` of the right type: no parsing strings.
 | `switch` | on/off toggle | `bool` |
 | `select` | dropdown | the option you picked |
 | `radio` | radio buttons | the option you picked |
+| `multiselect` | chips and a search box | a `Vec` of the options you picked |
 | `file_upload` | file picker | `Option<UploadedFile>` |
 
 ![Every kind of input in one form](images/inputs.png)
@@ -34,6 +35,53 @@ dapp.text(live!("Hello, {}!", name.value()));
 
 `placeholder` is the grey hint shown while the box is empty; `rows` sets a
 textarea's height.
+
+### Suggestions as you type: `suggest`
+
+`suggest` gives a text input a list of options to suggest from. As the
+viewer types, the best matches show under the box, to pick with a click, or
+with the arrow keys and Enter:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let name = dapp
+    .text_input("Crate")
+    .suggest(&["serde", "serde_json", "tokio", "rand"]);
+# let _ = name;
+# }
+```
+
+- **Names that start with what is typed come first,** shortest first, so
+  `serde` comes before `serde_json`; then names that contain it elsewhere, in
+  their own order. Case doesn't matter.
+- **It stays quick with a long list:** ten suggestions at a time, and a note
+  that says how many more match. A list of 180,000 names answers each key in
+  a few milliseconds.
+- **The value is still the text in the box.** A suggestion fills it in, and
+  anything else typed is fine too: a value that isn't an option is still the
+  value. For a value that can only be one of the options, use a `select`.
+
+The options can be any `Display` type, given as a `Vec`, a slice, an array, or
+a `Signal` of a `Vec` for options that arrive later. The list follows the
+Signal, so it can show names loaded from a file:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let crates = fetch_table("crates.csv");
+// The names once the file is in; none until then.
+let names = crates.map(|crates| match crates.ready() {
+    Some(table) => table
+        .rows()
+        .filter_map(|row| row.text("name").map(String::from))
+        .collect(),
+    None => Vec::new(),
+});
+let name = dapp.text_input("Crate").suggest(&names).in_address("crate");
+# let _ = name;
+# }
+```
 
 ## Numbers: `number` and `slider`
 
@@ -113,7 +161,9 @@ let size = dapp.radio("Size", &["S", "M", "L"]);
 # }
 ```
 
-`radio` suits a handful of options; `select` scales to many.
+`radio` suits a handful of options; `select` scales to many. For a value
+that is one of a very long list, a text input with
+[`suggest`](#suggestions-as-you-type-suggest) finds it faster.
 
 With string options the value is a `&str`, so a closure given to `map` receives
 a reference to it, a `&&str`. Compare through one `*`:
@@ -177,6 +227,38 @@ let region = dapp.select("Region", &regions);       // Field<String>
 # let _ = region;
 # }
 ```
+
+## Several choices: `multiselect`
+
+`multiselect` picks any number of options. The ones picked show as chips;
+a box under them suggests more as you type, the same way
+[`suggest`](#suggestions-as-you-type-suggest) does, so it works for five
+options or a hundred thousand:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let picked = dapp
+    .multiselect("Compare", &["serde", "tokio", "rand", "syn"])
+    .placeholder("Add a crate…");
+text!("Comparing {}", picked.value().map(|names| names.join(" and ")));
+# }
+```
+
+The value is a `Vec` of the options picked, in the order they were picked,
+and nothing is picked at the start (`with_value(vec![…])` picks some).
+
+- **A click on a chip takes it out,** as do Enter and Space on it; Backspace
+  in the empty box takes out the last one.
+- **The list leaves out what's already picked,** and stays open after a pick
+  for the next one. Escape closes it.
+- **Only options can be picked:** typing something that isn't one picks
+  nothing.
+
+It is a `MultiSelect<T>`, which works as a `Field<Vec<T>>`: `value()`, `get()`,
+`set(..)`, `update(..)`, `disabled(..)` (which disables the box and every
+chip), and [`in_address`](#in-the-address-links-that-open-the-app-as-it-was).
+The options can be a `Signal` of a `Vec`, as for `suggest`.
 
 ## Files: `file_upload`
 
@@ -285,6 +367,11 @@ let year = dapp.select("Year", &[2024, 2025, 2026]).in_address("year");
 It works for any field whose value reads back from its text: text, numbers,
 switches, and selects and radios of numbers, strings or your own type (with
 `FromStr`).
+
+A `multiselect` keeps its values as a list, `?crates=serde,tokio`. Values that
+aren't among its options are left out, unless the options haven't arrived
+yet; and a value with a comma of its own can't go in the address, so it stays
+picked on the page but out of the link.
 
 Tabs can keep the tab shown in the address too, with
 [`tabs_in_address`](layout.md#tabs).

@@ -43,13 +43,15 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 | `integer_slider(label, min, max, start)` | `i64` |
 | `checkbox(label, start)`, `switch(label, start)` | `bool` |
 | `select(label, &options)`, `radio(label, &options)` | the option (`&str` for string options) |
+| `multiselect(label, &options)` | a `MultiSelect<T>`, a field of `Vec<T>`: the options picked, as chips; `.placeholder(..)`, `.in_address(name)` as `?name=a,b` |
 | `file_upload(label)` | `Option<UploadedFile>` |
 | `button(label)` | a `Button`: `.pressed(..)`, `.clicks()` (a `Signal<u32>`), `.disabled(..)` |
 
 `Field` methods: `value()`, `get()`, `set(v)`, `update(|v| ..)`, `with_value(v)`,
 `disabled(..)`, `set_disabled(..)` (a `bool` or a `Signal<bool>`), `in_address(name)`
 (kept in the page's address as `?name=value`), `control()`; plus `placeholder`, `rows`,
-`min`, `max`, `step`, `accept`, `table()` where they apply. The address itself:
+`min`, `max`, `step`, `accept`, `table()` where they apply, and `suggest(&options)` on a
+text input (suggestions as you type, from a list or a `Signal` of one). The address itself:
 `dapp.query_param(name)`, a `Signal<String>` both ways.
 
 ## Layout (each returns a `Container`)

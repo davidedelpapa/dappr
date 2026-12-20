@@ -82,6 +82,24 @@ impl<T: Clone + 'static> IntoSignal<T> for &Signal<T> {
     }
 }
 
+// ---- A list, given as a slice or an array -----------------------------------
+//
+// So that a list of options can be written as `&["a", "b"]` or `&names[..]`
+// as well as `&names` (a `&Vec`, above) or a Signal of one. Arrays go by
+// reference only, as for `select`, so that `&["a", "b"]` is the one way.
+
+impl<T: Clone + 'static> IntoSignal<Vec<T>> for &[T] {
+    fn into_signal(self) -> Signal<Vec<T>> {
+        Signal::new(self.to_vec())
+    }
+}
+
+impl<T: Clone + 'static, const N: usize> IntoSignal<Vec<T>> for &[T; N] {
+    fn into_signal(self) -> Signal<Vec<T>> {
+        Signal::new(self.to_vec())
+    }
+}
+
 // ---- Conversions ---------------------------------------------------------------
 //
 // A blanket "any `Display` Signal is text" cannot be added: it would overlap

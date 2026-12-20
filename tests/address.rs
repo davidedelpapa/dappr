@@ -129,6 +129,69 @@ fn test_back_and_forward_move_the_field() {
 }
 
 #[wasm_bindgen_test]
+fn test_a_multiselect_reads_and_writes_a_list_in_the_address() {
+    with_address("?ms_crates=tokio,nope,%20serde,tokio", || {
+        let dapp = Dapp::new();
+        let picked = dapp
+            .multiselect("Compare", &["serde", "tokio", "rand"].map(String::from))
+            .in_address("ms_crates");
+        // Unknown values and repeats are left out, from the address too.
+        assert_eq!(picked.get(), ["tokio", "serde"]);
+        assert_eq!(search(), "?ms_crates=tokio,serde");
+
+        picked.update(|names| names.push("rand".to_string()));
+        assert_eq!(search(), "?ms_crates=tokio,serde,rand");
+        // Back at its start value, the parameter goes.
+        picked.set(Vec::new());
+        assert_eq!(search(), "");
+
+        back_or_forward_to("?ms_crates=rand");
+        assert_eq!(picked.get(), ["rand"]);
+        back_or_forward_to("");
+        assert!(picked.get().is_empty());
+    });
+}
+
+#[wasm_bindgen_test]
+fn test_a_multiselect_leaves_values_with_commas_out_of_the_address() {
+    with_address("", || {
+        let dapp = Dapp::new();
+        let picked = dapp
+            .multiselect("Places", &["Paris, France", "Rome"].map(String::from))
+            .in_address("ms_places");
+        picked.set(["Paris, France", "Rome"].map(String::from).to_vec());
+        assert_eq!(search(), "?ms_places=Rome");
+        // Still picked on the page.
+        assert_eq!(picked.get(), ["Paris, France", "Rome"]);
+    });
+}
+
+#[wasm_bindgen_test]
+fn test_a_multiselect_takes_any_value_while_its_options_load() {
+    with_address("?ms_load=serde,tokio&ms_nums=3,x,5", || {
+        let dapp = Dapp::new();
+        let names: Signal<Vec<String>> = Signal::new(Vec::new());
+        let picked = dapp.multiselect("Compare", &names).in_address("ms_load");
+        assert_eq!(picked.get(), ["serde", "tokio"]);
+        // Values that do not read as the type are left out.
+        let numbers = dapp.multiselect("Sizes", &[1, 3, 5]).in_address("ms_nums");
+        assert_eq!(numbers.get(), [3, 5]);
+        assert_eq!(search(), "?ms_load=serde,tokio&ms_nums=3,5");
+    });
+}
+
+#[wasm_bindgen_test]
+fn test_a_comma_in_a_text_value_stays_a_comma() {
+    with_address("", || {
+        let dapp = Dapp::new();
+        let place = dapp.text_input("Place").in_address("ms_text");
+        place.set("Paris, France".to_string());
+        assert_eq!(search(), "?ms_text=Paris,+France");
+        assert_eq!(dapp.query_param("ms_text").get(), "Paris, France");
+    });
+}
+
+#[wasm_bindgen_test]
 fn test_a_switch_and_a_query_param_share_the_parameter() {
     with_address("", || {
         let dapp = Dapp::new();

@@ -132,6 +132,22 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   gives the parameter as a `Signal<String>`, both ways. The address changes
   in place, with no history entry per change, and follows Back and Forward.
   The `data` example keeps its region and search in the address. ([#43])
+- Suggestions as you type: `text_input("Crate").suggest(&names)` lists the
+  best matches under the box, to pick with a click or with the arrow keys and
+  Enter. Names that start with the text come first, shortest first, then
+  names that contain it; ten at a time, with a note of how many more match,
+  so a list of 180,000 names answers each key in a few milliseconds. The
+  value stays the text in the box. The options can be a `Vec`, a slice, an
+  array, or a Signal of a `Vec` that the list follows as it loads. ([#48])
+- `dapp.multiselect("Compare", &names)` picks several options: a
+  `MultiSelect<T>`, which works as a `Field<Vec<T>>`. The values picked show
+  as chips that a click takes out; a box under them suggests more, leaving
+  out those already picked. `in_address` keeps them as `?crates=serde,tokio`;
+  commas in any parameter are now written as they are, not as `%2C`.
+  The `inputs` example has suggestions on the name and a multi-select of
+  extra toppings. ([#48])
+- A list of options, or any argument that takes a `Vec`, can also be given
+  as a slice or an array: `&["a", "b"]`, `&names[..]`. ([#48])
 
 #### Data ([#3], [#4])
 
@@ -557,3 +573,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#45]: https://github.com/davidedelpapa/dappr/pull/45
 [#46]: https://github.com/davidedelpapa/dappr/pull/46
 [#47]: https://github.com/davidedelpapa/dappr/pull/47
+[#48]: https://github.com/davidedelpapa/dappr/pull/48

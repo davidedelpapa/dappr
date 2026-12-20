@@ -321,6 +321,16 @@ fn test_unmounted_inputs_and_buttons_stop_listening() {
     size.unmount();
     assert_eq!(size_value.subscriber_count(), 0);
     assert_eq!(before - bound_count(), 3, "the group and its two options");
+
+    // Suggestions and a multi-select let go of the options they follow.
+    let names: Signal<Vec<String>> = Signal::new(vec!["serde".to_string()]);
+    let name = dapp.text_input("Crate").suggest(&names);
+    let picked = dapp.multiselect("Compare", &names);
+    assert_eq!(names.subscriber_count(), 2);
+    name.unmount();
+    picked.unmount();
+    assert_eq!(names.subscriber_count(), 0);
+    assert_eq!(picked.value().subscriber_count(), 0);
 }
 
 /// Data being fetched stops when nobody is waiting for it any more.

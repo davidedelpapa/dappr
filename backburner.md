@@ -28,6 +28,28 @@ as `dappr-tabs-segmented`, set from Rust). Only CSS changes: in
 takes `--pico-primary-background` with `--pico-primary-inverse` text. Keep
 the same markup, roles and keyboard handling, so nothing else changes.
 
+## Fuzzy matching for suggestions
+
+**What:** a third way for `suggest` and `multiselect` to match what is
+typed: the letters in order, anywhere in the name (`srdj` finds `serde_json`),
+ranked by how close the match is (letters at the start of a word or right
+after one another count more). Forgiving of typos and abbreviations.
+
+**Why it is here and not done:** chosen against in Dec 2026 for 0.1.0, in
+favour of "starts with, then contains", which is predictable and fast on
+Crate Pulse's 180,000 names. Fuzzy matching suits other data better:
+long names people only half remember (people, places, products, file
+paths), or codes typed in short.
+
+**Sketch:** an opt-in on the input, not a new input: for example
+`.matching(Match::Fuzzy)` next to the default `Match::StartsThenContains`
+(and perhaps `Match::Contains`, keeping the data's own order, for apps that
+sort their options by importance). Score each name in one pass, keep the
+best ten in a small heap as the default matcher does, and measure on
+180,000 names before making it a choice: it costs more per name than a
+prefix check. Highlighting the matched letters in the list would help people
+see why a name came up.
+
 ## From rustream, not yet brought over
 
 Rustream (https://codeberg.org/davidedelpapa/rustream) was the first version

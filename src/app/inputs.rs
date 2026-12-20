@@ -1,5 +1,5 @@
-//! Typed inputs: number, slider, checkbox, switch, select, radio, text,
-//! file.
+//! Typed inputs: number, slider, checkbox, switch, select, radio,
+//! multi-select, text, file.
 //!
 //! Each method adds a labelled control and returns a [`Field<T>`] whose
 //! [`value()`](Field::value) is a [`Signal<T>`](crate::prelude::Signal) of the
@@ -15,6 +15,7 @@
 //! | [`switch`](Dapp::switch) | on/off toggle | `bool` |
 //! | [`select`](Dapp::select) | dropdown | the chosen option |
 //! | [`radio`](Dapp::radio) | radio buttons | the chosen option |
+//! | [`multiselect`](Dapp::multiselect) | chips and a search box | `Vec` of the chosen options |
 //! | [`file_upload`](Dapp::file_upload) | file picker | `Option<UploadedFile>` |
 //!
 //! ```no_run
@@ -29,8 +30,10 @@
 //! }
 //! ```
 use crate::app::Dapp;
+use crate::communication::IntoSignal;
 use crate::components::button::Button;
 use crate::components::field::{Field, UploadedFile};
+use crate::components::multiselect::MultiSelect;
 use crate::framework::traits::Component;
 use std::fmt::Display;
 
@@ -151,6 +154,36 @@ impl Dapp {
         T: Display + Clone + PartialEq + 'static,
     {
         self.add_field(Field::radio(label, options))
+    }
+
+    /// Picks several of `options`, from a handful to hundreds of thousands:
+    /// the values picked show as chips, and a box under them suggests more
+    /// as the viewer types. Nothing is picked at the start.
+    ///
+    /// `options` can be a `Vec`, a slice or an array, or a
+    /// [`Signal`](crate::prelude::Signal) of a `Vec` for options that load
+    /// later. The value is a `Vec` of the options picked, in the order they
+    /// were picked.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let picked = dapp
+    ///     .multiselect("Compare", &["serde", "tokio", "rand", "syn"])
+    ///     .placeholder("Add a crate…");
+    /// text!("Comparing {}", picked.value().map(|names| names.join(" and ")));
+    /// ```
+    ///
+    /// See [`MultiSelect`] for how it behaves, and
+    /// [`in_address`](MultiSelect::in_address) to keep the values in the
+    /// page's address.
+    pub fn multiselect<T>(&self, label: &str, options: impl IntoSignal<Vec<T>>) -> MultiSelect<T>
+    where
+        T: Display + Clone + PartialEq + 'static,
+    {
+        let multiselect = MultiSelect::new(label, options);
+        self.append(multiselect.get_element());
+        multiselect
     }
 
     /// A file picker, to let the user bring their own data. Chain

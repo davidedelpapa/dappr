@@ -42,7 +42,7 @@ A title, a text box and a greeting that follows it. The smallest Dappr app.<br>
 <code>just example-hello</code>
 </td>
 <td width="50%" valign="top">
-<a href="inputs/"><picture><source media="(prefers-color-scheme: dark)" srcset="inputs/screenshot-dark.png"><img alt="Pizza order: name, size, topping, how many, extra cheese and tip on the left; a card with the order and its total on the right" src="inputs/screenshot-light.png" width="400"></picture></a>
+<a href="inputs/"><picture><source media="(prefers-color-scheme: dark)" srcset="inputs/screenshot-dark.png"><img alt="Pizza order: name, size, topping, extras picked as chips, how many and extra cheese on the left; a card with the order and its total on the right" src="inputs/screenshot-light.png" width="400"></picture></a>
 
 <b><a href="inputs/">Inputs: a pizza order</a></b><br>
 A pizza order: every kind of input, typed, driving a live total.<br>
@@ -178,6 +178,7 @@ Pins on a map from the mouse and the keyboard, read from each event.<br>
 | show an error, a warning, a note or a success (`dapp.error` and the others) | [Text](text/#notices) |
 | use `?` in the app, and show the error on the page if it fails | [Data: an orders explorer](data/) |
 | compute something from several inputs | [Inputs: a pizza order](inputs/) |
+| suggest values as someone types, or pick several as chips (`suggest`, `multiselect`) | [Inputs: a pizza order](inputs/) |
 | arrange the page in columns, cards and a sidebar | [Layout](layout/) |
 | put parts of the page in tabs, and link to one tab | [Layout](layout/) |
 | add links and dropdowns to the nav bar | [Layout](layout/) |
