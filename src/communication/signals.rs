@@ -61,6 +61,32 @@ pub struct WeakSignal<T> {
     inner: Weak<Inner<T>>,
 }
 
+/// Shows the current value: `Signal(42)`. Printed from inside an
+/// [`update`](Signal::update) of the same Signal, it shows `<being changed>`.
+impl<T: std::fmt::Debug> std::fmt::Debug for Signal<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut tuple = f.debug_tuple("Signal");
+        match self.inner.value.try_borrow() {
+            Ok(value) => tuple.field(&*value),
+            Err(_) => tuple.field(&format_args!("<being changed>")),
+        };
+        tuple.finish()
+    }
+}
+
+/// Shows the Signal's current value, or `<gone>` once it has been dropped.
+impl<T: std::fmt::Debug> std::fmt::Debug for WeakSignal<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.upgrade() {
+            Some(signal) => f.debug_tuple("WeakSignal").field(&signal).finish(),
+            None => f
+                .debug_tuple("WeakSignal")
+                .field(&format_args!("<gone>"))
+                .finish(),
+        }
+    }
+}
+
 impl<T> Clone for WeakSignal<T> {
     fn clone(&self) -> Self {
         WeakSignal {
@@ -332,8 +358,18 @@ impl<T: Clone + 'static> Signal<T> {
         self.inner.callbacks.borrow().len()
     }
 
-    /// Update the Signal after a delay in milliseconds
-    pub fn update_after_delay(&self, new_value: T, delay_ms: i32) {
+    /// [`set`](Signal::set)s the Signal to `new_value` after `delay_ms`
+    /// milliseconds: a message that clears itself, a status that turns back.
+    /// The Signal is kept until then, even if nothing else holds it.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// let status = Signal::new("Saved.".to_string());
+    /// status.set_after_delay(String::new(), 2000); // cleared after 2 s
+    /// ```
+    pub fn set_after_delay(&self, new_value: T, delay_ms: u32) {
+        // The browser's timer takes an i32; longer than 24 days is capped.
+        let delay_ms = i32::try_from(delay_ms).unwrap_or(i32::MAX);
         let signal = self.clone();
         // A one-shot closure: freed by the browser side once it has run.
         let closure = Closure::once_into_js(move || signal.set(new_value));
@@ -350,6 +386,21 @@ impl<T: Clone + 'static> Signal<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn debug_shows_the_value_and_a_dropped_weak_signal() {
+        let signal = Signal::new(42);
+        assert_eq!(format!("{signal:?}"), "Signal(42)");
+        signal.update(|value| {
+            *value += 1;
+        });
+        assert_eq!(
+            format!("{:?}", signal.downgrade()),
+            "WeakSignal(Signal(43))"
+        );
+        let weak = Signal::new("gone").downgrade();
+        assert_eq!(format!("{weak:?}"), "WeakSignal(<gone>)");
+    }
 
     #[test]
     fn test_signal_update() {

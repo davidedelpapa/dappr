@@ -37,7 +37,7 @@ fn app(dapp: &Dapp) {
 
     // Style 1: methods on the container.
     let greeting = left.card_titled("Greeting");
-    greeting.id("cards");
+    greeting.set_id("cards");
     greeting.text(live!("Hello, {}!", name.value()));
 
     // Style 2: a `with` block, so `text!` lands in the container.
@@ -47,14 +47,14 @@ fn app(dapp: &Dapp) {
 
     // Tabs: one panel shown at a time, each one a Container. Kept in the
     // address, so a link ending in ?tab=notes opens the page on that tab.
-    dapp.subheader("Tabs").id("tabs");
+    dapp.subheader("Tabs").set_id("tabs");
     let [about, notes] = dapp.tabs_in_address("tab", ["About", "Notes"]);
     about.text("Only the tab picked is shown. Try the arrow keys, too.");
     notes.text(live!("Notes for {} in {}.", name.value(), city.value()));
 
     // Weighted columns: the first is three times as wide as the second.
     let [wide, narrow] = dapp.columns_weighted([3, 1]);
-    wide.id("columns");
+    wide.set_id("columns");
     wide.with(|_| {
         subheader!("A wide column");
         text!("Containers nest: this column holds three more.");
@@ -71,7 +71,7 @@ fn app(dapp: &Dapp) {
     narrow.text(live!("Clicked {} times", add.clicks()));
 
     let help = dapp.expander("What is going on here?");
-    help.id("help");
+    help.set_id("help");
     help.text(
         "Each layout method returns a Container. A Container has every \
          method the page has, so layouts nest to any depth.",

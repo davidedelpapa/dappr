@@ -29,7 +29,7 @@ fn window_width() -> f64 {
 }
 
 fn is_hidden(component: &impl Component) -> bool {
-    component.get_element().has_attribute("hidden")
+    component.element().has_attribute("hidden")
 }
 
 /// Takes no room on the page.
@@ -54,11 +54,11 @@ fn test_visible_starts_from_the_current_value_and_follows_it() {
     let box_ = dapp.container().visible(&show);
     box_.text("Inside");
     assert!(is_hidden(&box_), "starts hidden, with no flash");
-    assert!(takes_no_room(box_.get_element()));
+    assert!(takes_no_room(box_.element()));
 
     show.set(true);
     assert!(!is_hidden(&box_));
-    assert!(!takes_no_room(box_.get_element()));
+    assert!(!takes_no_room(box_.element()));
 
     show.set(false);
     assert!(is_hidden(&box_));
@@ -92,24 +92,21 @@ fn test_visible_works_on_any_component_and_keeps_state() {
 
     show.set(false);
     for el in [
-        name.get_element(),
-        button.get_element(),
-        greeting.get_element(),
-        table.get_element(),
+        name.element(),
+        button.element(),
+        greeting.element(),
+        table.element(),
     ] {
         assert!(el.has_attribute("hidden"));
         assert!(takes_no_room(el));
     }
     // Hidden components keep following their Signals.
     name.set("Grace".to_string());
-    assert_eq!(
-        greeting.get_element().text_content().unwrap(),
-        "Hello, Grace!"
-    );
+    assert_eq!(greeting.element().text_content().unwrap(), "Hello, Grace!");
 
     show.set(true);
     assert_eq!(control.value(), "Grace");
-    assert!(!takes_no_room(greeting.get_element()));
+    assert!(!takes_no_room(greeting.element()));
 }
 
 #[wasm_bindgen_test]
@@ -167,17 +164,17 @@ fn test_disabled_takes_a_bool_or_a_signal() {
     let agree = Signal::new(false);
     let send = dapp.button("Send").disabled(agree.map(|ok| !ok));
     let field = dapp.text_input("Note").disabled(agree.map(|ok| !ok));
-    assert!(send.get_element().has_attribute("disabled"));
+    assert!(send.element().has_attribute("disabled"));
     assert!(field.control().has_attribute("disabled"));
     agree.set(true);
-    assert!(!send.get_element().has_attribute("disabled"));
+    assert!(!send.element().has_attribute("disabled"));
     assert!(!field.control().has_attribute("disabled"));
 
     // The last call wins: a plain value stops following the Signal.
     send.set_disabled(true);
     agree.set(false);
     agree.set(true);
-    assert!(send.get_element().has_attribute("disabled"));
+    assert!(send.element().has_attribute("disabled"));
 }
 
 /// On a radio group the whole group is disabled.
@@ -186,7 +183,7 @@ fn test_disabled_radio_group_disables_every_option() {
     let dapp = Dapp::new();
     let size = dapp.radio("Size", &["Small", "Large"]).disabled(true);
     let radios = size
-        .get_element()
+        .element()
         .query_selector_all("input[type=radio]")
         .unwrap();
     assert_eq!(radios.length(), 2);
@@ -203,7 +200,7 @@ fn test_a_disabled_button_cannot_be_pressed() {
     let button = dapp.button("Count").disabled(true);
     let counter = presses.clone();
     button.pressed(move || counter.set(counter.get() + 1));
-    let el: HtmlElement = button.get_element().clone();
+    let el: HtmlElement = button.element().clone();
     el.click();
     assert_eq!(presses.get(), 0);
     button.set_disabled(false);
@@ -220,9 +217,9 @@ fn test_a_hidden_column_gives_its_space_to_the_others() {
     for column in [&left, &middle, &right] {
         column.text("x");
     }
-    let row = left.get_element().parent_element().unwrap();
+    let row = left.element().parent_element().unwrap();
     let full = row.get_bounding_client_rect().width();
-    let width = |c: &Container| c.get_element().get_bounding_client_rect().width();
+    let width = |c: &Container| c.element().get_bounding_client_rect().width();
 
     // 2:1:1 to begin with.
     assert!((width(&left) / width(&middle) - 2.0).abs() < 0.05);
@@ -254,7 +251,7 @@ fn test_a_hidden_sidebar_gives_its_width_to_the_page() {
 
     let sidebar = sidebar.visible(false);
     let without = app.get_bounding_client_rect().width();
-    assert!(takes_no_room(sidebar.get_element()));
+    assert!(takes_no_room(sidebar.element()));
     if window_width() >= 992.0 {
         // Side by side: the page now takes the whole width.
         assert!(
@@ -282,13 +279,13 @@ async fn test_a_chart_shown_again_is_drawn_at_its_width() {
     let dapp = Dapp::new();
     let show = Signal::new(false);
     let holder = dapp.container().visible(&show);
-    let chart = holder.line_chart(sales(), "month", &["units"]);
+    let chart = holder.line_chart(sales(), "month", "units");
     sleep(60).await;
 
     show.set(true);
     sleep(60).await;
-    let svg = chart.get_element().query_selector("svg").unwrap().unwrap();
+    let svg = chart.element().query_selector("svg").unwrap().unwrap();
     let drawn: f64 = svg.get_attribute("width").unwrap().parse().unwrap();
     assert!(drawn > 100.0, "drawn at {drawn}");
-    assert_eq!(drawn, f64::from(chart.get_element().client_width()));
+    assert_eq!(drawn, f64::from(chart.element().client_width()));
 }

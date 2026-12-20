@@ -163,7 +163,7 @@ Data types
 Packaging
 
 - One Cargo feature per heavy component (csv, json, markdown, latex, ...) --
-  started (`csv`, `json`, `markdown`, `latex`, `ndarray`, `sanitizehtml`), so
+  started (`csv`, `json`, `markdown`, `latex`, `ndarray`, `sanitize`), so
   apps only pay in wasm size for what they use *(rustream; its README notes
   3-4 MB wasm files as the problem this addresses)*
 

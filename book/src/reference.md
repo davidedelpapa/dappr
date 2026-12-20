@@ -37,7 +37,7 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 | Method | Value |
 |---|---|
 | `text_input(label)`, `textarea(label)` | `String` |
-| `number(label, start)` | `f64` |
+| `number(label, start)` | `f64` (whole numbers are fine to give: `number("Age", 30)`) |
 | `slider(label, min, max, start)` | `f64` |
 | `integer(label, start)` | `i64` |
 | `integer_slider(label, min, max, start)` | `i64` |
@@ -65,7 +65,9 @@ with `title(..)`, `link(label, href)`, `dropdown(label)` (a `NavDropdown`,
 with `link`) and `theme_button()`. On a container: `with(|c| ..)`,
 `clear()`, `unmount()`, `middle()` (as tall as the window, its content in
 the middle). On any component, containers included: `visible(..)`, a `bool`
-or a `Signal<bool>`; `centered()`; `max_width(rem)`. For the page:
+or a `Signal<bool>`; `centered()`; `max_width(rem)`; `set_id(..)`,
+`add_class(..)`, `element()` (its HTML element). Every component, field and
+Signal prints with `{:?}`. For the page:
 `page_width(PageWidth::Narrow | Normal | Full)`. Every component is `Clone`: a
 clone is another handle to the same component.
 
@@ -74,7 +76,7 @@ clone is another handle to the same component.
 | Method | Shows |
 |---|---|
 | `table(source)` | a table, sorted by clicking a header; `.max_rows(n)`, `.sort_by(column, desc)`, `.search()`, `.format(column, Format::…)`, `.link(column, \|row\| …)`, `.row_clicked(\|row\| …)`, `.selected()` |
-| `line_chart`, `area_chart`, `bar_chart`, `scatter_chart` `(source, x, &[y..])` | charts |
+| `line_chart`, `area_chart`, `bar_chart`, `scatter_chart` `(source, x, y)` | charts; `y` is a column, `"y"`, or several, `&["a", "b"]` |
 | `histogram(source, column)` | a histogram; `.bins(n)` |
 | `metric(label, value)` | a headline figure; `.delta(change, suffix)`, `.lower_is_better()` |
 | `load_status(&signal)` | a spinner while loading; an error notice if it fails |
@@ -102,14 +104,14 @@ Sum up: `group_by(keys)` then `count`, `sum`, `mean`, `median`, `min`, `max`,
 Dates: `dates_to(column, Period::…)`, `read_dates(column, format)`.
 Join: `join`, `left_join`, `outer_join`. Long and wide: `pivot`,
 `pivot_with`, `unpivot`. Running values: `with_window(name, Window::…)`.
-Columns: `sum`, `mean`, `median`, `quantile`, `std`, `min`, `max`, `count`,
+Columns (`DColumn`, with `name()`): `sum`, `mean`, `median`, `quantile`, `std`, `min`, `max`, `count`,
 `n_unique`, `unique`, `value_counts`, `numbers`.
 Rows: `number`, `text`, `bool`, `get`, `cells`.
 
 ## Signals
 
 `Signal::new`, `get`, `set`, `update(|v| ..)`, `map`, `zip`, `subscribe`
-(→ `Subscription`: keep it or `.detach()`), `update_after_delay`,
+(→ `Subscription`: keep it or `.detach()`), `set_after_delay`,
 `subscriber_count`,
 `computed!(a, b => expr)` (or `computed!(a, n = field.value() => expr)`),
 `live!("template", a, b)`.
@@ -118,7 +120,8 @@ gives the closure clones of its own.
 Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`; in
 place of a URL, a `Request`: `Request::post(url)` (or `get`, `put`,
 `patch`, `delete`) with `.header(name, value)`, `.json(&value)` or
-`.body(text)`. Several at once: `when_ready!(a, b => expr)` →
+`.body(text)`; in your own `async` code, `request.send().await` gives the
+answer's text or a `DataError::Fetch`. Several at once: `when_ready!(a, b => expr)` →
 `Signal<Loadable<..>>`, ready when all are; `loadable.zip(&other)`.
 
 ## Other

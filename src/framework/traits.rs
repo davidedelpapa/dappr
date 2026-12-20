@@ -3,7 +3,47 @@ use crate::communication::subscription::Subscription;
 use crate::communication::IntoSignal;
 use crate::framework::dom;
 use crate::framework::event::Event;
+use std::fmt;
 use web_sys::HtmlElement;
+
+/// An element as `{:?}` shows it: `<button id="go" class="secondary">`.
+pub(crate) struct ElementSummary<'a>(pub(crate) &'a HtmlElement);
+
+impl fmt::Debug for ElementSummary<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let element = self.0;
+        write!(f, "<{}", element.tag_name().to_lowercase())?;
+        let id = element.id();
+        if !id.is_empty() {
+            write!(f, " id={id:?}")?;
+        }
+        let class = element.class_name();
+        if !class.is_empty() {
+            write!(f, " class={class:?}")?;
+        }
+        f.write_str(">")
+    }
+}
+
+/// `Debug` for a component: its type and its element, such as
+/// `Button { element: <button id="go"> }`.
+macro_rules! debug_as_component {
+    ($name:ident) => {
+        impl std::fmt::Debug for $name {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.debug_struct(stringify!($name))
+                    .field(
+                        "element",
+                        &$crate::framework::traits::ElementSummary(
+                            $crate::framework::traits::Component::element(self),
+                        ),
+                    )
+                    .finish()
+            }
+        }
+    };
+}
+pub(crate) use debug_as_component;
 
 /// What every component on the page can do: its element, id, classes and
 /// attributes, events, showing and hiding, text, and removal.
@@ -28,17 +68,17 @@ use web_sys::HtmlElement;
 /// log.add_class("log"); // still usable here
 /// ```
 pub trait Component {
-    /// Returns the inner `web_sys::HtmlElement`
-    fn get_element(&self) -> &HtmlElement;
+    /// The component's HTML element.
+    fn element(&self) -> &HtmlElement;
 
-    /// Sets the ID of the element
-    fn id(&self, id: &str) {
-        self.get_element().set_id(id);
+    /// Sets the element's `id`, for CSS, links to `#id`, or tests.
+    fn set_id(&self, id: &str) {
+        self.element().set_id(id);
     }
 
     /// Adds a CSS class to the element
     fn add_class(&self, class_name: &str) {
-        self.get_element()
+        self.element()
             .class_list()
             .add_1(class_name)
             .unwrap_or_else(|_| panic!("Cannot add the class: {}", class_name));
@@ -46,7 +86,7 @@ pub trait Component {
 
     /// Removes a CSS class from the element
     fn remove_class(&self, class_name: &str) {
-        self.get_element()
+        self.element()
             .class_list()
             .remove_1(class_name)
             .unwrap_or_else(|_| panic!("Cannot remove the class: {}", class_name));
@@ -54,14 +94,14 @@ pub trait Component {
 
     /// Sets an attribute on the element
     fn set_attribute(&self, name: &str, value: &str) {
-        self.get_element()
+        self.element()
             .set_attribute(name, value)
             .unwrap_or_else(|_| panic!("Cannot set the attribute: {} = {}", name, value));
     }
 
     /// Gets the value of an attribute from the element
     fn get_attribute(&self, name: &str) -> Option<String> {
-        self.get_element().get_attribute(name)
+        self.element().get_attribute(name)
     }
 
     /// Calls `callback` every time the event `event_type` happens on the
@@ -93,12 +133,12 @@ pub trait Component {
     where
         F: 'static + FnMut(Event),
     {
-        let element = self.get_element().clone();
+        let element = self.element().clone();
         // The Subscription owns the listener, which must stay alive for as
         // long as it is attached -- including after `.detach()`. (To tie a
         // listener to the component's time on the page instead, pass this
         // Subscription to `dom::bind`.)
-        dom::on(self.get_element(), event_type, move |raw| {
+        dom::on(self.element(), event_type, move |raw| {
             callback(Event::new(raw, element.clone()));
         })
     }
@@ -125,7 +165,7 @@ pub trait Component {
     where
         Self: Sized,
     {
-        let element = self.get_element().clone();
+        let element = self.element().clone();
         let target = element.clone();
         crate::framework::dom::follow(&element, "hidden", visible.into_signal(), move |shown| {
             crate::framework::dom::toggle_attribute(&target, "hidden", !*shown)
@@ -186,7 +226,7 @@ pub trait Component {
         Self: Sized,
     {
         let width = format!("{}rem", rem.into());
-        self.get_element()
+        self.element()
             .style()
             .set_property("max-width", &width)
             .unwrap_or_else(|_| panic!("Cannot set the width: {width}"));
@@ -205,15 +245,10 @@ pub trait Component {
     /// [`add_event_listener`](Component::add_event_listener), say -- is
     /// yours: it ends when you drop it.
     ///
-    /// It is also how to let go of a component that was built but never
-    /// put on the page. Its bindings last until then, since it could still
-    /// be added; in debug builds, the browser console warns about one still
-    /// off the page after 10 seconds.
-    ///
     /// See `examples/lifecycle` for components being created and removed
     /// while the app runs.
     fn unmount(&self) {
-        let element = self.get_element();
+        let element = self.element();
         element.remove();
         crate::framework::dom::release(element);
     }
@@ -233,12 +268,9 @@ pub trait Component {
     /// button.bind_text(live!("Clicked {} times", button.clicks()));
     /// ```
     fn bind_text(&self, text: impl IntoSignal<String>) {
-        let target = self.get_element().clone();
-        crate::framework::dom::follow(
-            self.get_element(),
-            "text",
-            text.into_signal(),
-            move |text| target.set_text_content(Some(text)),
-        );
+        let target = self.element().clone();
+        crate::framework::dom::follow(self.element(), "text", text.into_signal(), move |text| {
+            target.set_text_content(Some(text))
+        });
     }
 }

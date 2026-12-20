@@ -1,6 +1,7 @@
 # Charts
 
-Each chart takes a table, the column for the x-axis, and the columns to plot:
+Each chart takes a table, the column for the x-axis, and the column to plot,
+`"north"`, or a list of them, `&["north", "south"]`:
 
 ```rust
 # use dappr::prelude::*;
@@ -36,7 +37,7 @@ When the point is a single number, a chart is the wrong tool: use a
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp, sales: DTable) {
 dapp.line_chart(&sales, "month", &["north", "south"]);
-dapp.area_chart(&sales, "month", &["north"]);    // lightly filled down to zero
+dapp.area_chart(&sales, "month", "north");    // lightly filled down to zero
 # }
 ```
 
@@ -68,7 +69,7 @@ grows taller to give every category a row:
 let per_product = orders
     .group_by("product").sum("revenue")
     .sort_by("revenue", true);
-dapp.bar_chart(&per_product, "product", &["revenue"]).horizontal();
+dapp.bar_chart(&per_product, "product", "revenue").horizontal();
 # }
 ```
 
@@ -81,7 +82,7 @@ with `group_by` (see [Grouping, joining and reshaping](transform.md)):
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp, orders: DTable) {
 let per_region = orders.group_by("region").sum("revenue");
-dapp.bar_chart(&per_region, "region", &["revenue"]).title("Revenue by region");
+dapp.bar_chart(&per_region, "region", "revenue").title("Revenue by region");
 # }
 ```
 
@@ -93,7 +94,7 @@ dates):
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp, orders: DTable) {
-dapp.scatter_chart(&orders, "units", &["revenue"])
+dapp.scatter_chart(&orders, "units", "revenue")
     .x_label("Units in the order")
     .y_label("Revenue");
 # }
@@ -157,7 +158,7 @@ the 5th of March in some countries and the 3rd of May in others. Say which:
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp, visits: DTable) {
-dapp.line_chart(&visits, "date", &["visits"]).date_format("%m/%d/%Y");
+dapp.line_chart(&visits, "date", "visits").date_format("%m/%d/%Y");
 # }
 ```
 
@@ -180,7 +181,7 @@ let selected = product.map(move |product| {
 });
 let per_region = selected.map(|orders| orders.group_by("region").sum("revenue"));
 
-dapp.bar_chart(&per_region, "region", &["revenue"]);
+dapp.bar_chart(&per_region, "region", "revenue");
 dapp.histogram(&selected, "revenue");
 # }
 ```
@@ -201,14 +202,14 @@ let downloads = DTable::from_csv(
 ).unwrap();
 
 // Which crates to compare: "serde, tokio".
-let picked = dapp.text_input("Compare").with_value("serde, tokio".to_string());
+let picked = dapp.text_input("Compare").with_value("serde, tokio");
 let shown = picked.value().map(move |picked| {
     let names: Vec<&str> = picked.split(',').map(str::trim).collect();
     downloads.filter(|row| row.text("crate").is_some_and(|name| names.contains(&name)))
 });
 
 // One line per crate picked; the chart follows the picks.
-dapp.line_chart(&shown, "date", &["downloads"])
+dapp.line_chart(&shown, "date", "downloads")
     .series_by("crate")
     .title("Downloads per day");
 # }
@@ -241,13 +242,13 @@ let crates = DTable::from_csv(
      anchor,312000000,148\ncobble,45200000,71\nhearth,38000,9\nlumen,48,1",
 ).unwrap();
 
-dapp.bar_chart(&crates, "crate", &["downloads"])
+dapp.bar_chart(&crates, "crate", "downloads")
     .horizontal()
     .log_y();
 
 // Both axes on log scales: a straight line means one number grows as a
 // power of the other.
-dapp.scatter_chart(&crates, "versions", &["downloads"])
+dapp.scatter_chart(&crates, "versions", "downloads")
     .log_x()
     .log_y();
 # }

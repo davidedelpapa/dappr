@@ -43,8 +43,8 @@ fn texts(root: &Element, selector: &str) -> Vec<String> {
 
 /// Moves the pointer to a spot given as fractions of the plot's size.
 fn pointer_to(chart: &Chart, fx: f64, fy: f64) {
-    let plot = one(chart.get_element(), ".dappr-chart-plot");
-    let bounds = one(chart.get_element(), ".dappr-chart-drawing").get_bounding_client_rect();
+    let plot = one(chart.element(), ".dappr-chart-plot");
+    let bounds = one(chart.element(), ".dappr-chart-drawing").get_bounding_client_rect();
     let init = MouseEventInit::new();
     init.set_client_x((bounds.left() + bounds.width() * fx) as i32);
     init.set_client_y((bounds.top() + bounds.height() * fy) as i32);
@@ -56,13 +56,13 @@ fn press(chart: &Chart, key: &str) {
     let init = KeyboardEventInit::new();
     init.set_key(key);
     let event = KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
-    one(chart.get_element(), ".dappr-chart-plot")
+    one(chart.element(), ".dappr-chart-plot")
         .dispatch_event(&event)
         .unwrap();
 }
 
 fn tooltip(chart: &Chart) -> Option<Vec<String>> {
-    let tip = one(chart.get_element(), ".dappr-chart-tooltip");
+    let tip = one(chart.element(), ".dappr-chart-tooltip");
     (!tip.hidden()).then(|| {
         let mut lines = texts(&tip, ".dappr-chart-tooltip-title");
         let rows = tip.query_selector_all(".dappr-chart-tooltip-row").unwrap();
@@ -82,7 +82,7 @@ fn tooltip(chart: &Chart) -> Option<Vec<String>> {
 
 /// The class of the colour key on the read-out's first row.
 fn readout_key(chart: &Chart) -> String {
-    let tip = one(chart.get_element(), ".dappr-chart-tooltip");
+    let tip = one(chart.element(), ".dappr-chart-tooltip");
     one(&one(&tip, ".dappr-chart-tooltip-row"), "span").class_name()
 }
 
@@ -93,7 +93,7 @@ async fn test_line_chart_has_title_legend_marks_and_fits_its_place() {
         .line_chart(sales(), "month", &["north", "south"])
         .title("Monthly sales")
         .y_label("Units");
-    let el = chart.get_element();
+    let el = chart.element();
     sleep(60).await; // let the chart learn its width
 
     assert_eq!(el.tag_name(), "FIGURE");
@@ -135,8 +135,8 @@ async fn test_line_chart_has_title_legend_marks_and_fits_its_place() {
 #[wasm_bindgen_test]
 fn test_single_series_needs_no_legend() {
     let dapp = Dapp::new();
-    let chart = dapp.bar_chart(sales(), "month", &["north"]);
-    let el = chart.get_element();
+    let chart = dapp.bar_chart(sales(), "month", "north");
+    let el = chart.element();
     assert!(one(el, ".dappr-chart-legend").hidden());
     assert!(one(el, "figcaption").hidden());
     assert_eq!(count(el, "svg .dappr-chart-bars path"), 4);
@@ -156,7 +156,7 @@ async fn test_readout_follows_the_pointer_and_shows_every_series() {
         tooltip(&chart).unwrap(),
         vec!["Jan", "120 north", "80 south"]
     );
-    let el = chart.get_element();
+    let el = chart.element();
     assert_eq!(
         one(el, ".dappr-chart-crosshair")
             .get_attribute("visibility")
@@ -185,9 +185,9 @@ async fn test_readout_follows_the_pointer_and_shows_every_series() {
 #[wasm_bindgen_test]
 async fn test_readout_works_from_the_keyboard() {
     let dapp = Dapp::new();
-    let chart = dapp.bar_chart(sales(), "month", &["north"]);
+    let chart = dapp.bar_chart(sales(), "month", "north");
     sleep(60).await;
-    let plot = one(chart.get_element(), ".dappr-chart-plot");
+    let plot = one(chart.element(), ".dappr-chart-plot");
     assert_eq!(plot.tab_index(), 0);
 
     plot.focus().unwrap();
@@ -209,9 +209,9 @@ async fn test_readout_works_from_the_keyboard() {
 async fn test_scatter_readout_needs_the_pointer_near_a_dot() {
     let dapp = Dapp::new();
     let data = DTable::from_csv("minutes,km\n10,2\n20,5\n30,9").unwrap();
-    let chart = dapp.scatter_chart(&data, "minutes", &["km"]);
+    let chart = dapp.scatter_chart(&data, "minutes", "km");
     sleep(60).await;
-    let el = chart.get_element();
+    let el = chart.element();
     assert_eq!(count(el, "svg .dappr-chart-dots circle"), 3);
 
     // Right on the middle dot.
@@ -245,7 +245,7 @@ async fn test_text_from_data_never_becomes_markup() {
     let chart = dapp.line_chart(&data, "<b>when</b>", &["<img src=x onerror=alert(1)>", "b"]);
     sleep(60).await;
     pointer_to(&chart, 0.1, 0.5);
-    let el = chart.get_element();
+    let el = chart.element();
 
     assert_eq!(count(el, "img, b, i"), 0);
     assert_eq!(tooltip(&chart).unwrap()[0], "<i>one</i>");
@@ -263,8 +263,8 @@ async fn test_chart_and_its_table_follow_the_data() {
     let shown = big_only
         .value()
         .map(move |big| data.filter(|row| !big || row.number("north") > Some(100.0)));
-    let chart = dapp.bar_chart(&shown, "month", &["north"]);
-    let el = chart.get_element();
+    let chart = dapp.bar_chart(&shown, "month", "north");
+    let el = chart.element();
     sleep(60).await;
 
     // The table view holds exactly the plotted columns.
@@ -289,7 +289,7 @@ fn test_too_many_series_is_reported() {
     let dapp = Dapp::new();
     let data = DTable::from_csv("x,a,b,c,d\n1,1,2,3,4\n2,2,3,4,5").unwrap();
     let chart = dapp.scatter_chart(&data, "x", &["a", "b", "c", "d"]);
-    let el = chart.get_element();
+    let el = chart.element();
     assert_eq!(texts(el, ".dappr-chart-legend-item"), vec!["a", "b", "c"]);
     let note = one(el, ".dappr-chart-note");
     assert!(!note.hidden());
@@ -309,17 +309,15 @@ async fn test_series_by_follows_the_crates_picked() {
          2026-03-02,serde,430\n2026-03-02,tokio,270\n2026-03-02,rand,95",
     )
     .unwrap();
-    let picked = dapp
-        .text_input("Compare")
-        .with_value("serde,tokio".to_string());
+    let picked = dapp.text_input("Compare").with_value("serde,tokio");
     let shown = picked.value().map(move |picked| {
         let names: Vec<&str> = picked.split(',').map(str::trim).collect();
         downloads.filter(|row| row.text("crate").is_some_and(|name| names.contains(&name)))
     });
     let chart = dapp
-        .line_chart(&shown, "date", &["downloads"])
+        .line_chart(&shown, "date", "downloads")
         .series_by("crate");
-    let el = chart.get_element();
+    let el = chart.element();
     sleep(60).await;
 
     // One line per crate picked, named in the legend; the table view has a
@@ -360,9 +358,9 @@ async fn test_log_scales_space_by_ratio_and_say_what_they_leave_out() {
         DTable::from_csv("crate,downloads\nserde,250000000\ntokio,180000000\nfew,4000\nnew,12")
             .unwrap();
     let source = Signal::new(data.clone());
-    let chart = dapp.bar_chart(&source, "crate", &["downloads"]).log_y();
+    let chart = dapp.bar_chart(&source, "crate", "downloads").log_y();
     sleep(60).await;
-    let el = chart.get_element();
+    let el = chart.element();
 
     // Ticks at powers of ten, so a crate with 12 downloads still shows.
     let ticks = texts(el, "svg .dappr-chart-ticks text");
@@ -392,7 +390,7 @@ async fn test_log_scales_space_by_ratio_and_say_what_they_leave_out() {
     let spread = DTable::from_csv("downloads\n3\n40\n55\n700\n8000\n9500\n120000").unwrap();
     let histogram = dapp.histogram(&spread, "downloads").log_x();
     sleep(60).await;
-    let el = histogram.get_element();
+    let el = histogram.element();
     let counts: f64 = texts(el, "details tbody td:last-child")
         .iter()
         .map(|t| t.parse::<f64>().unwrap())
@@ -405,9 +403,9 @@ async fn test_log_scales_space_by_ratio_and_say_what_they_leave_out() {
 #[wasm_bindgen_test]
 async fn test_area_chart_has_a_fill_and_a_line_readout() {
     let dapp = Dapp::new();
-    let chart = dapp.area_chart(sales(), "month", &["north"]);
+    let chart = dapp.area_chart(sales(), "month", "north");
     sleep(60).await;
-    let el = chart.get_element();
+    let el = chart.element();
     assert_eq!(count(el, "svg .dappr-chart-area"), 1);
     assert_eq!(count(el, "svg .dappr-chart-line"), 1);
     // The fill is a light wash of the series colour.
@@ -443,9 +441,9 @@ async fn test_area_chart_has_a_fill_and_a_line_readout() {
 async fn test_dates_get_a_time_axis() {
     let dapp = Dapp::new();
     let data = DTable::from_csv("day,v\n2026-01-01,1\n2026-01-02,2\n2026-01-11,3").unwrap();
-    let chart = dapp.line_chart(&data, "day", &["v"]);
+    let chart = dapp.line_chart(&data, "day", "v");
     sleep(60).await;
-    let el = chart.get_element();
+    let el = chart.element();
     // Ticks are round dates, not the three rows' own labels.
     let ticks = texts(el, "svg .dappr-chart-ticks text");
     assert!(ticks.iter().any(|t| t.starts_with("Jan ")), "{ticks:?}");
@@ -466,7 +464,7 @@ async fn test_stacked_bars_stack_and_list_every_series() {
 
     let first_two = |chart: &Chart| {
         let bars = chart
-            .get_element()
+            .element()
             .query_selector_all("svg .dappr-chart-bars path")
             .unwrap();
         // The first bar of each series: both belong to January.
@@ -494,7 +492,7 @@ async fn test_stacked_bars_stack_and_list_every_series() {
     );
 
     assert_eq!(
-        texts(stacked.get_element(), ".dappr-chart-legend-item"),
+        texts(stacked.element(), ".dappr-chart-legend-item"),
         vec!["north", "south"]
     );
     pointer_to(&stacked, 0.2, 0.5);
@@ -511,7 +509,7 @@ async fn test_histogram_counts_and_follows_the_data() {
     let source = Signal::new(data.clone());
     let chart = dapp.histogram(&source, "minutes").bins(3);
     sleep(60).await;
-    let el = chart.get_element();
+    let el = chart.element();
 
     assert_eq!(count(el, "svg .dappr-chart-bars path"), 3);
     assert!(one(el, ".dappr-chart-legend").hidden());
@@ -536,13 +534,13 @@ async fn test_histogram_counts_and_follows_the_data() {
 
     // Asking for more bars redraws with more.
     let finer = dapp.histogram(&data, "minutes").bins(6);
-    assert!(count(finer.get_element(), "details tbody tr") > 3);
+    assert!(count(finer.element(), "details tbody tr") > 3);
 
     // With a y label, the counts take its name, in the read-out and the
     // table alike.
     let labelled = dapp.histogram(&data, "minutes").bins(3).y_label("Trips");
     sleep(60).await;
-    let el = labelled.get_element();
+    let el = labelled.element();
     assert_eq!(texts(el, "details thead th"), vec!["from", "to", "Trips"]);
     pointer_to(&labelled, 0.5, 0.5);
     assert_eq!(
@@ -558,9 +556,9 @@ async fn test_horizontal_bars_lie_on_their_side_and_read_out_by_row() {
         "product,revenue\nEspresso machine,5200\nCoffee grinder,1800\nA very long product name indeed,900",
     )
     .unwrap();
-    let chart = dapp.bar_chart(&data, "product", &["revenue"]).horizontal();
+    let chart = dapp.bar_chart(&data, "product", "revenue").horizontal();
     sleep(60).await;
-    let el = chart.get_element();
+    let el = chart.element();
 
     let bars = el.query_selector_all("svg .dappr-chart-bars path").unwrap();
     let rect = |i: u32| {
@@ -597,13 +595,11 @@ async fn test_horizontal_bars_lie_on_their_side_and_read_out_by_row() {
 async fn test_date_format_gives_ambiguous_dates_a_time_axis() {
     let dapp = Dapp::new();
     let data = DTable::from_csv("day,v\n01/02/2026,1\n02/02/2026,2\n11/02/2026,3").unwrap();
-    let plain = dapp.line_chart(&data, "day", &["v"]);
-    let dated = dapp
-        .line_chart(&data, "day", &["v"])
-        .date_format("%d/%m/%Y");
+    let plain = dapp.line_chart(&data, "day", "v");
+    let dated = dapp.line_chart(&data, "day", "v").date_format("%d/%m/%Y");
     sleep(60).await;
     let has_month_ticks = |chart: &Chart| {
-        texts(chart.get_element(), "svg .dappr-chart-ticks text")
+        texts(chart.element(), "svg .dappr-chart-ticks text")
             .iter()
             .any(|t| t.starts_with("Feb "))
     };
@@ -618,7 +614,7 @@ fn test_metric_shows_label_value_and_follows_a_signal() {
     let dapp = Dapp::new();
     let total = Signal::new(1284.0);
     let metric = dapp.metric("Orders", total.map(|t| format_compact(*t)));
-    let el = metric.get_element();
+    let el = metric.element();
     assert_eq!(texts(el, ".dappr-metric-label"), vec!["Orders"]);
     assert_eq!(texts(el, ".dappr-metric-value"), vec!["1,284"]);
     assert!(one(el, ".dappr-metric-delta").hidden());
@@ -628,16 +624,13 @@ fn test_metric_shows_label_value_and_follows_a_signal() {
 
     // A number signal works as the value too, written as Rust writes it.
     let plain = dapp.metric("Raw", total.clone());
-    assert_eq!(
-        texts(plain.get_element(), ".dappr-metric-value"),
-        vec!["12900"]
-    );
+    assert_eq!(texts(plain.element(), ".dappr-metric-value"), vec!["12900"]);
     let count: Signal<usize> = Signal::new(3);
     let rows = dapp.metric("Rows", &count).delta(&count, " new");
     count.set(4);
-    assert_eq!(texts(rows.get_element(), ".dappr-metric-value"), vec!["4"]);
+    assert_eq!(texts(rows.element(), ".dappr-metric-value"), vec!["4"]);
     assert_eq!(
-        texts(rows.get_element(), ".dappr-metric-delta"),
+        texts(rows.element(), ".dappr-metric-delta"),
         vec!["\u{25B2} +4 new"]
     );
 }
@@ -649,7 +642,7 @@ fn test_metric_delta_shows_direction_without_relying_on_colour() {
     let revenue = dapp
         .metric("Revenue", "48.3K")
         .delta(&change, "% vs last month");
-    let delta = one(revenue.get_element(), ".dappr-metric-delta");
+    let delta = one(revenue.element(), ".dappr-metric-delta");
     assert!(!delta.hidden());
     assert_eq!(
         delta.text_content().unwrap(),
@@ -675,12 +668,12 @@ fn test_metric_delta_shows_direction_without_relying_on_colour() {
         .delta(-4.0, " this week")
         .lower_is_better();
     for metric in [&before, &after] {
-        let delta = one(metric.get_element(), ".dappr-metric-delta");
+        let delta = one(metric.element(), ".dappr-metric-delta");
         assert_eq!(delta.text_content().unwrap(), "\u{25BC} -4 this week");
         assert!(delta.class_name().contains("dappr-metric-good"));
     }
     let rising_cost = dapp.metric("Cost", "9").delta(4.0, "").lower_is_better();
-    assert!(one(rising_cost.get_element(), ".dappr-metric-delta")
+    assert!(one(rising_cost.element(), ".dappr-metric-delta")
         .class_name()
         .contains("dappr-metric-bad"));
 }
@@ -694,14 +687,14 @@ fn test_svg_shows_markup_and_follows_a_signal() {
     let drawing = dapp.svg(radius.map(|r| {
         format!(r#"<svg viewBox="0 0 40 40" width="80"><circle cx="20" cy="20" r="{r}"/></svg>"#)
     }));
-    let el = drawing.get_element();
+    let el = drawing.element();
     assert_eq!(one(el, "circle").get_attribute("r").unwrap(), "5");
     radius.set(12);
     assert_eq!(one(el, "circle").get_attribute("r").unwrap(), "12");
     assert_eq!(count(el, "svg"), 1);
 
     let fixed = dapp.svg(r#"<svg width="10" height="10"><rect width="10" height="10"/></svg>"#);
-    assert_eq!(count(fixed.get_element(), "rect"), 1);
+    assert_eq!(count(fixed.element(), "rect"), 1);
 }
 
 #[wasm_bindgen_test]
@@ -746,7 +739,7 @@ async fn test_a_chart_in_a_hidden_tab_fits_once_shown() {
     let dapp = Dapp::new();
     let [_table, chart_tab] = dapp.tabs(["Table", "Chart"]);
     let chart = chart_tab.line_chart(sales(), "month", &["north", "south"]);
-    let el = chart.get_element();
+    let el = chart.element();
     sleep(60).await;
     assert_eq!(el.client_width(), 0);
 

@@ -10,6 +10,17 @@ pub struct Dispatcher {
     next_id: Rc<RefCell<u64>>,
 }
 
+/// Shows how many callbacks are subscribed: `Dispatcher { subscribers: 2 }`.
+impl std::fmt::Debug for Dispatcher {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut out = f.debug_struct("Dispatcher");
+        if let Ok(callbacks) = self.callbacks.try_borrow() {
+            out.field("subscribers", &callbacks.len());
+        }
+        out.finish()
+    }
+}
+
 impl Default for Dispatcher {
     fn default() -> Self {
         Self::new()

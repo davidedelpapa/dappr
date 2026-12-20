@@ -29,7 +29,7 @@ dapp.html(live!("<p>Level <strong>{}</strong></p>", level));
 
 ## Sanitizing
 
-With the `sanitizehtml` feature (see [Cargo features](features.md)), HTML can be
+With the `sanitize` feature (see [Cargo features](features.md)), HTML can be
 cleaned before it is inserted:
 
 ```rust

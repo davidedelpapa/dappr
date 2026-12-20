@@ -9,7 +9,7 @@ wasm_bindgen_test_configure!(run_in_browser);
 
 /// The text a component shows.
 fn shown(component: &impl Component) -> String {
-    component.get_element().text_content().unwrap_or_default()
+    component.element().text_content().unwrap_or_default()
 }
 
 #[wasm_bindgen_test]
@@ -33,8 +33,8 @@ fn test_each_kind_of_text_has_its_tag_and_class() {
         (dapp.caption("A caption"), "P", "dappr-caption"),
     ];
     for (text, tag, class) in &kinds {
-        assert_eq!(text.get_element().tag_name(), *tag);
-        assert_eq!(text.get_element().class_name(), *class);
+        assert_eq!(text.element().tag_name(), *tag);
+        assert_eq!(text.element().class_name(), *class);
     }
     assert_eq!(shown(&kinds[3].0), "A subheader");
 }
@@ -112,7 +112,7 @@ fn test_text_macros_write_to_the_current_container() {
         caption!("C");
     });
 
-    let el = card.get_element();
+    let el = card.element();
     let text_of = |selector: &str| {
         el.query_selector(selector)
             .unwrap()

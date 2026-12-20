@@ -79,7 +79,11 @@ impl Container {
 }
 
 /// How wide the page is, for [`Dapp::page_width`].
+///
+/// More widths may be added in a minor release, so a `match` on it needs a
+/// `_` arm.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PageWidth {
     /// One reading column of at most 46rem (about 90 characters), in the
     /// middle of the window: for text, forms, and apps with a single
@@ -101,8 +105,10 @@ impl Deref for Container {
     }
 }
 
+crate::framework::traits::debug_as_component!(Container);
+
 impl Component for Container {
-    fn get_element(&self) -> &HtmlElement {
+    fn element(&self) -> &HtmlElement {
         &self.dapp.root
     }
 }
@@ -236,7 +242,7 @@ impl Dapp {
         let column = self.child_container("div");
         column.add_class(crate::DAPPR_STYLE::dappr_column);
         column
-            .get_element()
+            .element()
             .style()
             .set_property("--dappr-weight", &weight.max(1).to_string())
             .expect("Failed to set the column width");

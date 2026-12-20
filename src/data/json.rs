@@ -26,8 +26,8 @@ fn cell(value: &Value) -> Cell {
         Value::Null => Cell::Null,
         Value::Bool(b) => Cell::Bool(*b),
         Value::Number(n) => n.as_f64().map_or(Cell::Null, Cell::Number),
-        Value::String(s) => Cell::Text(s.clone()),
-        nested => Cell::Text(nested.to_string()),
+        Value::String(s) => Cell::Text(s.as_str().into()),
+        nested => Cell::Text(nested.to_string().into()),
     }
 }
 

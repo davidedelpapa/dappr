@@ -25,7 +25,7 @@ fn texts(root: &Element, selector: &str) -> Vec<String> {
 fn test_table_renders_headers_and_rows() {
     let dapp = Dapp::new();
     let table = dapp.table(people());
-    let el = table.get_element();
+    let el = table.element();
 
     assert_eq!(texts(el, "thead th"), vec!["name", "age", "member"]);
     assert_eq!(texts(el, "tbody tr").len(), 3);
@@ -49,7 +49,7 @@ fn test_table_renders_headers_and_rows() {
 fn test_numbers_are_marked_for_right_alignment() {
     let dapp = Dapp::new();
     let table = dapp.table(people());
-    let el = table.get_element();
+    let el = table.element();
 
     // The numeric column's header, and its number cells (not the empty one).
     assert_eq!(texts(el, "th.dappr-number"), vec!["age"]);
@@ -72,7 +72,7 @@ fn test_cell_text_is_escaped() {
     let mut data = DTable::with_columns(&["<i>header</i>"]);
     data.push_row(["<img src=x onerror=alert(1)><b>bold</b>"]);
     let table = dapp.table(data);
-    let el = table.get_element();
+    let el = table.element();
 
     assert!(el.query_selector("img, b, i").unwrap().is_none());
     assert_eq!(
@@ -86,7 +86,7 @@ fn test_cell_text_is_escaped() {
 fn test_title_becomes_the_caption() {
     let dapp = Dapp::new();
     let table = dapp.table(people().titled("People"));
-    assert_eq!(texts(table.get_element(), "caption"), vec!["People"]);
+    assert_eq!(texts(table.element(), "caption"), vec!["People"]);
 }
 
 #[wasm_bindgen_test]
@@ -98,7 +98,7 @@ fn test_floating_point_noise_is_not_shown() {
     data.push_row([1.0 / 3.0]);
     let table = dapp.table(&data);
     assert_eq!(
-        texts(table.get_element(), "td"),
+        texts(table.element(), "td"),
         vec!["418.8", "0.3", "0.3333333333"]
     );
     // The data keeps its exact value.
@@ -113,7 +113,7 @@ fn test_max_rows_caps_the_view_and_says_so() {
         data.push_row([n]);
     }
     let table = dapp.table(&data).max_rows(10);
-    let el = table.get_element();
+    let el = table.element();
     assert_eq!(texts(el, "tbody tr").len(), 10);
     assert_eq!(
         texts(el, ".dappr-table-note"),
@@ -146,7 +146,7 @@ fn test_reactive_table_follows_inputs() {
             .sort_by("age", desc)
     });
     let table = dapp.table(&shown);
-    let names = || texts(table.get_element(), "tbody td:first-child");
+    let names = || texts(table.element(), "tbody td:first-child");
 
     assert_eq!(names(), vec!["Grace", "Ada", "Alan"]);
     sort_desc.set(true);
@@ -168,14 +168,14 @@ fn test_loaded_data_can_be_shown_in_a_container() {
     let json_table = card.table(from_json);
 
     assert_eq!(
-        csv_table.get_element().parent_element().unwrap().tag_name(),
+        csv_table.element().parent_element().unwrap().tag_name(),
         "ARTICLE"
     );
     assert_eq!(
-        texts(csv_table.get_element(), "td"),
+        texts(csv_table.element(), "td"),
         vec!["Rome", "2.75", "Milan", "1.37"]
     );
-    assert_eq!(texts(json_table.get_element(), "td"), vec!["Paris", "2.1"]);
+    assert_eq!(texts(json_table.element(), "td"), vec!["Paris", "2.1"]);
 }
 
 fn one(root: &Element, selector: &str) -> HtmlElement {
@@ -217,7 +217,7 @@ fn crates() -> DTable {
 fn test_clicking_a_header_sorts_by_its_column() {
     let dapp = Dapp::new();
     let table = dapp.table(crates());
-    let el = table.get_element();
+    let el = table.element();
     let names = || texts(el, "tbody td:first-child");
     let sorted = || {
         let headers = el.query_selector_all("th[aria-sort]").unwrap();
@@ -267,7 +267,7 @@ fn test_sorting_covers_every_row_and_follows_the_data() {
     let dapp = Dapp::new();
     let source = Signal::new(crates());
     let table = dapp.table(&source).sort_by("downloads", true).max_rows(2);
-    let el = table.get_element();
+    let el = table.element();
     assert_eq!(texts(el, "tbody td:first-child"), vec!["serde", "tokio"]);
     assert_eq!(texts(el, "th[aria-sort=descending]"), vec!["downloads"]);
     assert_eq!(
@@ -290,7 +290,7 @@ fn test_search_keeps_the_rows_with_every_word() {
         .table(crates().titled("Crates"))
         .search()
         .format("downloads", Format::Compact);
-    let el = table.get_element();
+    let el = table.element();
     let input: HtmlInputElement = el
         .query_selector("input[type=search]")
         .unwrap()
@@ -338,7 +338,7 @@ fn test_formats_write_a_columns_numbers() {
         .table(crates())
         .format("downloads", Format::Compact)
         .format("share", Format::Percent(1));
-    let el = table.get_element();
+    let el = table.element();
     assert_eq!(
         texts(el, "tbody tr:first-child td"),
         vec!["tokio", "180M", "31.0%"]
@@ -370,7 +370,7 @@ fn test_links_in_cells_and_only_safe_ones() {
             Some(format!("https://crates.io/crates/{}", row.text("crate")?))
         })
         .link("homepage", |row| row.text("homepage").map(String::from));
-    let el = table.get_element();
+    let el = table.element();
     let hrefs = {
         let links = el.query_selector_all("td a").unwrap();
         (0..links.length())
@@ -418,7 +418,7 @@ fn test_rows_can_be_clicked_and_picked_from_the_keyboard() {
         clicked.borrow_mut().push(row.text("crate").unwrap().to_string());
     }));
     let picked = table.selected();
-    let el = table.get_element();
+    let el = table.element();
     let row = |n: usize| one(el, &format!("tbody tr:nth-child({n})"));
 
     // One row is a tab stop: the first, until one is picked.
@@ -494,7 +494,7 @@ fn test_a_link_in_a_clickable_row_is_followed_not_picked() {
         .table(crates())
         .link("crate", |row| Some(format!("#{}", row.text("crate")?)));
     let picked = table.selected();
-    let el = table.get_element();
+    let el = table.element();
     one(el, "tbody tr:first-child a").click();
     assert_eq!(picked.get(), None);
     one(el, "tbody tr:first-child td:last-child").click();

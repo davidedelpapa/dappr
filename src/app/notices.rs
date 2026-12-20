@@ -25,7 +25,7 @@ use crate::framework::traits::Component;
 impl Dapp {
     fn add_notice(&self, kind: NoticeKind, text: impl IntoSignal<String>) -> Notice {
         let notice = Notice::new(kind, text);
-        self.append(notice.get_element());
+        self.append(notice.element());
         notice
     }
 
