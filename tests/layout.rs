@@ -406,3 +406,197 @@ fn test_tabs_are_underlined_not_buttons() {
     // A hidden panel takes no room.
     assert_eq!(computed(&panel(&tabs[1]), "display"), "none");
 }
+
+// ---- Centering and widths ------------------------------------------------
+
+fn rect(el: &Element) -> web_sys::DomRect {
+    el.get_bounding_client_rect()
+}
+
+/// Where the element's middle is, across.
+fn middle_x(el: &Element) -> f64 {
+    let r = rect(el);
+    r.left() + r.width() / 2.0
+}
+
+/// The middle of the element's content box, across: its padding left out.
+fn content_middle_x(el: &Element) -> f64 {
+    let px = |side| {
+        computed(el, side)
+            .trim_end_matches("px")
+            .parse::<f64>()
+            .unwrap()
+    };
+    let r = rect(el);
+    (r.left() + px("padding-left") + r.right() - px("padding-right")) / 2.0
+}
+
+fn rem() -> f64 {
+    computed(&document().document_element().unwrap(), "font-size")
+        .trim_end_matches("px")
+        .parse()
+        .unwrap()
+}
+
+fn assert_near(a: f64, b: f64, what: &str) {
+    assert!((a - b).abs() < 1.5, "{what}: {a} and {b}");
+}
+
+#[wasm_bindgen_test]
+fn test_centered_moves_text_and_narrow_components_to_the_middle() {
+    let dapp = Dapp::new();
+    let area = dapp.container();
+    let title = area.title("In the middle").centered();
+    assert_eq!(computed(title.get_element(), "text-align"), "center");
+
+    let button = area.button("Start").centered();
+    let el = button.get_element();
+    assert!(rect(el).width() < rect(area.get_element()).width() / 2.0);
+    assert_near(
+        middle_x(el),
+        content_middle_x(area.get_element()),
+        "a button",
+    );
+
+    let switch = area.switch("On", false).centered();
+    assert_near(
+        middle_x(switch.get_element()),
+        content_middle_x(area.get_element()),
+        "a switch",
+    );
+    area.unmount();
+}
+
+#[wasm_bindgen_test]
+fn test_a_centered_container_centers_what_is_in_it_but_keeps_its_width() {
+    let dapp = Dapp::new();
+    let plain = dapp.container();
+    let hero = dapp.container().centered();
+    let text = hero.text("Centered text");
+    let button = hero.button("Go");
+    let narrow = hero.card().max_width(10);
+    let drawing = hero.svg(r#"<svg width="40" height="20" viewBox="0 0 40 20"></svg>"#);
+    let field = hero.text_input("Name");
+    let mut numbers = DTable::with_columns(&["a"]);
+    numbers.push_row([1.0]);
+    let table = hero.table(numbers);
+
+    assert_eq!(
+        rect(hero.get_element()).width(),
+        rect(plain.get_element()).width()
+    );
+    assert_eq!(computed(text.get_element(), "text-align"), "center");
+    let center = content_middle_x(hero.get_element());
+    assert_near(middle_x(button.get_element()), center, "a button");
+    assert_near(middle_x(narrow.get_element()), center, "a narrow card");
+    let svg = drawing
+        .get_element()
+        .query_selector("svg")
+        .unwrap()
+        .unwrap();
+    assert_near(middle_x(&svg), center, "a drawing");
+
+    // What is typed in a field, and table cells, keep their alignment.
+    let input = field
+        .get_element()
+        .query_selector("input")
+        .unwrap()
+        .unwrap();
+    assert_ne!(computed(&input, "text-align"), "center");
+    let cell = table.get_element().query_selector("td").unwrap().unwrap();
+    assert_ne!(computed(&cell, "text-align"), "center");
+
+    plain.unmount();
+    hero.unmount();
+}
+
+#[wasm_bindgen_test]
+fn test_a_centered_column_keeps_its_share() {
+    let dapp = Dapp::new();
+    let [left, right] = dapp.columns();
+    let left = left.centered();
+    left.button("Short");
+    right.button("Short");
+    assert_near(
+        rect(left.get_element()).width(),
+        rect(right.get_element()).width(),
+        "the columns",
+    );
+    left.get_element().parent_element().unwrap().remove();
+}
+
+#[wasm_bindgen_test]
+fn test_max_width_makes_a_narrower_centered_component() {
+    let dapp = Dapp::new();
+    let area = dapp.container();
+    let card = area.card().max_width(12);
+    let text = card.text("Left inside the card");
+    let el = card.get_element();
+    assert_eq!(computed(el, "max-width"), format!("{}px", 12.0 * rem()));
+    assert_near(rect(el).width(), 12.0 * rem(), "the card's width");
+    assert_near(
+        middle_x(el),
+        content_middle_x(area.get_element()),
+        "the card",
+    );
+    assert_ne!(computed(text.get_element(), "text-align"), "center");
+
+    // Again: the new width replaces the old one, and fractions work.
+    let card = card.max_width(8.5);
+    assert_eq!(
+        computed(card.get_element(), "max-width"),
+        format!("{}px", 8.5 * rem())
+    );
+
+    // A button becomes a block of its own, so that it can move to the middle.
+    let button = area.button("Wide").max_width(10);
+    assert_eq!(computed(button.get_element(), "display"), "block");
+    assert_near(
+        middle_x(button.get_element()),
+        content_middle_x(area.get_element()),
+        "the button",
+    );
+    area.unmount();
+}
+
+#[wasm_bindgen_test]
+fn test_middle_puts_the_content_in_the_middle_of_the_window() {
+    let dapp = Dapp::new();
+    let welcome = dapp.container().centered().middle();
+    let text = welcome.text("Welcome");
+    let el = welcome.get_element();
+    let window_height = window().unwrap().inner_height().unwrap().as_f64().unwrap();
+    assert!(
+        rect(el).height() > window_height / 2.0,
+        "{} of {window_height}",
+        rect(el).height()
+    );
+    let (outer, inner) = (rect(el), rect(text.get_element()));
+    assert_near(
+        inner.top() + inner.height() / 2.0,
+        outer.top() + outer.height() / 2.0,
+        "the text's height",
+    );
+    welcome.unmount();
+}
+
+#[wasm_bindgen_test]
+fn test_page_width_sets_the_page_and_can_be_changed_back() {
+    let dapp = Dapp::new();
+    let app = document().get_element_by_id("dapp").unwrap();
+    let normal = rect(&app).width();
+
+    dapp.page_width(PageWidth::Full);
+    assert_eq!(computed(&app, "max-width"), "none");
+    assert!(rect(&app).width() >= normal);
+
+    // From a container too: it is the page's width.
+    dapp.container().page_width(PageWidth::Narrow);
+    assert!(app.class_list().contains("dappr-page-narrow"));
+    assert!(!app.class_list().contains("dappr-page-full"));
+    assert!(rect(&app).width() <= normal.min(46.0 * rem()) + 0.5);
+
+    dapp.page_width(PageWidth::Normal);
+    assert_eq!(rect(&app).width(), normal);
+    assert!(!app.class_list().contains("dappr-page-narrow"));
+}

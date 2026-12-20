@@ -63,8 +63,10 @@ text input (suggestions as you type, from a list or a `Signal` of one). The addr
 `select()` and `shown()` (a `Signal<bool>`). The bar at the top: `nav()` (a `Nav`),
 with `title(..)`, `link(label, href)`, `dropdown(label)` (a `NavDropdown`,
 with `link`) and `theme_button()`. On a container: `with(|c| ..)`,
-`clear()`, `unmount()`. On any component, containers included:
-`visible(..)`, a `bool` or a `Signal<bool>`. Every component is `Clone`: a
+`clear()`, `unmount()`, `middle()` (as tall as the window, its content in
+the middle). On any component, containers included: `visible(..)`, a `bool`
+or a `Signal<bool>`; `centered()`; `max_width(rem)`. For the page:
+`page_width(PageWidth::Narrow | Normal | Full)`. Every component is `Clone`: a
 clone is another handle to the same component.
 
 ## Data

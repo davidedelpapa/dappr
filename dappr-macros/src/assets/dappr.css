@@ -176,6 +176,35 @@
   }
 }
 
+/* ---- Page width -----------------------------------------------------------
+   Dapp::page_width. Normal is Pico's .container, as above. Narrow is a
+   reading column: 46rem where Pico's container would be wider, which is from
+   1024px up, or next to the sidebar. Full is the whole window, less a gutter.
+   These come after the sidebar's rules, so they win over them. */
+:root .dappr-page-narrow,
+:root .dappr-page-full {
+  margin-inline: auto;
+}
+@media (min-width: 1024px) {
+  :root .dappr-page-narrow {
+    max-width: 46rem;
+  }
+}
+@media (min-width: 992px) {
+  .dappr-has-sidebar > .dappr-page-narrow {
+    max-width: 46rem;
+  }
+}
+:root .dappr-page-full {
+  max-width: none;
+  padding-inline: var(--pico-spacing);
+}
+@media (min-width: 992px) {
+  :root .dappr-page-full {
+    padding-inline: calc(var(--pico-spacing) * 2);
+  }
+}
+
 /* ---- Tabs -----------------------------------------------------------------
    Dapp::tabs: a row of labels on a hairline, the tab shown in the primary
    colour and underlined. Many tabs scroll sideways rather than wrap. The
@@ -570,6 +599,7 @@
    button gets the same room below it as an input, wherever it is. */
 .dappr-sidebar > button,
 .dappr-column > button,
+.dappr-container > button,
 #dapp > button,
 article > button,
 details > button,
@@ -867,4 +897,54 @@ article .dappr-chart {
 }
 .dappr-metric-flat {
   color: var(--pico-muted-color);
+}
+
+/* ---- Centering --------------------------------------------------------------
+   Component::centered: the component's text goes to the middle of its row,
+   and so does the component itself when it is narrower than the row (a
+   button, an image, a switch). On a container, the same for everything in
+   it, while the container's own box stays put, so a centered column keeps
+   its width. Table cells and the text typed in a field keep their own
+   alignment. Last in the file, so it wins over the components' margins. */
+.dappr-centered {
+  text-align: center;
+}
+.dappr-centered:not(div, section, article, details, aside),
+.dappr-centered > *,
+.dappr-centered :is(.dappr-svg, .dappr-canvas) > :is(svg, canvas),
+.dappr-centered label:has(> :is([type="checkbox"], [type="radio"])) {
+  margin-inline: auto;
+}
+:is(button, a, img, video).dappr-centered {
+  display: block;
+  width: fit-content;
+}
+/* Rows laid out by flexbox: a notice's icon and text, a chart's legend, the
+   labels of tabs. `safe` keeps a row that overflows scrollable from its
+   start. */
+:is(.dappr-centered, .dappr-centered *):is(.dappr-notice, .dappr-chart-legend, .dappr-tablist) {
+  justify-content: safe center;
+}
+
+/* Component::max_width: at most that wide (the width itself is set on the
+   element), in the middle of its row. A button, link or image becomes a
+   block of its own, so that it can move to the middle. */
+.dappr-narrow {
+  width: 100%;
+  margin-inline: auto;
+}
+:is(button, a, img, video).dappr-narrow {
+  display: block;
+  width: auto;
+}
+
+/* Container::middle: at least as tall as the window below the nav bar (less
+   the page's own padding), with its content in the middle of that height. */
+.dappr-middle {
+  min-height: calc(100vh - var(--dappr-nav-height) - 2 * var(--pico-block-spacing-vertical));
+  min-height: calc(100dvh - var(--dappr-nav-height) - 2 * var(--pico-block-spacing-vertical));
+  align-content: center;
+}
+.dappr-middle > :last-child {
+  margin-bottom: 0;
 }

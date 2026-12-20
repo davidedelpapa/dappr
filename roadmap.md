@@ -19,6 +19,10 @@ Layouts:
 
 - Simple Grid -- OK (`columns`, `columns_weighted`)
 
+- Centering and widths -- OK (`centered()` on any component or container,
+  `max_width(rem)` for a narrower centered column, `Container::middle()` for
+  a welcome screen, `page_width(PageWidth::Narrow | Full)` for the page)
+
 Content
 
 - Typography -- OK (`title`, `subtitle`, `header`, `subheader`, `text`, `caption`, each with a macro of the same name)

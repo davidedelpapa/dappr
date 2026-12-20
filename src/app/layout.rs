@@ -55,6 +55,43 @@ impl Container {
             dapp: Dapp::from_root(root),
         }
     }
+
+    /// Makes the container at least as tall as the window below the nav
+    /// bar, with what is in it in the middle of that height: a welcome
+    /// screen, a single card, a message while there is nothing to show.
+    ///
+    /// Add [`centered`](Component::centered) to center it across as well:
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let welcome = dapp.container().centered().middle();
+    /// welcome.title("Welcome");
+    /// welcome.button("Begin");
+    /// ```
+    ///
+    /// Something above the container on the page pushes it down, so that the
+    /// page scrolls; it is meant for what fills the page, or a column.
+    pub fn middle(self) -> Self {
+        self.add_class(crate::DAPPR_STYLE::dappr_middle);
+        self
+    }
+}
+
+/// How wide the page is, for [`Dapp::page_width`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PageWidth {
+    /// One reading column of at most 46rem (about 90 characters), in the
+    /// middle of the window: for text, forms, and apps with a single
+    /// column of content. Streamlit's default, `layout="centered"`.
+    Narrow,
+    /// Pico's container: the window's width up to a size that grows with
+    /// it, 1450 pixels at most. The default.
+    #[default]
+    Normal,
+    /// The whole width of the window, less a small margin: for dashboards
+    /// with many columns, and wide tables. Streamlit's `layout="wide"`.
+    Full,
 }
 
 impl Deref for Container {
@@ -118,7 +155,9 @@ impl Dapp {
     /// results.text("...but this one is shown before it.");
     /// ```
     pub fn container(&self) -> Container {
-        self.child_container("div")
+        let container = self.child_container("div");
+        container.add_class(crate::DAPPR_STYLE::dappr_container);
+        container
     }
 
     /// A `<section>`: like [`container`](Dapp::container), with some space
@@ -271,6 +310,35 @@ impl Dapp {
     pub fn nav(&self) -> Nav {
         let app_root = crate::app::DAPP_INSTANCE.with(|dapp| dapp.borrow().root.clone());
         Nav::for_page(&app_root)
+    }
+
+    /// Sets how wide the page is: a [`Narrow`](PageWidth::Narrow) reading
+    /// column, Pico's [`Normal`](PageWidth::Normal) width (the default), or
+    /// the [`Full`](PageWidth::Full) window.
+    ///
+    /// It is the page's width, whichever container this is called on; on
+    /// screens narrower than the width chosen, the page fills the screen as
+    /// usual. Calling it again replaces the previous width.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// dapp.page_width(PageWidth::Narrow);
+    /// dapp.title("Release notes");
+    /// dapp.markdown("A column that reads like a page of a book.");
+    /// ```
+    pub fn page_width(&self, width: PageWidth) {
+        let app_root = crate::app::DAPP_INSTANCE.with(|dapp| dapp.borrow().root.clone());
+        let classes = app_root.class_list();
+        let narrow = crate::DAPPR_STYLE::dappr_page_narrow;
+        let full = crate::DAPPR_STYLE::dappr_page_full;
+        let set = |class: &str, on: bool| {
+            classes
+                .toggle_with_force(class, on)
+                .expect("Failed to set the page's width");
+        };
+        set(narrow, width == PageWidth::Narrow);
+        set(full, width == PageWidth::Full);
     }
 
     /// The app's sidebar: a panel on the left of the page, the usual home for
