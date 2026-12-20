@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crates</title>
+    <!-- stlite and Pyodide are served from this machine, not a CDN, so that
+         only the frameworks are measured: see bench/README.md. -->
+    <link rel="stylesheet" href="stlite/stlite.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import { mount } from "./stlite/stlite.js";
+      const rows = new URLSearchParams(location.search).get("rows") || "10000";
+      const data = `data/crates-${rows}.csv`;
+      // Full addresses: stlite's worker starts from a data: URL.
+      const here = (file) => new URL(file, location.href).href;
+      mount(
+        {
+          entrypoint: "app.py",
+          files: {
+            "app.py": { url: here("app.py") },
+            [data]: { url: here(data) },
+          },
+          pyodideUrl: here("../pyodide/pyodide.mjs"),
+          // Two of Streamlit's dependencies that Pyodide does not ship,
+          // served from here too (see setup.sh) instead of PyPI.
+          requirements: [
+            here("wheels/itsdangerous-2.2.0-py3-none-any.whl"),
+            here("wheels/python_multipart-0.0.37-py3-none-any.whl"),
+          ],
+        },
+        document.getElementById("root"),
+      );
+    </script>
+  </body>
+</html>

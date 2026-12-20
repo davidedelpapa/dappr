@@ -82,6 +82,19 @@ prints the size of its WebAssembly, as built and gzipped. CI does the same on
 every pull request and puts the table, with the change from the base branch,
 in the run's summary.
 
+## Benchmarks
+
+```bash
+just bench
+```
+
+This measures the same app in Dappr and in four Python data-app frameworks
+(stlite, Streamlit, Shiny, Dash): time to first use, reaction to a new
+filter, and memory. It needs Python 3, Node and Playwright, downloads the
+frameworks into `target/bench` the first time, and runs on Linux. The
+versions are pinned; `bench/README.md` says how each number is measured and
+how to update them. The run the book quotes is kept in `bench/results/`.
+
 ## Minimum Rust version
 
 Dappr builds with Rust 1.85 or newer: `rust-version` in `Cargo.toml`. CI

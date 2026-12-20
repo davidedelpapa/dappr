@@ -374,6 +374,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   back to the site and to its source, and the book. `just site` builds it;
   a workflow builds it on pull requests that touch it, and deploys it to
   Cloudflare on a release tag or by hand.
+- Benchmarks, in `bench/` ([#52]): the same app (a filter, a bar chart and a
+  table over 10,000 to 200,000 crates) in Dappr, stlite, Streamlit, Shiny for
+  Python and Dash, measured in the same browser for time to first use,
+  reaction to a new filter, and memory. Every version is pinned. `just bench`
+  runs them; the book's *How Dappr compares* has the results.
 
 ### Changed
 
@@ -637,3 +642,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#49]: https://github.com/davidedelpapa/dappr/pull/49
 [#50]: https://github.com/davidedelpapa/dappr/pull/50
 [#51]: https://github.com/davidedelpapa/dappr/pull/51
+[#52]: https://github.com/davidedelpapa/dappr/pull/52
