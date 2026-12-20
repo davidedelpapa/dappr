@@ -1,14 +1,21 @@
-//! Tabular data: the [`DTable`](table::DTable) structure, and loading it
-//! from CSV, JSON, files and URLs.
+//! Tabular data: the [`DTable`](table::DTable) structure, loading it from
+//! CSV, JSON, files and URLs, and working with it: grouping
+//! ([`group`]), dates ([`time`]), joins ([`join`]), reshaping ([`shape`])
+//! and running values ([`window`]).
 
 #[cfg(feature = "csv")]
 pub mod csv;
 pub mod fetch;
+pub mod group;
+pub mod join;
 #[cfg(feature = "json")]
 pub mod json;
 pub mod load;
 pub mod request;
+pub mod shape;
 pub mod table;
+pub mod time;
+pub mod window;
 
 use std::fmt;
 

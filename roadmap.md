@@ -120,6 +120,12 @@ Data types
 
 - DTable (With support for ndarrays) -- OK (`ndarray` feature) *(rustream: `DTable` / `DColumn`)*
 
+- Working with tables -- OK (`group_by` with `Agg` aggregates, `dates_to`
+  for weeks and months, `join` / `left_join` / `outer_join`, `pivot` /
+  `unpivot`, `with_window` for running totals and moving averages,
+  `with_column`, `fill_missing`, `append`, `describe`...: the counts per
+  crate, weekly downloads and growth Crate Pulse shows)
+
 - Table view of a DTable -- OK *(rustream: `<ViewTable>`, `<ViewCsv>`)*
 
 - Maps: georeferenced data on a map, through Leaflet (tiles, points,

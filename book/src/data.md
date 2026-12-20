@@ -114,14 +114,19 @@ for row in people.rows() {
 }
 
 let ages = people.column("age").unwrap();
-ages.sum();          // 77
-ages.mean();         // Some(38.5)
-ages.min();          // Some(36.0), and max()
-ages.unique();       // the different values, in order of appearance
+ages.sum();            // 77
+ages.mean();           // Some(38.5)
+ages.min();            // Some(36.0), and max()
+ages.median();         // Some(38.5), and quantile(0.9) for the 90th percentile
+ages.std();            // the sample standard deviation
+ages.count();          // how many values are present
+ages.unique();         // the different values, in order of appearance
+ages.value_counts();   // a table: each value and how often it occurs
 # }
 ```
 
-Statistics skip anything that is not a number.
+Statistics skip anything that is not a number. For a summary of every column
+of numbers at once, show `people.describe()` in a table.
 
 ## Reshaping
 
@@ -144,29 +149,34 @@ let narrow = orders.select(&["region", "units"]);
 let top_ten = orders.sort_by("units", true).head(10);
 
 // One row per region, with the units added up
-let per_region = orders.sum_by("region", &["units"]);
+let per_region = orders.group_by("region").sum("units");
 # let _ = (north, big, largest_first, narrow, top_ten, per_region);
 # }
 ```
 
 `sort_by` puts missing values first, then orders numbers by value and text
-alphabetically.
+alphabetically. It also takes several columns, `sort_by(&["region", "units"],
+false)`, sorting by the next among rows that tie.
 
 ### A computed column
 
 ```rust
 # use dappr::prelude::*;
-# fn demo(mut orders: DTable) {
-let revenue: Vec<Option<f64>> = orders
-    .rows()
-    .map(|row| Some(row.number("units")? * row.number("unit_price")?))
-    .collect();
-orders.push_column(DColumn::from_values("revenue", revenue));
+# fn demo(orders: DTable) {
+let orders = orders.with_column("revenue", |row| {
+    Some(row.number("units")? * row.number("unit_price")?)
+});
+# let _ = orders;
 # }
 ```
 
-The `?` inside the closure makes a row with a missing value give a missing
-revenue, rather than a wrong one.
+`with_column` works the column out from each row, and adds it at the end (or
+replaces the column of that name). The `?` inside the closure makes a row with
+a missing value give a missing revenue, rather than a wrong one.
+
+Totals per group, weeks and months, joins, pivots, running totals and the
+rest have a chapter of their own: [Grouping, joining and
+reshaping](transform.md).
 
 ## Showing a table
 

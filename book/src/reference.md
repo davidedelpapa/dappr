@@ -91,9 +91,17 @@ scales).
 Build: `with_columns`, `push_row`, `push_column`, `from_csv`, `from_tsv`,
 `from_json`, `from_ndarray`, `CsvOptions`.
 Read: `n_rows`, `n_cols`, `headers`, `get`, `row`, `rows`, `column`.
-Reshape (each a new table): `filter`, `sort_by`, `select`, `head`, `sum_by`,
-`titled`.
-Columns: `sum`, `mean`, `min`, `max`, `unique`, `numbers`.
+Reshape (each a new table): `filter`, `sort_by`, `select`, `head`, `tail`,
+`slice`, `with_column`, `rename`, `drop`, `distinct`, `drop_missing`,
+`fill_missing`, `fill_forward`, `append`, `titled`.
+Sum up: `group_by(keys)` then `count`, `sum`, `mean`, `median`, `min`, `max`,
+`agg([Agg::…])`, `head(n)`, `apply`, `with_window`; `agg` on the whole table;
+`describe`.
+Dates: `dates_to(column, Period::…)`, `read_dates(column, format)`.
+Join: `join`, `left_join`, `outer_join`. Long and wide: `pivot`,
+`pivot_with`, `unpivot`. Running values: `with_window(name, Window::…)`.
+Columns: `sum`, `mean`, `median`, `quantile`, `std`, `min`, `max`, `count`,
+`n_unique`, `unique`, `value_counts`, `numbers`.
 Rows: `number`, `text`, `bool`, `get`, `cells`.
 
 ## Signals

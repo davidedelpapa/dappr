@@ -33,6 +33,7 @@ chapters! {
     Notices: "notices.md",
     Layout: "layout.md",
     Data: "data.md",
+    Transform: "transform.md",
     Loading: "loading.md",
     Charts: "charts.md",
     Metric: "metric.md",

@@ -66,7 +66,7 @@ grows taller to give every category a row:
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp, orders: DTable) {
 let per_product = orders
-    .sum_by("product", &["revenue"])
+    .group_by("product").sum("revenue")
     .sort_by("revenue", true);
 dapp.bar_chart(&per_product, "product", &["revenue"]).horizontal();
 # }
@@ -75,12 +75,12 @@ dapp.bar_chart(&per_product, "product", &["revenue"]).horizontal();
 ### Bars of totals
 
 A bar chart draws one bar per row. To compare totals, add the rows up first
-with `sum_by`:
+with `group_by` (see [Grouping, joining and reshaping](transform.md)):
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp, orders: DTable) {
-let per_region = orders.sum_by("region", &["revenue"]);
+let per_region = orders.group_by("region").sum("revenue");
 dapp.bar_chart(&per_region, "region", &["revenue"]).title("Revenue by region");
 # }
 ```
@@ -178,7 +178,7 @@ let product = dapp.select("Product", &products).value();
 let selected = product.map(move |product| {
     orders.filter(|row| *product == "All" || row.text("product") == Some(*product))
 });
-let per_region = selected.map(|orders| orders.sum_by("region", &["revenue"]));
+let per_region = selected.map(|orders| orders.group_by("region").sum("revenue"));
 
 dapp.bar_chart(&per_region, "region", &["revenue"]);
 dapp.histogram(&selected, "revenue");

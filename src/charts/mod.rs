@@ -27,7 +27,7 @@ mod series;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use dates::parse_offset;
+pub(crate) use dates::{civil_from_days, days_from_civil, parse_offset, written_offset};
 pub use dates::{parse_date, parse_date_with};
 pub(crate) use format::group_thousands;
 pub use format::{escape, format_compact, format_value};

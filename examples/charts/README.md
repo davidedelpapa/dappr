@@ -36,7 +36,7 @@ dapp.bar_chart(&monthly, "month", &["north", "south", "east"])
 // Bars compare totals, so first add up the orders of each region.
 let by_region = selected.map(|orders| {
     orders
-        .sum_by("region", &["revenue"])
+        .group_by("region").sum("revenue")
         .sort_by("region", false)
 });
 left.bar_chart(by_region, "region", &["revenue"])

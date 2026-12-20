@@ -19,6 +19,7 @@
 # Working with data
 
 - [Tables of data](data.md)
+- [Grouping, joining and reshaping](transform.md)
 - [Loading data while the app runs](loading.md)
 - [Charts](charts.md)
 - [Headline figures](metric.md)
