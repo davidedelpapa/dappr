@@ -145,7 +145,9 @@ macro_rules! as_text {
         }
     )*};
 }
-as_text!(f64, f32, i8, i16, i32, i64, isize, u8, u16, u32, u64, usize, bool, char);
+as_text!(
+    f64, f32, i8, i16, i32, i64, isize, u8, u16, u32, u64, usize, bool, char
+);
 
 /// `$t`, and Signals of it, as an `f64`. Whole numbers past 2^53 are rounded
 /// to the nearest `f64`.

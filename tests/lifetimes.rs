@@ -413,12 +413,14 @@ fn test_a_component_can_unmount_itself_while_handling_its_own_click() {
     assert_eq!(count.get(), 2);
     assert_eq!(count.subscriber_count(), 0);
     assert_eq!(bound_count(), before);
-    assert!(web_sys::window()
-        .unwrap()
-        .document()
-        .unwrap()
-        .get_element_by_id("self-removing")
-        .is_none());
+    assert!(
+        web_sys::window()
+            .unwrap()
+            .document()
+            .unwrap()
+            .get_element_by_id("self-removing")
+            .is_none()
+    );
     // The listener went with it.
     element.click();
     assert_eq!(count.get(), 2);

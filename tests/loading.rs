@@ -119,11 +119,13 @@ async fn test_upload_table_picks_the_parser_and_reports_bad_files() {
     assert!(data.get().error().unwrap().contains("invalid JSON"));
     assert_eq!(rows(), 0);
     assert!(!status.element().hidden());
-    assert!(status
-        .element()
-        .text_content()
-        .unwrap()
-        .starts_with("Could not load the data: invalid JSON"));
+    assert!(
+        status
+            .element()
+            .text_content()
+            .unwrap()
+            .starts_with("Could not load the data: invalid JSON")
+    );
     // A failure is an error notice, announced at once.
     assert!(is_error_notice(&status));
     assert_eq!(status.element().get_attribute("role").unwrap(), "alert");
@@ -185,11 +187,13 @@ async fn test_fetch_reports_missing_files_and_bad_content() {
     assert!(message.contains("404"), "unexpected message: {message}");
 
     let bad = fetch_table("data:application/json,%7Boops");
-    assert!(settled(&bad)
-        .await
-        .error()
-        .expect("bad JSON should fail")
-        .contains("invalid JSON"));
+    assert!(
+        settled(&bad)
+            .await
+            .error()
+            .expect("bad JSON should fail")
+            .contains("invalid JSON")
+    );
 }
 
 #[wasm_bindgen_test]
@@ -377,10 +381,12 @@ async fn test_fetch_table_refuses_a_web_page() {
 
     // Labelled as plain text, but the body starts like a page.
     let sniffed = fetch_table(data_url("text/plain", "\n  <html><body>hi</body></html>"));
-    assert!(settled(&sniffed)
-        .await
-        .error()
-        .is_some_and(|message| message.ends_with("sent a web page, not data")));
+    assert!(
+        settled(&sniffed)
+            .await
+            .error()
+            .is_some_and(|message| message.ends_with("sent a web page, not data"))
+    );
 
     // Data that a server labels as HTML by mistake still loads.
     let mislabelled = fetch_table(data_url("text/html", "city,pop\nRome,2.75"));

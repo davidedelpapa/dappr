@@ -16,7 +16,7 @@ use quote::quote;
 use std::path::Path;
 use syn::parse::{Parse, ParseStream};
 use syn::spanned::Spanned;
-use syn::{self, parse2, punctuated::Punctuated, Expr, ExprLit, Lit, Token};
+use syn::{self, Expr, ExprLit, Lit, Token, parse2, punctuated::Punctuated};
 
 #[doc(hidden)]
 struct Args {
@@ -114,11 +114,14 @@ fn parse_two_str_args(input: TokenStream2, usage: &str) -> syn::Result<(syn::Lit
 
     match <[Expr; 2]>::try_from(args_vec) {
         Ok(
-            [Expr::Lit(ExprLit {
-                lit: Lit::Str(a), ..
-            }), Expr::Lit(ExprLit {
-                lit: Lit::Str(b), ..
-            })],
+            [
+                Expr::Lit(ExprLit {
+                    lit: Lit::Str(a), ..
+                }),
+                Expr::Lit(ExprLit {
+                    lit: Lit::Str(b), ..
+                }),
+            ],
         ) => Ok((a, b)),
         Ok([a, b]) => Err(syn::Error::new(
             a.span().join(b.span()).unwrap_or_else(|| a.span()),
@@ -183,7 +186,7 @@ pub fn style_file_impl(input: TokenStream2, is_library_style: bool) -> TokenStre
             "dappr.css" => match minify_css(dappr_css()) {
                 Ok(css) => css,
                 Err(e) => {
-                    return syn::Error::new(path_lit.span(), e.to_string()).to_compile_error()
+                    return syn::Error::new(path_lit.span(), e.to_string()).to_compile_error();
                 }
             },
             other => {

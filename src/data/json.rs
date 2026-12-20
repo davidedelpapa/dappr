@@ -15,8 +15,8 @@
 //! ```
 // rustream's `<Json>` component (src/components/json.rs) parsed text into a
 // serde_json::Value for display; turning JSON into a table is new here.
-use super::table::{Cell, DColumn, DTable};
 use super::DataError;
+use super::table::{Cell, DColumn, DTable};
 use serde_json::Value;
 
 /// A JSON value as a cell. Nested lists and objects are kept as their JSON

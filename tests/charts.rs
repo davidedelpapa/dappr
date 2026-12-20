@@ -293,10 +293,11 @@ fn test_too_many_series_is_reported() {
     assert_eq!(texts(el, ".dappr-chart-legend-item"), vec!["a", "b", "c"]);
     let note = one(el, ".dappr-chart-note");
     assert!(!note.hidden());
-    assert!(note
-        .text_content()
-        .unwrap()
-        .starts_with("Showing the first 3 of 4 series"));
+    assert!(
+        note.text_content()
+            .unwrap()
+            .starts_with("Showing the first 3 of 4 series")
+    );
 }
 
 #[wasm_bindgen_test]
@@ -673,9 +674,11 @@ fn test_metric_delta_shows_direction_without_relying_on_colour() {
         assert!(delta.class_name().contains("dappr-metric-good"));
     }
     let rising_cost = dapp.metric("Cost", "9").delta(4.0, "").lower_is_better();
-    assert!(one(rising_cost.element(), ".dappr-metric-delta")
-        .class_name()
-        .contains("dappr-metric-bad"));
+    assert!(
+        one(rising_cost.element(), ".dappr-metric-delta")
+            .class_name()
+            .contains("dappr-metric-bad")
+    );
 }
 
 // ---- Bring your own drawing -------------------------------------------------

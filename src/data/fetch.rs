@@ -26,16 +26,16 @@
 //!
 //! The browser decides what a page may fetch. Files served next to the app
 //! always work; another site must allow it (CORS), or the request fails.
-use super::load::{parse_table, Loadable};
+use super::DataError;
+use super::load::{Loadable, parse_table};
 use super::request::Request;
 use super::table::DTable;
-use super::DataError;
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
-use wasm_bindgen_futures::{spawn_local, JsFuture};
+use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{Headers, RequestInit, Response};
 
 /// The body of a successful response, with its `Content-Type`.

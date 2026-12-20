@@ -25,8 +25,8 @@
 // HTML is no longer passed through by default, and `<Latex>` no longer needs
 // the KaTeX script and stylesheet in index.html -- it produces MathML with
 // pulldown-latex instead.
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use web_sys::HtmlElement;
@@ -255,7 +255,7 @@ fn sanitize_mathml(mathml: &str) -> String {
 #[cfg(feature = "latex")]
 pub fn latex_to_mathml(latex: &str, display: MathDisplay) -> String {
     use pulldown_latex::config::{DisplayMode, RenderConfig};
-    use pulldown_latex::{mathml::push_mathml, Parser, Storage};
+    use pulldown_latex::{Parser, Storage, mathml::push_mathml};
 
     let storage = Storage::new();
     let parser = Parser::new(latex, &storage);
@@ -355,7 +355,7 @@ fn is_safe_url(url: &str) -> bool {
 /// with `#`, so the result is safe to insert whatever the text contains.
 #[cfg(feature = "markdown")]
 pub fn markdown_to_html(markdown: &str, allow_html: bool) -> String {
-    use pulldown_cmark::{html, CowStr, Event, Options, Parser, Tag};
+    use pulldown_cmark::{CowStr, Event, Options, Parser, Tag, html};
 
     let mut options = Options::ENABLE_TABLES
         | Options::ENABLE_FOOTNOTES

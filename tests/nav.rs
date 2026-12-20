@@ -3,7 +3,7 @@
 use dappr::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
-use web_sys::{window, Document, HtmlElement};
+use web_sys::{Document, HtmlElement, window};
 
 wasm_bindgen_test_configure!(run_in_browser);
 

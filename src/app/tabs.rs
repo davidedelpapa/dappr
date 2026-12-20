@@ -10,9 +10,9 @@
 //!     data.text("Shown once its label is clicked.");
 //! }
 //! ```
+use crate::app::Dapp;
 use crate::app::address;
 use crate::app::layout::Container;
-use crate::app::Dapp;
 use crate::communication::signals::Signal;
 use crate::framework::dom;
 use crate::framework::traits::Component;

@@ -2,7 +2,7 @@
 //! order things are added in.
 use dappr::prelude::*;
 use wasm_bindgen_test::*;
-use web_sys::{window, Document};
+use web_sys::{Document, window};
 
 wasm_bindgen_test_configure!(run_in_browser);
 

@@ -702,11 +702,7 @@ impl DTable {
                 .map(|column| column.cells[a].compare(&column.cells[b]))
                 .find(|order| order.is_ne())
                 .unwrap_or(Ordering::Equal);
-            if descending {
-                order.reverse()
-            } else {
-                order
-            }
+            if descending { order.reverse() } else { order }
         });
         self.with_rows(&indices)
     }

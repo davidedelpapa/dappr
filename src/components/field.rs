@@ -8,12 +8,12 @@
 //!
 //! The binding goes both ways: when the user changes the control the Signal
 //! is set, and when your code sets the Signal the control shows the new value.
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::components::suggest;
-use crate::data::load::{parse_table, Loadable};
-use crate::data::table::DTable;
 use crate::data::DataError;
+use crate::data::load::{Loadable, parse_table};
+use crate::data::table::DTable;
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use std::cell::Cell;
@@ -22,7 +22,7 @@ use std::fmt::Display;
 use std::rc::Rc;
 use std::str::FromStr;
 use wasm_bindgen::JsCast;
-use wasm_bindgen_futures::{spawn_local, JsFuture};
+use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{HtmlElement, HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement};
 
 thread_local! {

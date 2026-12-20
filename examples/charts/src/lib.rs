@@ -33,17 +33,24 @@ const ALL_PRODUCTS: &str = "All products";
 fn app(dapp: &Dapp) {
     title!("Charts");
 
-    let [Ok(monthly), Ok(mut orders), Ok(balance), Ok(weather), Ok(servers), Ok(downloads), Ok(crates)] =
-        [
-            MONTHLY_CSV,
-            ORDERS_CSV,
-            BALANCE_CSV,
-            WEATHER_CSV,
-            SERVERS_CSV,
-            DOWNLOADS_CSV,
-            CRATES_CSV,
-        ]
-        .map(DTable::from_csv)
+    let [
+        Ok(monthly),
+        Ok(mut orders),
+        Ok(balance),
+        Ok(weather),
+        Ok(servers),
+        Ok(downloads),
+        Ok(crates),
+    ] = [
+        MONTHLY_CSV,
+        ORDERS_CSV,
+        BALANCE_CSV,
+        WEATHER_CSV,
+        SERVERS_CSV,
+        DOWNLOADS_CSV,
+        CRATES_CSV,
+    ]
+    .map(DTable::from_csv)
     else {
         dapp.text("Could not read the example data.");
         return;

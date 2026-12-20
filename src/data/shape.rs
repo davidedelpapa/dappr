@@ -4,7 +4,7 @@
 //! [`unpivot`](DTable::unpivot)).
 //!
 //! Each method gives a new table and leaves the old one as it was.
-use super::group::{unique_name, Agg};
+use super::group::{Agg, unique_name};
 use super::table::{Cell, DColumn, DTable, IntoColumns, KeyCell, Row};
 use std::collections::{HashMap, HashSet};
 
@@ -486,7 +486,9 @@ mod tests {
         let summary = table().describe();
         assert_eq!(
             summary.headers(),
-            ["column", "count", "mean", "std", "min", "25%", "50%", "75%", "max"]
+            [
+                "column", "count", "mean", "std", "min", "25%", "50%", "75%", "max"
+            ]
         );
         assert_eq!(summary.n_rows(), 1);
         let row = summary.row(0).unwrap();

@@ -4,9 +4,9 @@ use super::format::{
     escape, format_log_tick, format_tick, format_value, left_out_note, shorten, text_width,
 };
 use super::render::{join_notes, message};
-use super::scale::{log_ticks, nice_ticks, Scale};
+use super::scale::{Scale, log_ticks, nice_ticks};
 use super::{
-    ChartKind, ChartSpec, Layout, Plot, PointLayout, RowLayout, SeriesLayout, CHAR_WIDTH, FONT_SIZE,
+    CHAR_WIDTH, ChartKind, ChartSpec, FONT_SIZE, Layout, Plot, PointLayout, RowLayout, SeriesLayout,
 };
 use crate::data::table::{Cell, DTable};
 use std::fmt::Write;

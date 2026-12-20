@@ -5,8 +5,8 @@ use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 use web_sys::{
-    window, Document, EventInit, HtmlElement, HtmlInputElement, KeyboardEvent, KeyboardEventInit,
-    MouseEvent, MouseEventInit,
+    Document, EventInit, HtmlElement, HtmlInputElement, KeyboardEvent, KeyboardEventInit,
+    MouseEvent, MouseEventInit, window,
 };
 
 wasm_bindgen_test_configure!(run_in_browser);

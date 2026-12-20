@@ -1,6 +1,6 @@
 #![allow(dead_code)]
-use crate::communication::subscription::Subscription;
 use crate::communication::IntoSignal;
+use crate::communication::subscription::Subscription;
 use crate::framework::dom;
 use crate::framework::event::Event;
 use std::fmt;

@@ -22,7 +22,7 @@
 //! assert_eq!(summary.headers(), ["region", "count", "units", "average price"]);
 //! assert_eq!(summary.row(0).unwrap().number("average price"), Some(12.0));
 //! ```
-use super::table::{quantile, std_dev, Cell, DColumn, DTable, IntoColumns, KeyCell};
+use super::table::{Cell, DColumn, DTable, IntoColumns, KeyCell, quantile, std_dev};
 use std::collections::HashMap;
 
 /// One way to sum up a column over the rows of a group, for

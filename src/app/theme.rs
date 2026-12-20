@@ -13,16 +13,16 @@
 //! changes with the theme by itself. `dark_mode` is for what the app draws
 //! with colours of its own, such as a plotters chart.
 use crate::app::Dapp;
-use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::communication::signals::Signal;
 use crate::components::button::Button;
 use crate::components::field::Field;
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use std::cell::RefCell;
 use std::fmt;
-use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::prelude::*;
 use web_sys::HtmlElement;
 
 /// How the page is shown: light, dark, or as the viewer's system says.
