@@ -309,13 +309,17 @@ text!("Total: {:.2} {}", total, unit.value());
 ```
 
 Available: `text_input`, `textarea`, `number`, `slider`, `integer`,
-`integer_slider`, `checkbox`, `switch`, `select`, `radio`. `number` and
+`integer_slider`, `checkbox`, `switch`, `select`, `radio`, `multiselect`. `number` and
 `slider` give an `f64`; `integer` and `integer_slider` give an `i64`, step by
 1 and show no decimals. Options of `select` and `radio` can be any type that is
 `Display + Clone + PartialEq`, including your own enums. `Signal::map` and
 `Signal::zip` derive new values from inputs, and `computed!` from any number
 of them: list Signals by name, or name an expression as above. See
 the [`inputs` example](https://github.com/davidedelpapa/dappr/tree/main/examples/inputs).
+
+For long lists of options, `text_input("Crate").suggest(&names)` lists the
+best matches as you type, and `multiselect("Compare", &names)` picks several,
+shown as chips; both stay quick with hundreds of thousands of names.
 
 Any input can live in the page's address: `dapp.select("Region",
 &regions).in_address("region")` opens on `?region=North` and writes the

@@ -114,6 +114,7 @@ pub mod prelude {
     #[cfg(feature = "markdown")]
     pub use crate::components::markdown::Markdown;
     pub use crate::components::metric::Metric;
+    pub use crate::components::multiselect::MultiSelect;
     pub use crate::components::nav::{Nav, NavDropdown};
     pub use crate::components::notice::Notice;
     pub use crate::components::status::LoadStatus;

@@ -10,12 +10,14 @@
 //! is set, and when your code sets the Signal the control shows the new value.
 use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
+use crate::components::suggest;
 use crate::data::load::{parse_table, Loadable};
 use crate::data::table::DTable;
 use crate::data::DataError;
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use std::cell::Cell;
+use std::collections::HashSet;
 use std::fmt::Display;
 use std::rc::Rc;
 use std::str::FromStr;
@@ -89,6 +91,19 @@ impl<T> Clone for Field<T> {
             control: self.control.clone(),
             signal: self.signal.clone(),
             accepts: self.accepts.clone(),
+        }
+    }
+}
+
+impl<T> Field<T> {
+    /// A field from its parts, for inputs built elsewhere in the crate,
+    /// such as [`MultiSelect`](crate::components::multiselect::MultiSelect).
+    pub(crate) fn from_parts(el: HtmlElement, control: HtmlElement, signal: Signal<T>) -> Self {
+        Field {
+            el,
+            control,
+            signal,
+            accepts: None,
         }
     }
 }
@@ -242,6 +257,66 @@ impl Field<String> {
     /// Greyed-out hint shown while the field is empty. Chainable.
     pub fn placeholder(self, placeholder: &str) -> Self {
         self.control_attribute("placeholder", placeholder)
+    }
+
+    /// Suggests values from `options` as the viewer types: the best matches
+    /// show in a list under the box, to pick with a click, or with the
+    /// arrow keys and Enter. Chainable.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let names = vec!["serde".to_string(), "serde_json".to_string(), "tokio".to_string()];
+    /// let name = dapp.text_input("Crate").suggest(&names);
+    ///
+    /// // Options that load later: a Signal, which the list follows.
+    /// let loaded: Signal<Vec<String>> = Signal::new(Vec::new());
+    /// let other = dapp.text_input("Another crate").suggest(&loaded);
+    /// ```
+    ///
+    /// - Options that start with what is typed come first, shortest first,
+    ///   so `serde` comes before `serde_json`; then options that contain it
+    ///   elsewhere, in their own order. Case does not matter.
+    /// - The list shows ten at a time and says how many more match, so it
+    ///   stays quick with hundreds of thousands of options.
+    /// - The value is still the text in the box: a suggestion fills it in,
+    ///   and typing a value that is not among the options is fine. It works
+    ///   with [`in_address`](Field::in_address) as any text input does.
+    /// - `options` can be anything `Display`: a `Vec`, a slice or an array
+    ///   of it, or a [`Signal`] of a `Vec`. Call it once per input.
+    ///
+    /// # Panics
+    /// On a [`textarea`](Field::textarea): suggestions are for one line.
+    pub fn suggest<S: Display + Clone + 'static>(self, options: impl IntoSignal<Vec<S>>) -> Self {
+        let input: HtmlInputElement =
+            self.control.clone().dyn_into().unwrap_or_else(|_| {
+                panic!("Field::suggest works on a text input, not a text area")
+            });
+        // The <span> with the label's text: the box's name, without the
+        // list that is also inside the <label>.
+        let label = self
+            .el
+            .first_element_child()
+            .expect("A text input has its label");
+        let texts = options.into_signal().map(|options: &Vec<S>| {
+            options
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<String>>()
+        });
+        let signal = self.signal.clone();
+        suggest::attach(
+            &self.el,
+            &label,
+            &input,
+            texts,
+            suggest::Behaviour {
+                skip: Box::new(HashSet::new),
+                stay_open: false,
+                pick: Box::new(move |_, text| signal.set(text.to_string())),
+            },
+        );
+        self
     }
 
     /// Number of visible text lines, for a [`textarea`](Field::textarea).

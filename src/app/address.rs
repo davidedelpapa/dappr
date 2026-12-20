@@ -113,6 +113,10 @@ fn write(name: &str, value: &str, step: Step) {
     } else {
         params.set(name, value);
     }
+    // Lists read better with their commas as they are, `?crates=serde,tokio`
+    // rather than `serde%2Ctokio`; a comma means nothing special in a query,
+    // so both read back the same.
+    url.set_search(&String::from(params.to_string()).replace("%2C", ","));
     let Some(window) = web_sys::window() else {
         return;
     };

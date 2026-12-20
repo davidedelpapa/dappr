@@ -263,6 +263,106 @@
   margin-bottom: var(--pico-spacing);
 }
 
+/* ---- Suggestions ----------------------------------------------------------
+   Field::suggest and Dapp::multiselect: the box, and under it a list of the
+   best matches in Pico's dropdown colours, over what follows. The box moves
+   into a <span>, out of reach of Pico's `label > input`, so the span takes
+   the room Pico gives the box above and below it. */
+.dappr-combobox {
+  display: block;
+  position: relative;
+  margin-top: calc(var(--pico-spacing) * 0.25);
+  margin-bottom: var(--pico-spacing);
+}
+.dappr-combobox > input {
+  margin: 0;
+}
+.dappr-suggestions {
+  display: block;
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  left: 0;
+  z-index: 5;
+  padding: 0.25rem 0;
+  border: var(--pico-border-width) solid var(--pico-dropdown-border-color);
+  border-radius: var(--pico-border-radius);
+  background-color: var(--pico-dropdown-background-color);
+  box-shadow: var(--pico-dropdown-box-shadow);
+  color: var(--pico-dropdown-color);
+  font-weight: normal;
+}
+.dappr-suggestions [role="option"] {
+  display: block;
+  overflow: hidden;
+  padding: calc(var(--pico-form-element-spacing-vertical) * 0.5)
+    var(--pico-form-element-spacing-horizontal);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dappr-suggestions [role="option"]:hover,
+.dappr-suggestions [role="option"][aria-selected="true"] {
+  background-color: var(--pico-dropdown-hover-background-color);
+}
+.dappr-suggestions-note {
+  display: block;
+  padding: calc(var(--pico-form-element-spacing-vertical) * 0.5)
+    var(--pico-form-element-spacing-horizontal);
+  color: var(--pico-muted-color);
+  font-size: 0.875em;
+}
+.dappr-suggestions-note:empty {
+  display: none;
+}
+
+/* Dapp::multiselect: the values picked, as chips that remove themselves on
+   a click, above the box that finds more. The box keeps the room below. */
+.dappr-multiselect {
+  margin-bottom: 0;
+}
+.dappr-multiselect > .dappr-combobox {
+  margin-top: 0;
+}
+.dappr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+}
+.dappr-chips:empty {
+  display: none;
+}
+.dappr-chip,
+.dappr-chip:is(:hover, :active, :focus) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: auto;
+  margin: 0;
+  padding: 0.125rem 0.5rem 0.125rem 0.75rem;
+  border: 0;
+  border-radius: 1rem;
+  background-color: color-mix(in srgb, var(--pico-primary) 14%, transparent);
+  box-shadow: none;
+  /* Inside a button Pico's --pico-color is the text on a primary button. */
+  color: inherit;
+  font: inherit;
+  font-size: 0.875em;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.dappr-chip:hover {
+  background-color: color-mix(in srgb, var(--pico-primary) 26%, transparent);
+}
+.dappr-chip:focus-visible {
+  outline: 2px solid var(--pico-primary);
+  outline-offset: 2px;
+}
+.dappr-chip > span {
+  color: var(--pico-muted-color);
+}
+
 /* Tables: numbers are right-aligned with fixed-width digits so they line up
    down a column. */
 .dappr-number {
