@@ -116,7 +116,8 @@ gives the closure clones of its own.
 Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`; in
 place of a URL, a `Request`: `Request::post(url)` (or `get`, `put`,
 `patch`, `delete`) with `.header(name, value)`, `.json(&value)` or
-`.body(text)`.
+`.body(text)`. Several at once: `when_ready!(a, b => expr)` →
+`Signal<Loadable<..>>`, ready when all are; `loadable.zip(&other)`.
 
 ## Other
 

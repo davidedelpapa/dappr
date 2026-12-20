@@ -10,9 +10,9 @@
 //! rows that can be clicked ([`Table::row_clicked`], [`Table::selected`]).
 // The idea of a view component over a DTable comes from rustream's
 // `<ViewTable>` / `<ViewCsv>` (src/components/dataview.rs). The rendering is
-// new: it builds DOM nodes instead of an HTML string, so cell text is always
-// escaped, and it no longer cuts text cells to 7 characters.
-use crate::charts::{format_compact, format_value, group_thousands};
+// new: every text and attribute in its HTML is escaped, so cell text is never
+// read as HTML, and it no longer cuts text cells to 7 characters.
+use crate::charts::{escape, format_compact, format_value, group_thousands};
 use crate::communication::signals::Signal;
 use crate::communication::IntoSignal;
 use crate::data::table::{Cell, DTable, Row};
@@ -22,6 +22,7 @@ use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::fmt;
+use std::fmt::Write as _;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, FocusOptions, HtmlElement, HtmlInputElement, KeyboardEvent};
@@ -616,72 +617,7 @@ impl View {
         } else {
             "striped"
         });
-        if !data.title().is_empty() {
-            child(&table, "caption").set_text_content(Some(data.title()));
-        }
-
-        let head_row = child(&child(&table, "thead"), "tr");
-        for (index, column) in data.columns().iter().enumerate() {
-            let th = child(&head_row, "th");
-            let _ = th.set_attribute("scope", "col");
-            // Numbers are right-aligned so their digits line up.
-            if column.is_numeric() {
-                th.set_class_name("dappr-number");
-            }
-            if let Some((sorted, descending)) = &state.sort {
-                if sorted == column.title() {
-                    let order = if *descending {
-                        "descending"
-                    } else {
-                        "ascending"
-                    };
-                    let _ = th.set_attribute("aria-sort", order);
-                }
-            }
-            let button = child(&th, "button");
-            let _ = button.set_attribute("type", "button");
-            button.set_class_name("dappr-sort");
-            let _ = button.set_attribute("data-column", &index.to_string());
-            button.set_text_content(Some(column.title()));
-        }
-
-        let formats: Vec<Option<&Format>> = data
-            .columns()
-            .iter()
-            .map(|column| state.formats.get(column.title()))
-            .collect();
-        let links: Vec<Option<&Href>> = data
-            .columns()
-            .iter()
-            .map(|column| state.links.get(column.title()))
-            .collect();
-        let body = child(&table, "tbody");
-        for &index in &order[..shown] {
-            let Some(row) = data.row(index) else { continue };
-            let tr = child(&body, "tr");
-            if state.clickable {
-                let _ = tr.set_attribute("data-row", &index.to_string());
-                tr.set_tab_index(-1);
-            }
-            for (column, cell) in row.cells().into_iter().enumerate() {
-                let td = child(&tr, "td");
-                if matches!(cell, Cell::Number(_)) {
-                    td.set_class_name("dappr-number");
-                }
-                let text = shown_text(cell, formats[column]);
-                let href = links[column]
-                    .and_then(|href| href(&row))
-                    .filter(|h| safe_href(h));
-                match href {
-                    Some(href) => {
-                        let a = child(&td, "a");
-                        let _ = a.set_attribute("href", href.trim());
-                        a.set_text_content(Some(&text));
-                    }
-                    None => td.set_text_content(Some(&text)),
-                }
-            }
-        }
+        table.set_inner_html(&table_html(data, &state, &order[..shown], picked));
 
         match self.scroller.first_element_child() {
             Some(old) => {
@@ -694,9 +630,93 @@ impl View {
 
         let note = note_text(&state.query, data.n_rows(), order.len(), shown);
         self.note.set_text_content(Some(&note));
-        drop(state);
-        mark_selected(&self.scroller, picked);
     }
+}
+
+/// The inside of the `<table>`: caption, header and the rows `rows` (indices
+/// into the data), as HTML. Every text and attribute is escaped, so cell
+/// text is never read as HTML. One string set in one call is several times
+/// quicker to draw than the same elements made one by one.
+fn table_html(data: &DTable, state: &State, rows: &[usize], picked: Option<usize>) -> String {
+    let mut html = String::with_capacity(64 * rows.len() * data.n_cols().max(1));
+    if !data.title().is_empty() {
+        html.push_str("<caption>");
+        html.push_str(&escape(data.title()));
+        html.push_str("</caption>");
+    }
+
+    html.push_str("<thead><tr>");
+    for (index, column) in data.columns().iter().enumerate() {
+        html.push_str("<th scope=\"col\"");
+        // Numbers are right-aligned so their digits line up.
+        if column.is_numeric() {
+            html.push_str(" class=\"dappr-number\"");
+        }
+        if let Some((sorted, descending)) = &state.sort {
+            if sorted == column.title() {
+                let order = if *descending {
+                    "descending"
+                } else {
+                    "ascending"
+                };
+                let _ = write!(html, " aria-sort=\"{order}\"");
+            }
+        }
+        let _ = write!(
+            html,
+            "><button type=\"button\" class=\"dappr-sort\" data-column=\"{index}\">{}</button></th>",
+            escape(column.title())
+        );
+    }
+    html.push_str("</tr></thead><tbody>");
+
+    let formats: Vec<Option<&Format>> = data
+        .columns()
+        .iter()
+        .map(|column| state.formats.get(column.title()))
+        .collect();
+    let links: Vec<Option<&Href>> = data
+        .columns()
+        .iter()
+        .map(|column| state.links.get(column.title()))
+        .collect();
+    // The row Tab goes to: the one picked if it is shown, else the first.
+    let focusable = picked
+        .filter(|picked| rows.contains(picked))
+        .or(rows.first().copied());
+    for &index in rows {
+        let Some(row) = data.row(index) else { continue };
+        html.push_str("<tr");
+        if state.clickable {
+            let tab_index = if Some(index) == focusable { 0 } else { -1 };
+            let _ = write!(html, " data-row=\"{index}\" tabindex=\"{tab_index}\"");
+            if Some(index) == picked {
+                html.push_str(" aria-current=\"true\"");
+            }
+        }
+        html.push('>');
+        for (column, cell) in row.cells().into_iter().enumerate() {
+            html.push_str(if matches!(cell, Cell::Number(_)) {
+                "<td class=\"dappr-number\">"
+            } else {
+                "<td>"
+            });
+            let text = escape(&shown_text(cell, formats[column]));
+            let href = links[column]
+                .and_then(|href| href(&row))
+                .filter(|h| safe_href(h));
+            match href {
+                Some(href) => {
+                    let _ = write!(html, "<a href=\"{}\">{text}</a>", escape(href.trim()));
+                }
+                None => html.push_str(&text),
+            }
+            html.push_str("</td>");
+        }
+        html.push_str("</tr>");
+    }
+    html.push_str("</tbody>");
+    html
 }
 
 /// The rows to show, as indices into the data: those that match the search,
@@ -710,17 +730,29 @@ fn rows_in_order(data: &DTable, state: &mut State) -> Vec<usize> {
     let mut order: Vec<usize> = if words.is_empty() || !state.searchable {
         (0..data.n_rows()).collect()
     } else {
-        let formats = &state.formats;
+        let formats: Vec<Option<&Format>> = data
+            .columns()
+            .iter()
+            .map(|column| state.formats.get(column.title()))
+            .collect();
         let haystack = state.haystack.get_or_insert_with(|| {
-            data.rows()
-                .map(|row| {
-                    row.cells()
-                        .into_iter()
-                        .zip(data.columns())
-                        .map(|(cell, column)| shown_text(cell, formats.get(column.title())))
-                        .collect::<Vec<_>>()
-                        .join("\u{1f}")
-                        .to_lowercase()
+            // Each row's cells as shown, in lower case, apart so that no
+            // word matches across two cells.
+            (0..data.n_rows())
+                .map(|index| {
+                    let mut text = String::new();
+                    for (column, format) in data.columns().iter().zip(&formats) {
+                        if !text.is_empty() {
+                            text.push('\u{1f}');
+                        }
+                        let shown = shown_text(&column.cells()[index], *format);
+                        if shown.is_ascii() {
+                            text.push_str(&shown.to_ascii_lowercase());
+                        } else {
+                            text.push_str(&shown.to_lowercase());
+                        }
+                    }
+                    text
                 })
                 .collect()
         });
@@ -801,6 +833,13 @@ fn child(parent: &HtmlElement, tag: &str) -> HtmlElement {
 fn shown_text(cell: &Cell, format: Option<&Format>) -> String {
     match (cell, format) {
         (Cell::Number(number), Some(format)) => format.apply(*number),
+        // Whole numbers, the most common, go the quick way (not -0, which is
+        // shown as it is).
+        (Cell::Number(number), None)
+            if number.fract() == 0.0 && number.abs() < 1e15 && *number != 0.0 =>
+        {
+            (*number as i64).to_string()
+        }
         (Cell::Number(number), None) if number.is_finite() && number.abs() < 1e15 => {
             const SCALE: f64 = 1e10;
             ((number * SCALE).round() / SCALE).to_string()
@@ -898,6 +937,48 @@ mod tests {
         table.push_row(("serde", 250_000_000));
         table.push_row(("tokio-util", 95_000_000));
         table
+    }
+
+    #[test]
+    fn the_html_escapes_every_text_and_marks_the_row_picked() {
+        let mut data = DTable::with_columns(&["<b>name</b>", "n"]);
+        data.push_row(("<script>alert(1)</script>", 3));
+        data.push_row(("Tom & \"Jerry\"", 4));
+        let data = data.titled("A <i>title</i>");
+        let mut state = state();
+        state.clickable = true;
+        let href: Href = Rc::new(|row: &Row| Some(format!("/a?q={}\"><x", row.number("n")?)));
+        state.links.insert("n".to_string(), href);
+        let html = table_html(&data, &state, &[1, 0], Some(0));
+        assert!(html.starts_with("<caption>A &lt;i&gt;title&lt;/i&gt;</caption>"));
+        assert!(html.contains(">&lt;b&gt;name&lt;/b&gt;</button>"));
+        assert!(html.contains("<td>&lt;script&gt;alert(1)&lt;/script&gt;</td>"));
+        assert!(html.contains("<td>Tom &amp; &quot;Jerry&quot;</td>"));
+        assert!(html.contains("<a href=\"/a?q=3&quot;&gt;&lt;x\">3</a>"));
+        assert!(!html.contains("<script") && !html.contains("<i>") && !html.contains("<x"));
+        // Rows in the order given; the one picked is current and takes Tab.
+        assert!(html.contains("<tr data-row=\"1\" tabindex=\"-1\">"));
+        assert!(html.contains("<tr data-row=\"0\" tabindex=\"0\" aria-current=\"true\">"));
+        assert!(html.find("data-row=\"1\"") < html.find("data-row=\"0\""));
+        assert!(html.contains("<th scope=\"col\" class=\"dappr-number\">"));
+        // Not picked, or picked but not shown: the first row takes Tab.
+        let html = table_html(&data, &state, &[1, 0], Some(7));
+        assert!(html.contains("<tr data-row=\"1\" tabindex=\"0\">"));
+        assert!(!html.contains("aria-current"));
+    }
+
+    #[test]
+    fn whole_numbers_are_shown_as_before() {
+        for (number, shown) in [
+            (300.0, "300"),
+            (-42.0, "-42"),
+            (0.0, "0"),
+            (-0.0, "-0"),
+            (2.5, "2.5"),
+        ] {
+            assert_eq!(shown_text(&Cell::Number(number), None), shown);
+        }
+        assert_eq!(shown_text(&Cell::Number(1e16), None), (1e16f64).to_string());
     }
 
     #[test]

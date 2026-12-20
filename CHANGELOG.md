@@ -169,6 +169,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   picks JSON, TSV or CSV from the file name or type; and `dapp.load_status`,
   a spinner while loading and an error notice with the reason on failure
   ([#31]).
+- `when_ready!(crates, downloads => ..)`, `computed!` for loads: a value
+  worked out once every source has arrived, as a `Signal<Loadable<_>>`
+  that fails as soon as one source fails and loads again whenever one does,
+  so one `load_status` covers them all. `Loadable::zip` combines two
+  values by the same rules. ([#50])
 - `Request`, for an API that wants more than a URL: `Request::post(url)` (or
   `get`, `put`, `patch`, `delete`) with `.header(name, value)`,
   `.json(&value)` (anything serde serializes; sets the `Content-Type`) or
@@ -187,6 +192,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
     `mailto:` or same-site addresses only;
   - `Table::row_clicked` and `Table::selected` follow the row clicked or
     picked with the keyboard, and mark it.
+  - drawing, sorting and searching are quicker: the rows are written as
+    one escaped string, whole numbers are written the quick way, and the
+    text searched is built once per row. With 200,000 rows, a sort or a
+    keystroke takes about 60 ms in Chromium, and the book's *How much data
+    fits* gives the numbers ([#50]);
 - Working with tables, each method giving a new table ([#49]):
   - `group_by(keys)`, by one column or several, then `count`, `sum`,
     `mean`, `median`, `min` or `max`, or several at once with
@@ -611,3 +621,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#47]: https://github.com/davidedelpapa/dappr/pull/47
 [#48]: https://github.com/davidedelpapa/dappr/pull/48
 [#49]: https://github.com/davidedelpapa/dappr/pull/49
+[#50]: https://github.com/davidedelpapa/dappr/pull/50

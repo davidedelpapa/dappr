@@ -1,6 +1,7 @@
 //! Macros for Signals and callbacks: values computed from Signals with
-//! [`computed!`](crate::computed) and [`live!`](crate::live), and closures
-//! with handles of their own with [`clone!`](crate::clone).
+//! [`computed!`](crate::computed) and [`live!`](crate::live), from several
+//! loads with [`when_ready!`](crate::when_ready), and closures with handles
+//! of their own with [`clone!`](crate::clone).
 use crate::communication::signals::Signal;
 
 /// A Signal computed from other Signals, recomputed whenever any of them
@@ -104,6 +105,95 @@ macro_rules! computed {
 
     ($($items:tt)+) => {
         $crate::computed!(@items [] $($items)+)
+    };
+}
+
+/// A value worked out from several things being loaded, once all of them
+/// have arrived: `when_ready!(crates, downloads => ..)`.
+///
+/// It is [`computed!`](crate::computed) for Signals of
+/// [`Loadable`](crate::prelude::Loadable)s, such as what
+/// [`fetch_table`](crate::prelude::fetch_table) gives. In the body, each name
+/// is that load's value. The result is itself a `Signal<Loadable<_>>`:
+///
+/// - ready, with the body's value, once every source is ready;
+/// - failed as soon as any source fails, with the first one's reason;
+/// - loading while any source is loading, and idle while any has not been
+///   asked for.
+///
+/// So one [`load_status`](crate::prelude::Dapp::load_status) covers them all,
+/// and the result loads again whenever any source does:
+///
+/// ```no_run
+/// use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// let name = dapp.text_input("Crate").with_value("serde".to_string()).value();
+/// let crates = fetch_table("data/crates.csv");
+/// let downloads = fetch_table(name.map(|name| format!("data/downloads/{name}.csv")));
+///
+/// let joined = when_ready!(crates, downloads => {
+///     downloads.left_join(&crates, "crate")
+/// });
+/// dapp.load_status(&joined); // one spinner, one error
+/// dapp.table(&joined);
+/// ```
+///
+/// As in `computed!`, a source that is not in a variable of its own takes a
+/// name in the list, `name = expression`, and anything else the body uses
+/// is moved into it. The body runs only when every source is ready, and
+/// gets its own copy of each value.
+///
+/// To combine two `Loadable` values rather than Signals, use
+/// [`Loadable::zip`](crate::prelude::Loadable::zip).
+#[macro_export]
+macro_rules! when_ready {
+    // Only names: the Signals are variables already.
+    ($($signal:ident),+ $(,)? => $body:expr) => {
+        $crate::computed!($($signal),+ => {
+            match $crate::data::load::__not_ready(&[$($signal.map(|_| ())),+]) {
+                ::std::option::Option::Some(waiting) => waiting,
+                ::std::option::Option::None => {
+                    $(
+                        let $crate::prelude::Loadable::Ready($signal) = $signal else {
+                            ::std::unreachable!()
+                        };
+                    )+
+                    $crate::prelude::Loadable::Ready($body)
+                }
+            }
+        })
+    };
+
+    // Some `name = expression`: gather the list one item at a time, then
+    // give each expression its name and go on as above.
+    (@items [$($done:tt)*] => $body:expr) => {
+        $crate::when_ready!(@bind [$($done)*] $body)
+    };
+    (@items [$($done:tt)*] $name:ident = $source:expr, $($rest:tt)*) => {
+        $crate::when_ready!(@items [$($done)* ($name = $source)] $($rest)*)
+    };
+    (@items [$($done:tt)*] $name:ident = $source:expr => $body:expr) => {
+        $crate::when_ready!(@bind [$($done)* ($name = $source)] $body)
+    };
+    (@items [$($done:tt)*] $name:ident, $($rest:tt)*) => {
+        $crate::when_ready!(@items [$($done)* ($name)] $($rest)*)
+    };
+    (@items [$($done:tt)*] $name:ident => $body:expr) => {
+        $crate::when_ready!(@bind [$($done)* ($name)] $body)
+    };
+    (@items [$($done:tt)*] $($rest:tt)*) => {
+        ::std::compile_error!(
+            "when_ready! lists Signals of Loadables by name, or as `name = expression`, then \
+             `=>` and the value: `when_ready!(crates, downloads => downloads.join(&crates, \"crate\"))`"
+        )
+    };
+    (@bind [$(($signal:ident $(= $source:expr)?))+] $body:expr) => {{
+        $($(let $signal = $source;)?)+
+        $crate::when_ready!($($signal),+ => $body)
+    }};
+
+    ($($items:tt)+) => {
+        $crate::when_ready!(@items [] $($items)+)
     };
 }
 
@@ -322,6 +412,75 @@ pub fn live_source<S: LiveSource + ?Sized>(source: &S) -> Signal<S::Value> {
 
 #[cfg(test)]
 mod tests {
+    use crate::prelude::Loadable;
+
+    #[test]
+    fn when_ready_waits_for_every_source() {
+        let names: Signal<Loadable<Vec<&str>>> = Signal::new(Loadable::Loading);
+        let counts: Signal<Loadable<Vec<i32>>> = Signal::new(Loadable::Idle);
+        let runs = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = runs.clone();
+        let rows = when_ready!(names, counts => {
+            seen.set(seen.get() + 1);
+            names.into_iter().zip(counts).map(|(n, c)| format!("{n}={c}")).collect::<Vec<_>>()
+        });
+        // Loading beats idle; the body has not run.
+        assert_eq!(rows.get(), Loadable::Loading);
+        names.set(Loadable::Ready(vec!["a", "b"]));
+        assert_eq!(rows.get(), Loadable::Idle);
+        counts.set(Loadable::Loading);
+        assert_eq!(rows.get(), Loadable::Loading);
+        assert_eq!(runs.get(), 0);
+        counts.set(Loadable::Ready(vec![1, 2]));
+        assert_eq!(
+            rows.get(),
+            Loadable::Ready(vec!["a=1".to_string(), "b=2".to_string()])
+        );
+        assert_eq!(runs.get(), 1);
+        // A failure shows at once, even while the other loads again.
+        names.set(Loadable::Loading);
+        counts.set(Loadable::Failed("404".into()));
+        assert_eq!(rows.get(), Loadable::Failed("404".into()));
+        names.set(Loadable::Failed("timeout".into()));
+        assert_eq!(rows.get(), Loadable::Failed("timeout".into()));
+        // The sources are still here: they were cloned, not moved.
+        assert!(names.get().error().is_some());
+    }
+
+    #[test]
+    fn when_ready_takes_named_expressions() {
+        let text: Signal<Loadable<String>> = Signal::new(Loadable::Ready("12".into()));
+        let factor = Signal::new(Loadable::Ready(2));
+        let product = when_ready!(
+            number = text.map(|t| t.map(|t| t.parse::<i32>().unwrap_or(0))),
+            factor
+            => number * factor
+        );
+        assert_eq!(product.get(), Loadable::Ready(24));
+        text.set(Loadable::Ready("5".into()));
+        assert_eq!(product.get(), Loadable::Ready(10));
+        let one = when_ready!(factor => factor + 1);
+        assert_eq!(one.get(), Loadable::Ready(3));
+    }
+
+    #[test]
+    fn zip_follows_the_same_order() {
+        let ready = Loadable::Ready(1);
+        assert_eq!(ready.zip(&Loadable::Ready("a")), Loadable::Ready((1, "a")));
+        assert_eq!(ready.zip(&Loadable::<i32>::Idle), Loadable::Idle);
+        assert_eq!(
+            Loadable::<i32>::Idle.zip(&Loadable::<i32>::Loading),
+            Loadable::Loading
+        );
+        assert_eq!(
+            Loadable::<i32>::Loading.zip(&Loadable::<i32>::Failed("x".into())),
+            Loadable::Failed("x".into())
+        );
+        assert_eq!(
+            Loadable::<i32>::Failed("first".into()).zip(&Loadable::<i32>::Failed("second".into())),
+            Loadable::Failed("first".into())
+        );
+    }
 
     #[test]
     fn live_fills_in_and_follows_its_signals() {

@@ -206,6 +206,45 @@ dapp.table(&sorted);
 `state.ready()`, `state.is_loading()` and `state.error()` answer the other
 common questions.
 
+## Waiting for several loads: `when_ready!`
+
+When a page needs two files, say a list of crates and one crate's daily
+downloads, `when_ready!` works out a value from both once both have arrived.
+It is [`computed!`](signals.md) for loads: in the body, each name is that
+load's value.
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let name = dapp.text_input("Crate").with_value("serde".to_string()).value();
+let crates = fetch_table("data/crates.csv");
+let downloads = fetch_table(name.map(|name| format!("data/downloads/{name}.csv")));
+
+let joined = when_ready!(crates, downloads => {
+    downloads.left_join(&crates, "crate")
+});
+dapp.load_status(&joined);   // one spinner, one error
+dapp.table(&joined);
+# }
+```
+
+The result is itself a `Signal<Loadable<…>>`:
+
+- **Ready**, with the body's value, once every source is ready. The body runs
+  only then.
+- **Failed** as soon as any source fails, with the first one's reason, so the
+  error shows without waiting for the others.
+- **Loading** while any source is loading, and **idle** while any has not been
+  asked for.
+
+When a source fetches again (here, when the crate's name changes), the result
+loads again with it, and the body runs once more when everything is back. As
+in `computed!`, a source that is not in a variable takes a name in the list:
+`when_ready!(prices, rates = fetch_table(&rates_url) => …)`.
+
+For two `Loadable` values rather than Signals, `a.zip(&b)` gives a
+`Loadable` of the pair, by the same rules.
+
 ## Either source
 
 An app can offer both, and use whichever the user picked:

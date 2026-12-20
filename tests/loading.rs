@@ -195,6 +195,43 @@ async fn test_fetch_reports_missing_files_and_bad_content() {
         .contains("invalid JSON"));
 }
 
+#[cfg(all(feature = "csv", feature = "json"))]
+#[wasm_bindgen_test]
+async fn test_when_ready_joins_two_fetches_and_reports_either_failure() {
+    let dapp = Dapp::new();
+    let crates = fetch_table(csv_url("crate,owner\nserde,dtolnay\ntokio,carllerche"));
+    let url = Signal::new(csv_url("crate,downloads\nserde,300\ntokio,200"));
+    let downloads = fetch_table(&url);
+    let joined = when_ready!(crates, downloads => downloads.left_join(&crates, "crate"));
+    let status = dapp.load_status(&joined);
+    let table = dapp.table(&joined);
+    assert_eq!(joined.get(), Loadable::Loading);
+
+    let ready = settled(&joined).await;
+    let ready = ready.ready().expect("both should load");
+    assert_eq!(ready.headers(), ["crate", "downloads", "owner"]);
+    assert_eq!(ready.get(1, "owner"), Some(&Cell::from("carllerche")));
+    assert!(status.get_element().hidden());
+    assert_eq!(
+        table
+            .get_element()
+            .query_selector_all("tbody tr")
+            .unwrap()
+            .length(),
+        2
+    );
+
+    // One source failing fails the whole, with its reason on the page.
+    url.set("/definitely-not-here-dappr.csv".to_string());
+    let failed = settled(&joined).await;
+    assert!(failed.error().is_some_and(|reason| reason.contains("404")));
+    assert!(is_error_notice(&status));
+
+    // And it recovers when that source loads again.
+    url.set(csv_url("crate,downloads\nserde,320"));
+    assert_eq!(settled(&joined).await.ready().map(DTable::n_rows), Some(1));
+}
+
 // ---- Requests -----------------------------------------------------------------
 
 /// Puts a stand-in for the browser's `fetch` in place for `test`: it records

@@ -149,6 +149,13 @@ Data types
 
 - REST APIs (fetch) -- OK (`fetch_table`, `fetch_text`, refetch on a URL or `Request` signal; `Request` with any method, headers, and a JSON or text body)
 
+- Waiting for several loads -- OK (`when_ready!`, one `Signal<Loadable<_>>`
+  from several, as Crate Pulse joins the crate list to a crate's downloads)
+
+- Large tables -- measured (10,000 to 200,000 rows: reading, grouping,
+  drawing, sorting, searching, memory; the book's "How much data fits"), and
+  the table's drawing and search made quicker
+
 Packaging
 
 - One Cargo feature per heavy component (csv, json, markdown, latex, ...) --
