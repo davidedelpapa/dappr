@@ -50,6 +50,35 @@ best ten in a small heap as the default matcher does, and measure on
 prefix check. Highlighting the matched letters in the list would help people
 see why a name came up.
 
+## Hiding a chart's "Show data"
+
+**What:** a way to leave out the "Show data" table under a chart, for
+example `.show_data(false)`. Crate Pulse shows a crate's weekly downloads as
+an area chart, with a table of its own below it that has the same numbers
+and the growth: "Show data" then repeats them.
+
+**Why it is here and not done:** Crate Pulse can do without it for now. The
+table is there on purpose, so that no value can only be read by hovering or
+by telling colours apart, and hiding it should stay the exception. Until
+then, an app can hide it with CSS, though that relies on a class name that
+is internal to Dappr:
+
+```css
+.no-chart-data .dappr-chart-data { display: none; }
+```
+
+with `chart.add_class("no-chart-data")` on the chart.
+
+**Sketch:** a chainable method on `Chart`, on by default, that hides the
+`<details class="dappr-chart-data">` built in `src/components/chart.rs`. Its
+documentation should say to turn it off only where the page shows the values
+some other way.
+
+**Or, further:** let "Show data" carry more than what is plotted, with extra
+columns (the growth) and formats as `Table::format` has them. An app would
+then not need a second table at all. More work, and the switch does not rule
+it out.
+
 ## From rustream, not yet brought over
 
 Rustream (https://codeberg.org/davidedelpapa/rustream) was the first version
