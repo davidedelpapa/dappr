@@ -78,6 +78,24 @@ dapp.text(live!("That is {}", label));
 The closure receives a reference to the new value; whatever it returns is the
 derived value. Chains of `map` are fine.
 
+## Only real changes: `distinct`
+
+`set` tells everyone listening even when the new value equals the old one, and
+`map` passes that on. For text on the page it makes no difference. Before
+something slow, such as a fetch, `distinct` lets only real changes through:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let search = dapp.text_input("Crate").value();
+// Typing a space after the name changes the text, not the URL.
+let url = search.map(|name| format!("api/crates/{}.json", name.trim()));
+let releases = fetch_table(url.distinct());   // fetched once per URL
+# }
+```
+
+It works for any value that can be compared with `==`.
+
 ## Two at once: `zip`
 
 `zip` pairs two Signals into a Signal of a tuple, updated when either changes:
@@ -234,8 +252,8 @@ You rarely have to think about this, but it is good to know:
 
 - A Signal lives while something uses it: a handle you hold, a component
   showing it, or a `Subscription` on it.
-- A derived Signal (`map`, `zip`, `computed!`) keeps its sources alive, never
-  the other way round. When nothing uses it any more, it stops listening and is
+- A derived Signal (`map`, `distinct`, `zip`, `computed!`) keeps its sources
+  alive, never the other way round. When nothing uses it any more, it stops listening and is
   freed.
 - A component's link to a Signal lasts while the component is on the page.
 

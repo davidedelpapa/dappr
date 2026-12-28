@@ -34,7 +34,7 @@ struct Inner<T> {
 /// to it (a [`Subscription`] counts as a handle).
 ///
 /// A Signal derived from others ([`map`](Signal::map), [`zip`](Signal::zip),
-/// `computed!`) keeps its sources alive, never the other way round. So when
+/// [`distinct`](Signal::distinct), `computed!`) keeps its sources alive, never the other way round. So when
 /// the last thing using a derived Signal goes away -- a component removed
 /// from the page, a handle dropped -- the derived Signal stops listening to
 /// its sources and is freed, and nothing is left behind on them.
@@ -337,6 +337,39 @@ impl<T: Clone + 'static> Signal<T> {
         derived
     }
 
+    /// A new Signal that follows this one only when the value really changes:
+    /// a [`set`](Signal::set) to the value it already has is not passed on.
+    ///
+    /// `set` always notifies, and [`map`](Signal::map) passes that on, which
+    /// costs nothing worth saving for a line of text. Use `distinct` before
+    /// something slow, such as a fetch:
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let search = dapp.text_input("Crate").value();
+    /// // Typing a space after the name changes the text, not the URL.
+    /// let url = search.map(|name| format!("api/crates/{}.json", name.trim()));
+    /// let releases = fetch_table(url.distinct());
+    /// ```
+    ///
+    /// Two values are the same when `==` says so.
+    pub fn distinct(&self) -> Signal<T>
+    where
+        T: PartialEq,
+    {
+        let derived = Signal::new(self.get());
+        let target = derived.downgrade();
+        derived.keep(self.subscribe(move |value| {
+            if let Some(derived) = target.upgrade() {
+                if derived.with(|current| current != value) {
+                    derived.set(value.clone());
+                }
+            }
+        }));
+        derived
+    }
+
     /// This Signal's value as text, written as `format!("{}")` would write
     /// it, and kept up to date. This is how a Signal of your own type is
     /// shown as text:
@@ -583,12 +616,38 @@ mod tests {
         assert_eq!(*seen.borrow(), vec![25.0, 10.0]);
     }
 
+    /// `distinct` passes a value on when it differs from the last one.
+    #[test]
+    fn distinct_follows_real_changes_only() {
+        let picked = Signal::new(vec!["serde"]);
+        let first = picked.map(|names| names[0]);
+        let only_changes = first.distinct();
+        let seen = |signal: &Signal<&'static str>| {
+            let seen = Rc::new(RefCell::new(Vec::new()));
+            let seen_in = Rc::clone(&seen);
+            let sub = signal.subscribe(move |v| seen_in.borrow_mut().push(*v));
+            (seen, sub)
+        };
+        let (every_set, _every) = seen(&first);
+        let (changes, _changes) = seen(&only_changes);
+
+        picked.update(|names| names.push("tokio")); // still serde first
+        picked.set(vec!["rand"]);
+        picked.set(vec!["rand"]);
+        picked.set(vec!["serde"]); // back to an earlier value: a change
+        assert_eq!(*every_set.borrow(), ["serde", "rand", "rand", "serde"]);
+        assert_eq!(*changes.borrow(), ["rand", "serde"]);
+        assert_eq!(only_changes.get(), "serde");
+    }
+
     // ---- Lifetimes ----
 
     /// A derived Signal nobody uses any more leaves nothing on its source.
     #[test]
     fn test_dropping_a_derived_signal_unsubscribes_from_its_source() {
         let source = Signal::new(1);
+        assert_eq!(source.subscriber_count(), 0);
+        drop(source.distinct());
         assert_eq!(source.subscriber_count(), 0);
         let doubled = source.map(|v| v * 2);
         assert_eq!(source.subscriber_count(), 1);

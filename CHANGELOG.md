@@ -111,6 +111,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   type).
 - `Signal::map` and `Signal::zip` derive values from inputs; `computed!`
   derives one from any number of signals.
+- `Signal::distinct` follows a Signal only when its value really changes, so
+  that setting the value it already has does not, for instance, fetch a URL
+  again: `fetch_table(url.distinct())` ([#59]).
 - `computed!` also takes `name = expression` in its list, for a Signal that
   is not in a variable of its own, such as a field's `.value()`, mixed freely
   with plain names: `computed!(price, units = quantity.value() => ..)`. The
@@ -702,3 +705,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#55]: https://github.com/davidedelpapa/dappr/pull/55
 [#57]: https://github.com/davidedelpapa/dappr/pull/57
 [#58]: https://github.com/davidedelpapa/dappr/pull/58
+[#59]: https://github.com/davidedelpapa/dappr/pull/59

@@ -446,3 +446,32 @@ async fn test_fetch_follows_a_url_signal_and_drives_the_page() {
     assert_eq!(data.get(), Loadable::Idle);
     assert_eq!(cells(), Vec::<String>::new());
 }
+
+/// Setting the same URL again fetches again, unless `distinct` is in between.
+#[cfg(feature = "csv")]
+#[wasm_bindgen_test]
+async fn test_distinct_fetches_each_url_once() {
+    with_recorded_fetch(|| async {
+        let picked = Signal::new(vec!["serde"]);
+        let url = picked.map(|names| format!("/api/{}.csv", names[0]));
+        let requests = || sent().matches("/api/serde.csv").count();
+
+        let table = fetch_table(url.distinct());
+        settled(&table).await.ready().unwrap();
+        picked.update(|names| names.push("tokio"));
+        settled(&table).await.ready().unwrap();
+        assert_eq!(requests(), 1);
+        picked.set(vec!["tokio"]);
+        settled(&table).await.ready().unwrap();
+        assert!(sent().contains("/api/tokio.csv"), "{}", sent());
+        drop(table);
+
+        let every_time = fetch_table(&url);
+        settled(&every_time).await.ready().unwrap();
+        picked.set(vec!["serde"]);
+        picked.set(vec!["serde"]);
+        settled(&every_time).await.ready().unwrap();
+        assert_eq!(requests(), 3);
+    })
+    .await;
+}

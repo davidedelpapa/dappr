@@ -110,7 +110,8 @@ Rows: `number`, `text`, `bool`, `get`, `cells`.
 
 ## Signals
 
-`Signal::new`, `get`, `set`, `update(|v| ..)`, `map`, `zip`, `subscribe`
+`Signal::new`, `get`, `set`, `update(|v| ..)`, `map`, `zip`, `distinct`
+(passes on only real changes), `subscribe`
 (→ `Subscription`: keep it or `.detach()`), `set_after_delay`,
 `subscriber_count`,
 `computed!(a, b => expr)` (or `computed!(a, n = field.value() => expr)`),
