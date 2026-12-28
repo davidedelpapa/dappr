@@ -215,6 +215,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   - in debug builds, a `format`, `link` or `sort_by` for a column the data
     does not have is reported in the browser's console, with the columns
     there are, instead of doing nothing silently ([#57]);
+  - `Table::page_size` shows a long table in pages, with Previous and Next
+    buttons and a note of the rows shown. Searching and sorting cover every
+    row and go back to the first page, and a row the app picks with
+    `selected` is shown on its page ([#58]);
 - Working with tables, each method giving a new table ([#49]):
   - `group_by(keys)`, by one column or several, then `count`, `sum`,
     `mean`, `median`, `min` or `max`, or several at once with
@@ -697,3 +701,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#54]: https://github.com/davidedelpapa/dappr/pull/54
 [#55]: https://github.com/davidedelpapa/dappr/pull/55
 [#57]: https://github.com/davidedelpapa/dappr/pull/57
+[#58]: https://github.com/davidedelpapa/dappr/pull/58

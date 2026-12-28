@@ -37,6 +37,7 @@ Content
   - sorting by header, search, formats per column, links in cells and
     clickable rows -- OK (`.sort_by()`, `.search()`, `.format()`, `.link()`,
     `.row_clicked()`, `.selected()`)
+  - pages for long tables -- OK (`.page_size()`)
 
 - Toc, built automatically from the page's titles and headers *(rustream: `<Page>` + `<Toc>`)*
 

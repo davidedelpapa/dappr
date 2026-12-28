@@ -44,7 +44,8 @@ impl Dapp {
     /// dapp.table(best_first.value().map(move |desc| scores.sort_by("score", *desc)));
     /// ```
     ///
-    /// Long tables show their first 1000 rows; chain `.max_rows(n)` to change that.
+    /// Long tables show their first 1000 rows; chain `.page_size(n)` to split
+    /// them into pages, or `.max_rows(n)` to change how many are shown.
     pub fn table(&self, source: impl IntoSignal<DTable>) -> Table {
         let table = Table::new(source);
         self.append(table.element());

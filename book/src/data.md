@@ -198,15 +198,15 @@ dapp.table(&orders);
 - A table wider than the page scrolls sideways inside its box.
 - The table's title, if it has one, is its caption:
   `dapp.table(orders.titled("Orders"))`.
-- Only the first 1,000 rows are drawn, with a note saying so; change that with
-  `.max_rows(n)`.
+- Only the first 1,000 rows are drawn, with a note saying so. Give a long table
+  pages with `.page_size(n)`, or change the limit with `.max_rows(n)`.
 - Cell text is always shown as text, never as HTML, so any data is safe to show.
 - **Click a column's header to sort by it.** Numbers go largest first and text
   from A to Z; a second click turns the order around, and a third brings back
   the data's own order. Missing values stay last either way. The data itself
   is untouched.
 
-### Searching, formats, links and clicks
+### Searching, pages, formats, links and clicks
 
 Chain what a table needs:
 
@@ -217,6 +217,7 @@ let board = dapp
     .table(&crates)
     .sort_by("downloads", true)               // starts sorted, largest first
     .search()                                 // a search box above the table
+    .page_size(25)                            // 25 rows at a time
     .format("downloads", Format::Compact)     // 312M
     .format("share", Format::Percent(1))      // 12.5%
     .link("crate", |row| {
@@ -237,6 +238,12 @@ board.row_clicked(clone!(picked => move |row| {
 - **`.search()`** keeps the rows that contain every word typed, in any column,
   ignoring case. It searches the text as shown (`312m` finds `312M`), and the
   note below the table says how many rows match.
+- **`.page_size(n)`** shows `n` rows at a time, with *Previous* and *Next*
+  below the table and a note such as "Rows 1–25 of 1,000". Searching and
+  sorting cover every row, not only the page shown, and go back to the first
+  page, as new data does. The 1,000 rows a table is otherwise limited to no
+  longer apply; with a `.max_rows(100)` of your own, the pages cover the first
+  100. If every row fits on one page, there are no buttons.
 - **`.format(column, …)`** writes a column's numbers: `Format::Compact`
   (`312M`), `Format::Decimals(2)` (`1,234.50`), `Format::Percent(1)`
   (`0.125` as `12.5%`), or your own with
@@ -323,8 +330,8 @@ What follows from it:
   no more than one of the daily or weekly totals, and draws far quicker. Do it
   in the app with [`group_by` and `dates_to`](transform.md), or ahead of time,
   in the job that makes the file, so the visitor downloads less.
-- **A smaller `.max_rows(n)`** makes every redraw quicker, for a table that
-  changes as the visitor types or drags a slider.
+- **Pages, or a smaller `.max_rows(n)`,** make every redraw quicker, for a
+  table that changes as the visitor types or drags a slider.
 - **Memory** is about 33 MB per million cells of short values like these,
   text included; every new table a method returns takes its own share while
   it is kept. WebAssembly can use 4 GB at most, and a phone gives much less.

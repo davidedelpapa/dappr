@@ -4,7 +4,7 @@ The whole shape of a data app in one file: load a table, filter it from the side
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
-  <img alt="Orders explorer: filters in the sidebar, with the order picked below them, three headline figures (60 orders, 211 units, 15.2K revenue) and the orders table, sorted by revenue" src="screenshot-light.png">
+  <img alt="Orders explorer: filters in the sidebar, with the order picked below them, three headline figures (60 orders, 211 units, 15.2K revenue) and the first page of the orders table, sorted by units" src="screenshot-light.png">
 </picture>
 
 ## What it shows
@@ -14,7 +14,7 @@ The whole shape of a data app in one file: load a table, filter it from the side
 - The sidebar's choices come from the data itself (`unique()` over a column).
 - `in_address` keeps the region and the search text in the page's address (`?region=North&product=kettle`), so a link opens the explorer as it was shared.
 - `computed!` recomputes the table from four inputs at once: region, search text, minimum units and returned orders.
-- The table sorts by a column when its header is clicked, writes money with two decimals (`Format::Decimals(2)`), and `selected()` follows the order clicked, shown in the sidebar.
+- The table sorts by a column when its header is clicked, writes money with two decimals (`Format::Decimals(2)`), and `selected()` follows the order clicked, shown in the sidebar. `page_size(8)` shows 8 orders at a time.
 - `dapp.metric` shows headline figures that follow the filtered table, shortened with `format_compact`.
 
 ## The heart of it
@@ -55,7 +55,8 @@ orders_col.metric("Orders", shown.map(|table| table.n_rows()));
 let table = dapp
     .table(&shown)
     .format("unit_price", Format::Decimals(2))
-    .format("revenue", Format::Decimals(2));
+    .format("revenue", Format::Decimals(2))
+    .page_size(8);
 
 // The order clicked (or picked with the keyboard), in the sidebar.
 let picked = table.selected();
