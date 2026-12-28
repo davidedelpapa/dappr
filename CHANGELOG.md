@@ -621,6 +621,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   the read-out and the "Show data" table. They now take the y label's
   name. ([#20])
 - `format_compact` kept two decimals below 10,000, so a metric could read
+- Years on a chart's x-axis were written `2,024`, with ticks at `2,024.5`
+  when there were only a few. Whole numbers from 1000 to 2999 are now read as
+  years: `2024`, with no tick between two of them. A line chart of a single
+  number on x now labels it. ([#60])
   `15.2K`, then `5,168.6` once filtered. Figures from 1,000 are now whole
   (`5,169`), from 100 they keep one decimal, and below that two. ([#20])
 - In Markdown, the full stop or comma after an inline equation could wrap
@@ -712,3 +716,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#57]: https://github.com/davidedelpapa/dappr/pull/57
 [#58]: https://github.com/davidedelpapa/dappr/pull/58
 [#59]: https://github.com/davidedelpapa/dappr/pull/59
+[#60]: https://github.com/davidedelpapa/dappr/pull/60
