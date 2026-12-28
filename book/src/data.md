@@ -256,6 +256,19 @@ board.row_clicked(clone!(picked => move |row| {
   be reached with Tab and the arrow keys and picked with `Enter`. A click on a
   link in a cell follows the link.
 
+Column names are matched exactly, capitals included. If the data has no such
+column, the table is drawn without that format, link or order, and in debug
+builds (`trunk serve`) the browser's console says so:
+
+```text
+dappr: .format("download", ..) does nothing: the table has no column "download".
+Its columns are "crate", "downloads", "share".
+```
+
+Each name is checked once, when the table first has rows. If a column is only
+there some of the time, as after a `pivot` on what the viewer picked, you can
+ignore the message.
+
 ### A table that follows the inputs
 
 Give `table` a `Signal<DTable>` and it redraws whenever the signal changes:

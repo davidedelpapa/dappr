@@ -212,6 +212,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
     text searched is built once per row. With 200,000 rows, a sort or a
     keystroke takes about 60 ms in Chromium, and the book's *How much data
     fits* gives the numbers ([#50]);
+  - in debug builds, a `format`, `link` or `sort_by` for a column the data
+    does not have is reported in the browser's console, with the columns
+    there are, instead of doing nothing silently ([#57]);
 - Working with tables, each method giving a new table ([#49]):
   - `group_by(keys)`, by one column or several, then `count`, `sum`,
     `mean`, `median`, `min` or `max`, or several at once with
@@ -693,3 +696,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#53]: https://github.com/davidedelpapa/dappr/pull/53
 [#54]: https://github.com/davidedelpapa/dappr/pull/54
 [#55]: https://github.com/davidedelpapa/dappr/pull/55
+[#57]: https://github.com/davidedelpapa/dappr/pull/57

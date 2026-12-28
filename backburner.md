@@ -93,6 +93,26 @@ Listed so it is a decision, not an oversight.
   whose machine has none (about 400 KB). Without one, brackets do not stretch.
 - **A sparkline in the metric tile**, showing the recent trend.
 - **Syntax highlighting** for code blocks in Markdown.
+- **The panic test's hook hides other tests' panics** (after 0.1.0). In
+  `src/app/panic.rs`, `a_panic_is_described_by_its_message_and_place` sets
+  a global panic hook for a moment. A test that fails on another thread in
+  that moment loses its message from the test output; it still fails. The
+  fix: keep the hook that was there and hand it every panic from another
+  thread.
+
+  ```rust
+  let previous = std::panic::take_hook();
+  let this_test = std::thread::current().id();
+  std::panic::set_hook(Box::new(move |info| {
+      if std::thread::current().id() == this_test {
+          SEEN.with(|seen| seen.borrow_mut().push(describe(info)));
+      } else {
+          previous(info);
+      }
+  }));
+  // ... the two catch_unwind calls, as now ...
+  let _ = std::panic::take_hook(); // back to the default hook
+  ```
 
 ## Mermaid diagrams
 
