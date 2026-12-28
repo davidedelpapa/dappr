@@ -1229,3 +1229,79 @@ fn stacked_bars_on_a_log_scale_reach_their_totals() {
     let ticks = tick_labels(&plot.svg);
     assert!(ticks.contains(&"100".to_string()) && ticks.contains(&"1,000".to_string()));
 }
+
+/// The labels along x, in order.
+fn x_labels(plot: &Plot) -> Vec<String> {
+    let ticks = plot.svg.split("dappr-chart-ticks").nth(1).unwrap();
+    let ticks = ticks.split("</g>").next().unwrap();
+    ticks
+        .split("<text ")
+        .filter(|text| text.contains("text-anchor=\"middle\""))
+        .map(|text| text.split(['>', '<']).nth(1).unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn years_on_x_are_written_plainly_and_never_halved() {
+    let mut table = DTable::with_columns(&["year", "crates"]);
+    for (year, crates) in [(2024, 1500), (2025, 1800), (2026, 2100)] {
+        table.push_row((year, crates));
+    }
+    for kind in [ChartKind::Line, ChartKind::Area, ChartKind::Bar] {
+        let plot = render(&ChartSpec::new(kind, "year", &["crates"]), &table, 900.0);
+        assert_eq!(x_labels(&plot), ["2024", "2025", "2026"], "{kind:?}");
+        let rows: Vec<&str> = plot
+            .layout
+            .as_ref()
+            .unwrap()
+            .rows
+            .iter()
+            .map(|row| row.label.as_str())
+            .collect();
+        assert_eq!(rows, ["2024", "2025", "2026"], "{kind:?}");
+        // The values keep their separators.
+        assert!(plot.svg.contains(">1,500<") || plot.svg.contains(">2,000<"));
+    }
+
+    // One year has a label too.
+    let one = table.filter(|row| row.number("year") == Some(2025.0));
+    let plot = render(
+        &ChartSpec::new(ChartKind::Line, "year", &["crates"]),
+        &one,
+        900.0,
+    );
+    assert_eq!(x_labels(&plot), ["2025"]);
+
+    // Numbers that are not years keep theirs.
+    table.push_row((3000, 2500));
+    let plot = render(
+        &ChartSpec::new(ChartKind::Bar, "year", &["crates"]),
+        &table,
+        900.0,
+    );
+    assert_eq!(x_labels(&plot), ["2,024", "2,025", "2,026", "3,000"]);
+}
+
+#[test]
+fn years_are_written_plainly_on_sideways_bars_and_histograms() {
+    let mut table = DTable::with_columns(&["year", "crates"]);
+    for i in 0..40 {
+        table.push_row((2000 + i % 25, 1500 + i));
+    }
+    let mut sideways = ChartSpec::new(ChartKind::Bar, "year", &["crates"]);
+    sideways.horizontal = true;
+    let plot = render(&sideways, &table.head(3), 600.0);
+    assert!(plot.svg.contains(">2001<") && !plot.svg.contains("2,001"));
+
+    let plot = render(
+        &ChartSpec::new(ChartKind::Histogram, "year", &[]),
+        &table,
+        600.0,
+    );
+    assert!(
+        plot.layout.as_ref().unwrap().rows[0]
+            .label
+            .starts_with("2000 \u{2013} 200")
+    );
+    assert!(plot.svg.contains(">2000<") && !plot.svg.contains("2,000"));
+}

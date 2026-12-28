@@ -776,7 +776,7 @@ async fn test_a_format_writes_the_values_everywhere() {
     press(&chart, "Home");
     assert_eq!(
         tooltip(&chart).unwrap(),
-        vec!["2,024", "4.8% growth", "10.0% share"]
+        vec!["2024", "4.8% growth", "10.0% share"]
     );
     // The value axis comes first, with the decimals its round ticks need.
     let ticks = texts(el, "svg text");

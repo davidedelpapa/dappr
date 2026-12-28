@@ -68,6 +68,22 @@ pub fn format_value(value: f64) -> String {
     group_thousands(&cleaned.to_string())
 }
 
+/// Whether the numbers on x are years: whole numbers from 1000 to 2999, every
+/// one. Other numbers can look like that too (metres, calories), but all it
+/// costs them is a comma.
+pub(super) fn are_years(numbers: &[f64]) -> bool {
+    !numbers.is_empty()
+        && numbers
+            .iter()
+            .all(|n| (1000.0..3000.0).contains(n) && n.fract() == 0.0)
+}
+
+/// A number on x as written by the functions above and below, or without
+/// its separators when x is [years](are_years): `2024`, not `2,024`.
+pub(super) fn on_x(text: String, years: bool) -> String {
+    if years { text.replace(',', "") } else { text }
+}
+
 /// A number shortened for a headline figure: `12.9K`, `4.2M` and `1.3B` from
 /// ten thousand, and below that in full, whole from a thousand (`1,284`),
 /// with one decimal from a hundred (`252.7`) and two below (`5.68`). A figure
@@ -204,6 +220,18 @@ pub(super) fn format_tick(value: f64, step: f64, compact: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn years_are_told_from_other_numbers() {
+        assert!(are_years(&[2024.0, 1066.0, 2999.0]));
+        assert!(!are_years(&[2024.0, 2024.5]));
+        assert!(!are_years(&[2024.0, 3000.0]));
+        assert!(!are_years(&[999.0, 2024.0]));
+        assert!(!are_years(&[2024.0, f64::NAN]));
+        assert!(!are_years(&[]));
+        assert_eq!(on_x(format_value(2024.0), true), "2024");
+        assert_eq!(on_x(format_value(2024.0), false), "2,024");
+    }
 
     #[test]
     fn numbers_are_formatted_for_reading() {

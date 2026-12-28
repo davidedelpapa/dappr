@@ -2,8 +2,8 @@
 use super::bars::{bar_path, render_horizontal_bars, stack};
 use super::dates::{parse_date, parse_date_with, time_ticks, written_offset};
 use super::format::{
-    escape, format_log_tick, format_tick, format_value, left_out_note, shorten, text_width,
-    ticks_in_format,
+    are_years, escape, format_log_tick, format_tick, format_value, left_out_note, on_x, shorten,
+    text_width, ticks_in_format,
 };
 use super::histogram::bins_of;
 use super::scale::{Scale, log_ticks, nice_ticks, padded, whole_ticks};
@@ -130,6 +130,7 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
     // x as numbers, when it can be placed on a number line: numbers as they
     // are, dates as days. (A bar chart never does this: its x is categories.)
     let numeric_x = x_column.is_numeric();
+    let years = are_years(&x_column.numbers());
     let cells = x_column.cells();
     let date_x = !numeric_x
         && cells.iter().any(|cell| !cell.is_null())
@@ -342,13 +343,13 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
                 let compact_x = x_max >= 10_000.0;
                 edges
                     .iter()
-                    .map(|&i| format_log_tick(bins.edge(i), compact_x))
+                    .map(|&i| on_x(format_log_tick(bins.edge(i), compact_x), years))
                     .collect()
             } else {
                 let compact_x = x_min.abs().max(x_max.abs()) >= 1_000_000.0;
                 edges
                     .iter()
-                    .map(|&i| format_tick(bins.edge(i), bins.step, compact_x))
+                    .map(|&i| on_x(format_tick(bins.edge(i), bins.step, compact_x), years))
                     .collect()
             };
             // How far apart neighbouring labels are, in pixels.
@@ -390,21 +391,29 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
             } else {
                 Vec::new()
             };
-            if log_ticks_within.len() >= 2 {
+            if x_min == x_max {
+                // One value: a round tick next to it would be off the axis.
+                vec![(scale.at(x_min), on_x(format_value(x_min), years))]
+            } else if log_ticks_within.len() >= 2 {
                 let compact_x = x_max >= 10_000.0;
                 log_ticks_within
                     .into_iter()
-                    .map(|v| (scale.at(v), format_log_tick(v, compact_x)))
+                    .map(|v| (scale.at(v), on_x(format_log_tick(v, compact_x), years)))
                     .collect()
             } else {
                 // Even ticks; also on a log scale whose values are too close
                 // together for two of its round ticks.
-                let (first, step, count) = nice_ticks(x_min, x_max, target);
+                let (first, step, count) = if years {
+                    // No tick in the middle of a year.
+                    whole_ticks(x_min, x_max, target)
+                } else {
+                    nice_ticks(x_min, x_max, target)
+                };
                 let compact_x = x_min.abs().max(x_max.abs()) >= 1_000_000.0;
                 (0..count)
                     .map(|i| first + step * i as f64)
                     .filter(|v| within(*v, step * 1e-9))
-                    .map(|v| (scale.at(v), format_tick(v, step, compact_x)))
+                    .map(|v| (scale.at(v), on_x(format_tick(v, step, compact_x), years)))
                     .collect()
             }
         };
@@ -423,11 +432,11 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
             let label = match &histogram {
                 Some(bins) => format!(
                     "{} \u{2013} {}",
-                    format_value(bins.shown_edge(position)),
-                    format_value(bins.shown_edge(position + 1))
+                    on_x(format_value(bins.shown_edge(position)), years),
+                    on_x(format_value(bins.shown_edge(position + 1)), years)
                 ),
                 None => match &cells[i] {
-                    Cell::Number(number) => format_value(*number),
+                    Cell::Number(number) => on_x(format_value(*number), years),
                     other => other.to_string(),
                 },
             };

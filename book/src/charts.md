@@ -154,6 +154,11 @@ Without it, the read-out and the table give the numbers in full. The axis has
 round numbers, so it writes no more decimals than they need (`5%`), and
 shortens large ones on its own (`40M`) whatever the format.
 
+The format is for the values, not for what is on x. Numbers there get
+thousands separators (`1,500`), unless they are years: when every x is a whole
+number from 1000 to 2999, they are written plainly (`2026`), and no tick falls
+in the middle of a year.
+
 ## Dates on the x-axis
 
 When the x column holds dates, line, area and scatter charts place them on a

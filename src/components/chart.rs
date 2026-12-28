@@ -429,7 +429,7 @@ impl Chart {
     ///
     /// The axis has round numbers, so it writes no more decimals than they
     /// need (`5%`), and shortens large ones on its own (`40M`) whatever the
-    /// format. What is on x is written as it is, numbers included.
+    /// format. What is on x is not a value and keeps its own look.
     pub fn format(self, format: Format) -> Self {
         self.update(|state| state.spec.format = Some(format))
     }

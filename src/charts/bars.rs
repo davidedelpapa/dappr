@@ -1,8 +1,8 @@
 //! Bars: stacking, the shape of one bar segment, and bar charts turned on
 //! their side.
 use super::format::{
-    escape, format_log_tick, format_tick, format_value, left_out_note, shorten, text_width,
-    ticks_in_format,
+    are_years, escape, format_log_tick, format_tick, format_value, left_out_note, on_x, shorten,
+    text_width, ticks_in_format,
 };
 use super::render::{join_notes, message};
 use super::scale::{Scale, log_ticks, nice_ticks};
@@ -171,11 +171,12 @@ pub(super) fn render_horizontal_bars(spec: &ChartSpec, data: &DTable, width: f64
     }
 
     // ---- Labels down the left, at most 40% of the width ----
+    let years = are_years(&category_column.numbers());
     let labels: Vec<String> = category_column
         .cells()
         .iter()
         .map(|cell| match cell {
-            Cell::Number(number) => format_value(*number),
+            Cell::Number(number) => on_x(format_value(*number), years),
             other => other.to_string(),
         })
         .collect();
