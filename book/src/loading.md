@@ -92,10 +92,61 @@ dapp.table(&data);
 # }
 ```
 
+### A list of URLs: `fetch_tables`
+
+To compare a few crates, or years, or cities, an app needs one file for each,
+and the list changes as the user picks. `fetch_tables` takes a list of URLs, or
+a Signal of one, and gives one `Loadable` per URL, in the same order:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let picked = dapp
+    .multiselect("Compare", &["serde", "tokio", "rand"])
+    .value();
+let urls = picked.map(|names| {
+    names.iter().map(|name| format!("downloads/{name}.csv")).collect::<Vec<_>>()
+});
+
+let answers = fetch_tables(&urls);             // a Signal<Vec<Loadable<DTable>>>
+
+// One long table, from the answers that are there.
+let downloads = picked.zip(&answers).map(|(names, answers)| {
+    let mut all = DTable::new();
+    for (name, answer) in names.iter().zip(answers) {
+        if let Some(table) = answer.ready() {
+            all = all.append(&table.with_column("crate", |_| *name));
+        }
+    }
+    all
+});
+dapp.line_chart(&downloads, "date", "downloads").series_by("crate");
+# }
+```
+
+- When the list changes, **only what is new to it is fetched**. What stays
+  keeps its answer, wherever it is in the list now. What is taken out is
+  forgotten, and fetched again if it comes back.
+- Each answer shows as soon as it arrives, so here the chart gets a line at a
+  time. One that fails is `Failed` on its own, and the others are not affected.
+  It is not tried again while it stays in the list.
+- An empty URL is `Idle`, and a URL listed twice is fetched once.
+
+`Loadable::all` turns the answers into one `Loadable` of them all: ready once
+every one is, and failed as soon as one is. Use it to wait for them all, or for
+one spinner and one error:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, answers: Signal<Vec<Loadable<DTable>>>) {
+dapp.load_status(&answers.map(|answers| Loadable::all(answers)));
+# }
+```
+
 ### Text instead of a table
 
 `fetch_text(url)` gives a `Signal<Loadable<String>>`, for anything that is not
-a table.
+a table, and `fetch_texts(urls)` does so for a list.
 
 ### Sending a request: POST, headers, a body
 
@@ -135,9 +186,9 @@ dapp.table(&sales);
   struct or `serde_json::json!({ .. })`, and sets `Content-Type:
   application/json`; `.body(text)` sends text as it is.
 
-`fetch_text` takes a `Request` too. In your own `async` code,
-`request.send().await` sends one and gives the text of the answer, or a
-`DataError::Fetch` saying what went wrong:
+`fetch_text` takes a `Request` too, and `fetch_tables` and `fetch_texts` a list
+of them. In your own `async` code, `request.send().await` sends one and gives
+the text of the answer, or a `DataError::Fetch` saying what went wrong:
 
 ```rust
 # use dappr::prelude::*;

@@ -119,12 +119,15 @@ Rows: `number`, `text`, `bool`, `get`, `cells`.
 `live!("template", a, b)`.
 Callbacks: `clone!(a, b => move || ..)` (or `clone!(a, n = button.clicks() => move || ..)`)
 gives the closure clones of its own.
-Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`; in
-place of a URL, a `Request`: `Request::post(url)` (or `get`, `put`,
-`patch`, `delete`) with `.header(name, value)`, `.json(&value)` or
+Loading: `fetch_table(url)`, `fetch_text(url)` → `Signal<Loadable<..>>`;
+`fetch_tables(urls)`, `fetch_texts(urls)` → `Signal<Vec<Loadable<..>>>`, one
+per URL, fetching only what is new to the list; `Loadable::all(&answers)` makes
+them one. In place of a URL, a `Request`: `Request::post(url)` (or `get`,
+`put`, `patch`, `delete`) with `.header(name, value)`, `.json(&value)` or
 `.body(text)`; in your own `async` code, `request.send().await` gives the
-answer's text or a `DataError::Fetch`. Several at once: `when_ready!(a, b => expr)` →
-`Signal<Loadable<..>>`, ready when all are; `loadable.zip(&other)`.
+answer's text or a `DataError::Fetch`. Several at once:
+`when_ready!(a, b => expr)` → `Signal<Loadable<..>>`, ready when all are;
+`loadable.zip(&other)`.
 
 ## Other
 

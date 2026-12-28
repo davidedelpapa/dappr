@@ -133,7 +133,7 @@ pub mod prelude {
     pub use crate::data::DataError;
     #[cfg(feature = "csv")]
     pub use crate::data::csv::CsvOptions;
-    pub use crate::data::fetch::{fetch_table, fetch_text};
+    pub use crate::data::fetch::{fetch_table, fetch_tables, fetch_text, fetch_texts};
     pub use crate::data::group::{Agg, GroupBy};
     pub use crate::data::load::{Loadable, parse_table};
     pub use crate::data::request::Request;
