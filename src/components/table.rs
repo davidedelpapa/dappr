@@ -8,6 +8,9 @@
 //! also have a search box ([`Table::search`]), number formats per column
 //! ([`Table::format`]), links in a column's cells ([`Table::link`]), and
 //! rows that can be clicked ([`Table::row_clicked`], [`Table::selected`]).
+//!
+//! In debug builds, a format, link or sort for a column the data does not
+//! have is reported in the browser's console, with the columns there are.
 // The idea of a view component over a DTable comes from rustream's
 // `<ViewTable>` / `<ViewCsv>` (src/components/dataview.rs). The rendering is
 // new: every text and attribute in its HTML is escaped, so cell text is never
@@ -124,6 +127,20 @@ struct State {
     /// Each row's text as shown, in lower case, for search. Made on the
     /// first search after the data or the formats change.
     haystack: Option<Vec<String>>,
+    /// Debug builds: the columns the app has named, each with the method it
+    /// named it to, until there is data to check them against.
+    #[cfg(debug_assertions)]
+    unchecked: Vec<(&'static str, String)>,
+}
+
+impl State {
+    /// Notes that the app named `column` in a call to `method`, so that
+    /// debug builds can say so when there is no such column.
+    #[cfg_attr(not(debug_assertions), allow(unused_variables))]
+    fn named(&mut self, method: &'static str, column: &str) {
+        #[cfg(debug_assertions)]
+        self.unchecked.push((method, column.to_string()));
+    }
 }
 
 /// A table of data on the page.
@@ -197,6 +214,8 @@ impl Table {
                 clickable: false,
                 row_clicked: Vec::new(),
                 haystack: None,
+                #[cfg(debug_assertions)]
+                unchecked: Vec::new(),
             })),
         };
         let selected = Signal::new(None);
@@ -266,7 +285,11 @@ impl Table {
     /// dapp.table(&crates).sort_by("downloads", true);
     /// ```
     pub fn sort_by(self, column: &str, descending: bool) -> Self {
-        self.view.state.borrow_mut().sort = Some((column.to_string(), descending));
+        {
+            let mut state = self.view.state.borrow_mut();
+            state.sort = Some((column.to_string(), descending));
+            state.named("sort_by", column);
+        }
         self.redraw();
         self
     }
@@ -329,6 +352,7 @@ impl Table {
             let mut state = self.view.state.borrow_mut();
             state.formats.insert(column.to_string(), format);
             state.haystack = None;
+            state.named("format", column);
         }
         self.redraw();
         self
@@ -356,11 +380,11 @@ impl Table {
     /// `#top`), become links. Any other, such as `javascript:`, leaves the
     /// cell as plain text.
     pub fn link(self, column: &str, href: impl Fn(&Row) -> Option<String> + 'static) -> Self {
-        self.view
-            .state
-            .borrow_mut()
-            .links
-            .insert(column.to_string(), Rc::new(href));
+        {
+            let mut state = self.view.state.borrow_mut();
+            state.links.insert(column.to_string(), Rc::new(href));
+            state.named("link", column);
+        }
         self.redraw();
         self
     }
@@ -611,6 +635,10 @@ impl View {
         let mut state = self.state.borrow_mut();
         let order = rows_in_order(data, &mut state);
         let shown = order.len().min(state.max_rows);
+        #[cfg(debug_assertions)]
+        for message in unknown_columns(data, &mut state.unchecked) {
+            web_sys::console::warn_2(&message.into(), &self.scroller);
+        }
 
         // Built apart, then swapped in, so the box is never empty: it keeps
         // its sideways scroll, and the page its height.
@@ -634,6 +662,52 @@ impl View {
         let note = note_text(&state.query, data.n_rows(), order.len(), shown);
         self.note.set_text_content(Some(&note));
     }
+}
+
+/// Debug builds: a message for each column in `unchecked` that `data` does
+/// not have. Names are quoted text, so the compiler cannot catch a typo, and
+/// a format for a column that is not there would do nothing, silently.
+///
+/// Waits for data with rows: a table still loading has no columns yet, and
+/// one worked out from it may have only some. Each name is then checked
+/// once, so a column that goes away later (one per item picked, say) is not
+/// reported.
+#[cfg(debug_assertions)]
+fn unknown_columns(data: &DTable, unchecked: &mut Vec<(&'static str, String)>) -> Vec<String> {
+    /// A wide table's columns are not all worth listing.
+    const LISTED: usize = 20;
+    if unchecked.is_empty() || data.n_rows() == 0 {
+        return Vec::new();
+    }
+    let mut unknown = std::mem::take(unchecked);
+    unknown.retain(|(_, column)| data.column(column).is_none());
+    if unknown.is_empty() {
+        return Vec::new();
+    }
+
+    let names: Vec<String> = data
+        .columns()
+        .iter()
+        .take(LISTED)
+        .map(|column| format!("{:?}", column.name()))
+        .collect();
+    let mut names = names.join(", ");
+    if data.n_cols() > LISTED {
+        let _ = write!(names, " and {} more", data.n_cols() - LISTED);
+    }
+    let table = match data.title() {
+        "" => "the table".to_string(),
+        title => format!("the table {title:?}"),
+    };
+    unknown
+        .iter()
+        .map(|(method, column)| {
+            format!(
+                "dappr: .{method}({column:?}, ..) does nothing: {table} has no column \
+                 {column:?}. Its columns are {names}."
+            )
+        })
+        .collect()
 }
 
 /// The inside of the `<table>`: caption, header and the rows `rows` (indices
@@ -930,6 +1004,8 @@ mod tests {
             clickable: false,
             row_clicked: Vec::new(),
             haystack: None,
+            #[cfg(debug_assertions)]
+            unchecked: Vec::new(),
         }
     }
 
@@ -1021,5 +1097,48 @@ mod tests {
         state.query = "tokio".into();
         state.sort = Some(("downloads".into(), false));
         assert_eq!(rows_in_order(&data, &mut state), vec![3, 0]);
+    }
+    #[cfg(debug_assertions)]
+    #[test]
+    fn a_column_that_is_not_there_is_reported_once_there_is_data() {
+        let named = || {
+            vec![
+                ("format", "download".to_string()),
+                ("format", "downloads".to_string()),
+                ("sort_by", "Crate".to_string()),
+            ]
+        };
+        // Still loading, or worked out from data that is: keep waiting.
+        let mut unchecked = named();
+        assert!(unknown_columns(&DTable::new(), &mut unchecked).is_empty());
+        let headers_only = DTable::with_columns(&["crate"]);
+        assert!(unknown_columns(&headers_only, &mut unchecked).is_empty());
+        assert_eq!(unchecked, named());
+
+        assert_eq!(
+            unknown_columns(&crates(), &mut unchecked),
+            [
+                "dappr: .format(\"download\", ..) does nothing: the table has no column \
+                 \"download\". Its columns are \"crate\", \"downloads\".",
+                "dappr: .sort_by(\"Crate\", ..) does nothing: the table has no column \
+                 \"Crate\". Its columns are \"crate\", \"downloads\".",
+            ]
+        );
+        // Once each, and "downloads" was right, even if it goes away later.
+        assert!(unknown_columns(&crates(), &mut unchecked).is_empty());
+        assert!(unknown_columns(&crates().select(&["crate"]), &mut unchecked).is_empty());
+
+        // The title says which table; a wide one is not listed whole.
+        let names: Vec<String> = (0..23).map(|i| format!("c{i}")).collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        let mut wide = DTable::with_columns(&names).titled("Wide");
+        wide.push_row(vec![Cell::Number(1.0); 23]);
+        let messages = unknown_columns(&wide, &mut vec![("link", "x".to_string())]);
+        assert!(messages[0].contains("the table \"Wide\" has no column \"x\""));
+        assert!(
+            messages[0].ends_with("\"c19\" and 3 more."),
+            "{}",
+            messages[0]
+        );
     }
 }

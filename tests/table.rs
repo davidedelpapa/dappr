@@ -501,3 +501,45 @@ fn test_a_link_in_a_clickable_row_is_followed_not_picked() {
     one(el, "tbody tr:first-child td:last-child").click();
     assert_eq!(picked.get(), Some(0));
 }
+
+/// In debug builds, naming a column the data does not have is reported in
+/// the console, once the data has arrived, and once only.
+#[cfg(debug_assertions)]
+#[wasm_bindgen_test]
+fn test_a_column_that_is_not_there_is_reported_in_the_console() {
+    use wasm_bindgen::JsValue;
+    use wasm_bindgen::prelude::Closure;
+
+    // Listens in on console.warn while the table is built and drawn.
+    let warnings = Signal::new(Vec::<String>::new());
+    let spy = Closure::<dyn FnMut(JsValue, JsValue)>::new(
+        clone!(warnings => move |message: JsValue, _| {
+            let message = message.as_string().unwrap_or_default();
+            warnings.update(|w| w.push(message));
+        }),
+    );
+    let console = js_sys::Reflect::get(&js_sys::global(), &"console".into()).unwrap();
+    let warn = js_sys::Reflect::get(&console, &"warn".into()).unwrap();
+    js_sys::Reflect::set(&console, &"warn".into(), spy.as_ref()).unwrap();
+
+    let dapp = Dapp::new();
+    let source = Signal::new(DTable::new());
+    let table = dapp
+        .table(&source)
+        .format("download", Format::Compact)
+        .link("crate", |_| None)
+        .sort_by("Downloads", true);
+    let while_loading = warnings.get();
+    source.set(crates());
+    let loaded = warnings.get();
+    source.set(crates());
+    one(table.element(), "button.dappr-sort").click();
+    let later = warnings.get();
+    js_sys::Reflect::set(&console, &"warn".into(), &warn).unwrap();
+
+    assert!(while_loading.is_empty(), "{while_loading:?}");
+    assert_eq!(loaded.len(), 2, "{loaded:?}");
+    assert!(loaded[0].contains(".format(\"download\", ..) does nothing"));
+    assert!(loaded[1].contains(".sort_by(\"Downloads\", ..) does nothing"));
+    assert_eq!(later, loaded);
+}
