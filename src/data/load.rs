@@ -86,12 +86,34 @@ impl<T: Clone> Loadable<T> {
             _ => __not_ready(&[self.map(|_| ()), other.map(|_| ())]).unwrap_or(Loadable::Idle),
         }
     }
+
+    /// Every value, once all of them have arrived. Until then: failed as
+    /// soon as any has failed (with the first one's reason), loading while
+    /// any is loading, and idle while any has not been asked for. With
+    /// nothing to wait for, an empty list is ready at once.
+    ///
+    /// For the answers of [`fetch_tables`](crate::prelude::fetch_tables):
+    /// `answers.map(|answers| Loadable::all(answers))`.
+    ///
+    /// ```
+    /// # use dappr::prelude::*;
+    /// let mut parts = vec![Loadable::Ready(1), Loadable::Loading];
+    /// assert_eq!(Loadable::all(&parts), Loadable::Loading);
+    /// parts[1] = Loadable::Ready(2);
+    /// assert_eq!(Loadable::all(&parts), Loadable::Ready(vec![1, 2]));
+    /// ```
+    pub fn all(loads: &[Loadable<T>]) -> Loadable<Vec<T>> {
+        let states: Vec<Loadable<()>> = loads.iter().map(|load| load.map(|_| ())).collect();
+        __not_ready(&states).unwrap_or_else(|| {
+            Loadable::Ready(loads.iter().filter_map(Self::ready).cloned().collect())
+        })
+    }
 }
 
 /// The state of several loads together, unless all are ready: failed if
 /// any failed (the first one's reason), loading if any is loading, else
-/// idle. `None` when all are ready. For [`when_ready!`](crate::when_ready)
-/// and [`Loadable::zip`].
+/// idle. `None` when all are ready. For [`when_ready!`](crate::when_ready),
+/// [`Loadable::zip`] and [`Loadable::all`].
 #[doc(hidden)]
 pub fn __not_ready<U>(states: &[Loadable<()>]) -> Option<Loadable<U>> {
     if let Some(reason) = states.iter().find_map(Loadable::error) {
@@ -175,6 +197,26 @@ mod tests {
         assert_eq!(Loadable::<i32>::Failed("x".into()).error(), Some("x"));
         assert_eq!(Loadable::<String>::Idle.ready_or_default(), "");
         assert_eq!(ready.ready_or_default(), 2);
+    }
+
+    #[test]
+    fn all_waits_for_every_one_and_fails_with_the_first_reason() {
+        let ready = Loadable::Ready;
+        let failed = |why: &str| Loadable::<i32>::Failed(why.into());
+        assert_eq!(Loadable::<i32>::all(&[]), Loadable::Ready(vec![]));
+        assert_eq!(
+            Loadable::all(&[ready(1), ready(2)]),
+            Loadable::Ready(vec![1, 2])
+        );
+        assert_eq!(
+            Loadable::all(&[ready(1), Loadable::Idle, Loadable::Loading]),
+            Loadable::Loading
+        );
+        assert_eq!(Loadable::all(&[ready(1), Loadable::Idle]), Loadable::Idle);
+        assert_eq!(
+            Loadable::all(&[Loadable::Loading, failed("first"), failed("second")]),
+            Loadable::Failed("first".into())
+        );
     }
 
     #[test]

@@ -191,6 +191,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   that fails as soon as one source fails and loads again whenever one does,
   so one `load_status` covers them all. `Loadable::zip` combines two
   values by the same rules. ([#50])
+- `fetch_tables` and `fetch_texts` take a list of URLs or requests, or a
+  Signal of one, and give one `Loadable` for each, in the same order. When
+  the list changes, only what is new to it is fetched: what stays keeps its
+  answer. `Loadable::all` makes the answers one `Loadable`, to wait for them
+  all or for one spinner and one error. ([#61])
 - `Request`, for an API that wants more than a URL: `Request::post(url)` (or
   `get`, `put`, `patch`, `delete`) with `.header(name, value)`,
   `.json(&value)` (anything serde serializes; sets the `Content-Type`) or
@@ -718,3 +723,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#58]: https://github.com/davidedelpapa/dappr/pull/58
 [#59]: https://github.com/davidedelpapa/dappr/pull/59
 [#60]: https://github.com/davidedelpapa/dappr/pull/60
+[#61]: https://github.com/davidedelpapa/dappr/pull/61

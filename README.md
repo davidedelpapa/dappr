@@ -144,7 +144,9 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
   notice if it fails, and `dapp.table(&data)` shows the table once it is
   there. Pass `fetch_table` a `Signal<String>` to fetch again whenever the
   URL changes, or a `Request` for an API that wants a POST, headers or a
-  JSON body: `Request::post(url).header(..).json(&query)`. See the [`loading` example](https://github.com/davidedelpapa/dappr/tree/main/examples/loading).
+  JSON body: `Request::post(url).header(..).json(&query)`. `fetch_tables(urls)`
+  follows a list, such as the crates picked to compare, and fetches only what
+  is new to it. See the [`loading` example](https://github.com/davidedelpapa/dappr/tree/main/examples/loading).
 - **Cargo features:** `csv` and `json` are on by default; `ndarray` adds
   `DTable::from_ndarray`. Use `default-features = false` to drop the parsers
   you do not need (they cost nothing in an app that never calls them, but

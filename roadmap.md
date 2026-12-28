@@ -157,6 +157,8 @@ Data types
   - mermaid
 
 - REST APIs (fetch) -- OK (`fetch_table`, `fetch_text`, refetch on a URL or `Request` signal; `Request` with any method, headers, and a JSON or text body)
+  - a list of URLs that changes -- OK (`fetch_tables`, `fetch_texts`, which
+    fetch only what is new to the list; `Loadable::all`)
 
 - Waiting for several loads -- OK (`when_ready!`, one `Signal<Loadable<_>>`
   from several, as Crate Pulse joins the crate list to a crate's downloads)

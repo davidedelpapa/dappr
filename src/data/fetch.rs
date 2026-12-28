@@ -24,6 +24,9 @@
 //! );
 //! ```
 //!
+//! For one request per item of a list that changes, such as the crates
+//! picked to compare, there are [`fetch_tables`] and [`fetch_texts`].
+//!
 //! The browser decides what a page may fetch. Files served next to the app
 //! always work; another site must allow it (CORS), or the request fails.
 use super::DataError;
@@ -32,7 +35,7 @@ use super::request::Request;
 use super::table::DTable;
 use crate::communication::IntoSignal;
 use crate::communication::signals::Signal;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::{JsFuture, spawn_local};
@@ -173,6 +176,106 @@ fn fetch_with<T: Clone + 'static>(
     output
 }
 
+/// The engine behind `fetch_texts` and `fetch_tables`: sends each request
+/// that is new to the list and publishes the state of every one, in the
+/// list's order. `finish` turns a response into the final value.
+fn fetch_each<R, T>(
+    requests: impl IntoSignal<Vec<R>>,
+    finish: impl Fn(&str, Fetched) -> Loadable<T> + 'static,
+) -> Signal<Vec<Loadable<T>>>
+where
+    R: Into<Request> + Clone + 'static,
+    T: Clone + 'static,
+{
+    let requests = requests.into_signal();
+    let output: Signal<Vec<Loadable<T>>> = Signal::new(Vec::new());
+    // The requests in the list, each with the number of the fetch that
+    // answers it: the same number for a request listed twice. An answer is
+    // used only if its number is still here.
+    let listed: Rc<RefCell<Vec<(Request, u64)>>> = Rc::default();
+    let next = Cell::new(0u64);
+    let finish = Rc::new(finish);
+
+    // As in `fetch_with`, the output is reached through a weak handle.
+    let start = {
+        let target = output.downgrade();
+        move |wanted: &Vec<R>| {
+            let Some(output) = target.upgrade() else {
+                return;
+            };
+            let wanted: Vec<Request> = wanted.iter().cloned().map(Into::into).collect();
+            if wanted.iter().eq(listed.borrow().iter().map(|(old, _)| old)) {
+                return;
+            }
+
+            let mut now: Vec<(Request, u64)> = Vec::with_capacity(wanted.len());
+            let mut states: Vec<Loadable<T>> = Vec::with_capacity(wanted.len());
+            let mut to_send = Vec::new();
+            output.with(|old_states| {
+                let before = listed.borrow();
+                for request in wanted {
+                    // Already in the new list, or in the old one.
+                    let known = now
+                        .iter()
+                        .zip(&states)
+                        .chain(before.iter().zip(old_states))
+                        .find(|((known, _), _)| *known == request)
+                        .map(|((_, number), state)| (*number, state.clone()));
+                    let (number, state) = known.unwrap_or_else(|| {
+                        let number = next.get();
+                        next.set(number + 1);
+                        if request.url().trim().is_empty() {
+                            return (number, Loadable::Idle);
+                        }
+                        to_send.push((request.clone(), number));
+                        (number, Loadable::Loading)
+                    });
+                    now.push((request, number));
+                    states.push(state);
+                }
+            });
+            *listed.borrow_mut() = now;
+            output.set(states);
+
+            for (request, number) in to_send {
+                let (target, listed, finish) =
+                    (target.clone(), Rc::clone(&listed), Rc::clone(&finish));
+                spawn_local(async move {
+                    let result = send_request(&request).await;
+                    let Some(output) = target.upgrade() else {
+                        return; // Nobody is waiting any more.
+                    };
+                    let places: Vec<usize> = listed
+                        .borrow()
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, (_, listed))| *listed == number)
+                        .map(|(place, _)| place)
+                        .collect();
+                    if places.is_empty() {
+                        return; // Taken out of the list meanwhile.
+                    }
+                    let state = match result {
+                        Ok(fetched) => finish(request.url().trim(), fetched),
+                        Err(message) => Loadable::Failed(message),
+                    };
+                    output.update(|states| {
+                        for place in places {
+                            if let Some(old) = states.get_mut(place) {
+                                *old = state.clone();
+                            }
+                        }
+                    });
+                });
+            }
+        }
+    };
+
+    start(&requests.get());
+    output.keep(requests.subscribe(start));
+    output
+}
+
 /// Fetches text from a URL, or sends a [`Request`].
 ///
 /// Returns at once with a Signal that goes [`Loading`](Loadable::Loading),
@@ -208,12 +311,69 @@ pub fn fetch_text(request: impl IntoSignal<Request>) -> Signal<Loadable<String>>
 /// let sales = fetch_table(request);
 /// ```
 pub fn fetch_table(request: impl IntoSignal<Request>) -> Signal<Loadable<DTable>> {
-    fetch_with(request, |url, fetched| {
-        if is_web_page(&fetched.content_type, &fetched.text) {
-            return Loadable::Failed(format!("{url} sent a web page, not data"));
-        }
-        parse_table(url, &fetched.content_type, &fetched.text).into()
-    })
+    fetch_with(request, read_table)
+}
+
+/// Fetches a list of tables, one per URL or [`Request`], and gives one
+/// [`Loadable`] for each, in the list's order: `answers[2]` is the answer to
+/// `urls[2]`.
+///
+/// Made for a list that changes, such as the crates picked to compare. When
+/// it does, only what is new to the list is fetched; what stays keeps its
+/// answer, wherever it is in the list now. Each answer shows as soon as it
+/// arrives. An empty URL is [`Idle`](Loadable::Idle).
+///
+/// To wait for all of them, or to show one spinner and one error, turn the
+/// answers into a single `Loadable` with [`Loadable::all`].
+///
+/// ```no_run
+/// # use dappr::prelude::*;
+/// # let dapp = Dapp::new();
+/// let picked = dapp.multiselect("Compare", &["serde", "tokio", "rand"]).value();
+/// let urls = picked.map(|names| {
+///     names.iter().map(|name| format!("downloads/{name}.csv")).collect::<Vec<_>>()
+/// });
+/// let answers = fetch_tables(&urls); // a Signal<Vec<Loadable<DTable>>>
+/// dapp.load_status(&answers.map(|answers| Loadable::all(answers)));
+///
+/// // One long table, from the answers that are there.
+/// let downloads = picked.zip(&answers).map(|(names, answers)| {
+///     let mut all = DTable::new();
+///     for (name, answer) in names.iter().zip(answers) {
+///         if let Some(table) = answer.ready() {
+///             all = all.append(&table.with_column("crate", |_| *name));
+///         }
+///     }
+///     all
+/// });
+/// dapp.line_chart(&downloads, "date", "downloads").series_by("crate");
+/// ```
+///
+/// A request that failed is not sent again while it stays in the list. Take
+/// it out and put it back to try again.
+pub fn fetch_tables<R>(requests: impl IntoSignal<Vec<R>>) -> Signal<Vec<Loadable<DTable>>>
+where
+    R: Into<Request> + Clone + 'static,
+{
+    fetch_each(requests, read_table)
+}
+
+/// Fetches a list of texts, one per URL or [`Request`], as [`fetch_tables`]
+/// does tables: only what is new to the list is fetched, and the answers are
+/// in the list's order.
+pub fn fetch_texts<R>(requests: impl IntoSignal<Vec<R>>) -> Signal<Vec<Loadable<String>>>
+where
+    R: Into<Request> + Clone + 'static,
+{
+    fetch_each(requests, |_, fetched| Loadable::Ready(fetched.text))
+}
+
+/// The table in a response, unless it is a web page.
+fn read_table(url: &str, fetched: Fetched) -> Loadable<DTable> {
+    if is_web_page(&fetched.content_type, &fetched.text) {
+        return Loadable::Failed(format!("{url} sent a web page, not data"));
+    }
+    parse_table(url, &fetched.content_type, &fetched.text).into()
 }
 
 /// Whether a response is a web page rather than data. It is if the body

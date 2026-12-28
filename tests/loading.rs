@@ -475,3 +475,134 @@ async fn test_distinct_fetches_each_url_once() {
     })
     .await;
 }
+
+// ---- Lists of requests ----------------------------------------------------------
+
+/// Waits (up to ~3s) until no answer in `list` is loading, and returns them.
+async fn all_settled<T: Clone + 'static>(list: &Signal<Vec<Loadable<T>>>) -> Vec<Loadable<T>> {
+    for _ in 0..150 {
+        if !list.get().iter().any(Loadable::is_loading) {
+            break;
+        }
+        sleep(20).await;
+    }
+    list.get()
+}
+
+/// What each answer holds: the first cell of its table, or its state.
+fn first_cells(answers: &[Loadable<DTable>]) -> Vec<String> {
+    let first = |answer: &Loadable<DTable>| match answer {
+        Loadable::Ready(table) => table.columns()[0].cells()[0].to_string(),
+        Loadable::Failed(_) => "failed".to_string(),
+        Loadable::Loading => "loading".to_string(),
+        Loadable::Idle => "idle".to_string(),
+    };
+    answers.iter().map(first).collect()
+}
+
+/// Only what is new to the list is fetched. What stays keeps its answer, also
+/// in another place.
+#[cfg(feature = "csv")]
+#[wasm_bindgen_test]
+async fn test_fetch_tables_fetches_only_what_is_new() {
+    with_recorded_fetch(|| async {
+        let picked = Signal::new(vec!["serde", "tokio"]);
+        let urls = picked.map(|names| {
+            let url = |name: &&str| format!("/api/{name}.csv");
+            names.iter().map(url).collect::<Vec<String>>()
+        });
+        let requests = |name: &str| sent().matches(&format!("/api/{name}.csv")).count();
+        let tables = fetch_tables(&urls);
+        let states = || first_cells(&tables.get());
+        let published = Signal::new(0);
+        let _counting = tables.subscribe(clone!(published => move |_| {
+            published.set(published.get() + 1);
+        }));
+
+        assert_eq!(states(), ["loading", "loading"]);
+        all_settled(&tables).await;
+        assert_eq!(states(), ["1", "1"]);
+
+        // One more: the others stay as they are.
+        picked.set(vec!["serde", "tokio", "rand"]);
+        assert_eq!(states(), ["1", "1", "loading"]);
+        all_settled(&tables).await;
+        // One less, another order, and one of them twice.
+        picked.set(vec!["tokio", "rand"]);
+        assert_eq!(states(), ["1", "1"]);
+        picked.set(vec!["rand", "tokio", "rand"]);
+        assert_eq!(states(), ["1", "1", "1"]);
+        assert_eq!(
+            [requests("serde"), requests("tokio"), requests("rand")],
+            [1, 1, 1]
+        );
+        // The same list again: nothing to do, and nothing to draw again.
+        let before = published.get();
+        picked.set(vec!["rand", "tokio", "rand"]);
+        assert_eq!(published.get(), before);
+
+        // Taken out and put back: fetched again. Twice in the list: once.
+        picked.set(vec!["serde", "rand", "serde"]);
+        assert_eq!(states(), ["loading", "1", "loading"]);
+        all_settled(&tables).await;
+        assert_eq!(states(), ["1", "1", "1"]);
+        assert_eq!(requests("serde"), 2);
+
+        picked.set(vec![]);
+        assert_eq!(tables.get(), vec![]);
+        assert_eq!(sent().matches("url").count(), 4);
+    })
+    .await;
+}
+
+/// The answers are in the list's order, whichever comes first, and one that
+/// comes after its request was taken out is not used. A failure is one
+/// answer's own.
+#[cfg(feature = "csv")]
+#[wasm_bindgen_test]
+async fn test_fetch_tables_answers_in_order_and_fails_one_by_one() {
+    let url = |value: &str| csv_url(&format!("n\n{value}"));
+    let urls = Signal::new(vec![url("one")]);
+    let tables = fetch_tables(&urls);
+    let together = tables.map(|tables| Loadable::all(tables));
+    assert!(together.get().is_loading());
+    // "one" is on its way when it is taken out, "two" when it moves.
+    urls.set(vec![url("two")]);
+    urls.set(vec![String::new(), url("three"), url("two")]);
+    assert_eq!(first_cells(&tables.get()), ["idle", "loading", "loading"]);
+    let settled = all_settled(&tables).await;
+    assert_eq!(first_cells(&settled), ["idle", "three", "two"]);
+    assert_eq!(together.get(), Loadable::Idle);
+    sleep(50).await;
+    assert_eq!(first_cells(&tables.get()), ["idle", "three", "two"]);
+
+    let missing = "/definitely-not-here-dappr.csv".to_string();
+    urls.set(vec![url("two"), missing, url("three")]);
+    let settled = all_settled(&tables).await;
+    assert_eq!(first_cells(&settled), ["two", "failed", "three"]);
+    assert_eq!(together.get().error(), settled[1].error());
+    urls.set(vec![url("two"), url("three")]);
+    assert_eq!(together.get().ready().map(Vec::len), Some(2));
+
+    // Nobody uses the answers any more: the list is no longer followed.
+    assert_eq!(urls.subscriber_count(), 1);
+    drop((tables, together));
+    assert_eq!(urls.subscriber_count(), 0);
+}
+
+/// A fixed list, written as it comes: URLs or requests, for tables or text.
+#[wasm_bindgen_test]
+async fn test_fetch_texts_takes_urls_or_requests() {
+    with_recorded_fetch(|| async {
+        let texts = fetch_texts(&["/a.txt", "/b.txt"]);
+        let texts = all_settled(&texts).await;
+        assert_eq!(texts, vec![Loadable::Ready("a,b\n1,2\n3,4".to_string()); 2]);
+
+        let ask = |year: i32| Request::post("/api").body(year.to_string());
+        let asked = fetch_texts(vec![ask(2025), ask(2026), ask(2025)]);
+        assert_eq!(all_settled(&asked).await.len(), 3);
+        // The same address with another body is another request.
+        assert_eq!(sent().matches("/api").count(), 2);
+    })
+    .await;
+}
