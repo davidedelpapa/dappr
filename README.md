@@ -125,10 +125,11 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
   booleans are recognised; empty fields are missing values.
 - **Working with it:** `group_by("region").sum("units")` or `.agg([Agg::…])`
   for totals, averages and counts per group; `dates_to("date",
-  Period::Month)` for weeks, months and years; `join` / `left_join` /
-  `outer_join`; `pivot` and `unpivot`; running totals, changes and moving
-  averages with `with_window`; `with_column`, `fill_missing`, `append`,
-  `describe` and more. Each gives a new table, so they chain.
+  Period::Month)` for weeks, months and years, and `fill_dates` for the ones
+  with no rows; `join` / `left_join` / `outer_join`; `pivot` and `unpivot`;
+  running totals, changes and moving averages with `with_window`;
+  `with_column`, `fill_missing`, `append`, `describe` and more. Each gives a
+  new table, so they chain.
 - **Columns:** `sum`, `mean`, `median`, `quantile`, `std`, `min`, `max`,
   `unique`, `value_counts`.
 - **The table on the page:** click a header to sort by its column.

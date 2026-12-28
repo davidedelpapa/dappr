@@ -249,7 +249,7 @@ pub(crate) fn unique_name(name: &str, taken: &[String]) -> String {
 /// a group of their own.
 pub struct GroupBy<'a> {
     pub(crate) table: &'a DTable,
-    keys: Vec<String>,
+    pub(crate) keys: Vec<String>,
     /// Each group's key values, and its rows.
     pub(crate) groups: Vec<(Vec<Cell>, Vec<usize>)>,
 }

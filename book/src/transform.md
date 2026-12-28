@@ -143,6 +143,52 @@ let sales = sales.read_dates("day", "%m/%d/%Y");   // 03/05/2026 → 2026-03-05
 # }
 ```
 
+### Periods with no rows
+
+Many sources leave out the days when nothing happened. A chart then draws
+straight across the gap, and the change from one row to the next is not the
+change from one week to the next. `fill_dates` adds a row for each period that
+has none, between the first date and the last:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(weekly: DTable) {
+let weekly = weekly
+    .group_by("crate")
+    .fill_dates("date", Period::Week)     // each crate gets the weeks it lacks
+    .fill_missing("downloads", 0);        // with no downloads
+
+let growth = weekly
+    .group_by("crate")
+    .with_window("growth", Window::pct_change("downloads"));
+# let _ = growth;
+# }
+```
+
+- An added row has its date, and the keys of its group. The other columns are
+  missing, so you say what they hold: `fill_missing` for a count,
+  `fill_forward` for a level such as a price or a stock.
+- The rows come out in the order of their dates, oldest first. Rows that were
+  there are not changed, so round the dates first with `dates_to`.
+- For a table of one thing, or a wide one with a column for each, call it on
+  the table: `weekly.fill_dates("date", Period::Week)`.
+
+Each group is filled from its own first date to its own last, so a crate gets no
+weeks from before its first release. If it has had no downloads lately, its last
+weeks are missing too: `fill_dates_between` takes a start and an end, either of
+them `None` to leave that one as it is.
+
+```rust
+# use dappr::prelude::*;
+# fn demo(weekly: DTable) {
+let weekly = weekly
+    .group_by("crate")
+    .fill_dates_between("date", Period::Week, None, "2026-12-21")
+    .fill_missing("downloads", 0);
+# let _ = weekly;
+# }
+```
+
 ## Joining two tables
 
 When the details are in another table, join the two on a key column:

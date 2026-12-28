@@ -102,7 +102,9 @@ Reshape (each a new table): `filter`, `sort_by`, `select`, `head`, `tail`,
 Sum up: `group_by(keys)` then `count`, `sum`, `mean`, `median`, `min`, `max`,
 `agg([Agg::…])`, `head(n)`, `apply`, `with_window`; `agg` on the whole table;
 `describe`.
-Dates: `dates_to(column, Period::…)`, `read_dates(column, format)`.
+Dates: `dates_to(column, Period::…)`, `read_dates(column, format)`; rows for
+the periods that have none with `fill_dates(column, Period::…)` or
+`fill_dates_between(column, Period::…, from, to)`, on a table or a grouping.
 Join: `join`, `left_join`, `outer_join`. Long and wide: `pivot`,
 `pivot_with`, `unpivot`. Running values: `with_window(name, Window::…)`.
 Columns (`DColumn`, with `name()`): `sum`, `mean`, `median`, `quantile`, `std`, `min`, `max`, `count`,
