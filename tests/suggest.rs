@@ -274,6 +274,62 @@ fn test_suggestions_take_any_displayable_options() {
     assert_eq!(year.get(), "2024");
 }
 
+/// The part of each option in bold.
+fn bold(el: &Element) -> Vec<String> {
+    let nodes = el.query_selector_all("[role=option] strong").unwrap();
+    (0..nodes.length())
+        .map(|i| nodes.item(i).unwrap().text_content().unwrap())
+        .collect()
+}
+
+#[wasm_bindgen_test]
+fn test_match_as_makes_two_spellings_the_same() {
+    let dapp = Dapp::new();
+    let names = Signal::new(vec!["wasm-bindgen".to_string(), "Wasm_Split".to_string()]);
+    let name = dapp
+        .text_input("Crate")
+        .suggest(&names)
+        .match_as(|text| text.replace('_', "-"));
+    let input = input_of(name.element());
+
+    // Either spelling finds both, shown as they are, the match in bold.
+    for typed in ["wasm_", "WASM-"] {
+        type_text(&input, typed);
+        assert_eq!(options(name.element()), ["Wasm_Split", "wasm-bindgen"]);
+        assert_eq!(bold(name.element()), ["Wasm_", "wasm-"]);
+    }
+    // The value is what was typed, or the option as it is written.
+    assert_eq!(name.get(), "WASM-");
+    click(&option(name.element(), 0));
+    assert_eq!(name.get(), "Wasm_Split");
+
+    // Options that load later are matched the same way.
+    names.set(vec!["serde_json".to_string()]);
+    type_text(&input, "e-j");
+    assert_eq!(options(name.element()), ["serde_json"]);
+    assert_eq!(bold(name.element()), ["e_j"]);
+}
+
+#[wasm_bindgen_test]
+fn test_match_as_works_on_a_multiselect() {
+    let dapp = Dapp::new();
+    let picked = dapp
+        .multiselect("Compare", &["wasm-bindgen", "serde_json"])
+        .match_as(|text| text.replace(['-', '_'], ""));
+    type_text(&input_of(picked.element()), "wasmbind");
+    assert_eq!(options(picked.element()), ["wasm-bindgen"]);
+    assert_eq!(bold(picked.element()), ["wasm-bind"]);
+    click(&option(picked.element(), 0));
+    assert_eq!(picked.get(), ["wasm-bindgen"]);
+}
+
+#[wasm_bindgen_test]
+#[should_panic(expected = "Field::match_as goes after Field::suggest")]
+fn test_match_as_needs_suggestions() {
+    let dapp = Dapp::new();
+    dapp.text_input("Name").match_as(|text| text.to_string());
+}
+
 #[wasm_bindgen_test]
 #[should_panic(expected = "Field::suggest works on a text input")]
 fn test_a_textarea_cannot_take_suggestions() {

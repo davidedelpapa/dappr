@@ -163,6 +163,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   commas in any parameter are now written as they are, not as `%2C`.
   The `inputs` example has suggestions on the name and a multi-select of
   extra toppings. ([#48])
+- `match_as(|text| text.replace('_', "-"))`, after `suggest` or on a
+  `multiselect`, matches spellings that mean the same: the function prepares
+  every option and what is typed before the two are compared. The list still
+  shows the options as they are, with the part that matched in bold. ([#62])
 - A list of options, or any argument that takes a `Vec`, can also be given
   as a slice or an array: `&["a", "b"]`, `&names[..]`. ([#48])
 

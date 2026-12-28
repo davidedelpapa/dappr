@@ -332,7 +332,8 @@ the [`inputs` example](https://github.com/davidedelpapa/dappr/tree/main/examples
 
 For long lists of options, `text_input("Crate").suggest(&names)` lists the
 best matches as you type, and `multiselect("Compare", &names)` picks several,
-shown as chips; both stay quick with hundreds of thousands of names.
+shown as chips; both stay quick with hundreds of thousands of names. Add
+`.match_as(|text| text.replace('_', "-"))` for spellings that mean the same.
 
 Any input can live in the page's address: `dapp.select("Region",
 &regions).in_address("region")` opens on `?region=North` and writes the

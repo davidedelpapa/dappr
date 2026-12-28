@@ -82,7 +82,8 @@ Forms
 
 - Suggestions and multi-select -- OK (`suggest` on a text input, and
   `multiselect` with chips; both quick over Crate Pulse's 180,000 crate
-  names). Fuzzy matching is in `backburner.md`
+  names; `match_as` for spellings that mean the same). Fuzzy matching is in
+  `backburner.md`
 
 - Inputs in the address -- OK (`in_address`, `query_param`: a link opens the
   app on the choices it was shared with; Crate Pulse's link per crate)
