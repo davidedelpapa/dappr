@@ -5,9 +5,10 @@
 //! for instance a table filtered by the app's inputs.
 //!
 //! Every table sorts by a column when its header is clicked. A table can
-//! also have a search box ([`Table::search`]), number formats per column
-//! ([`Table::format`]), links in a column's cells ([`Table::link`]), and
-//! rows that can be clicked ([`Table::row_clicked`], [`Table::selected`]).
+//! also have a search box ([`Table::search`]), pages ([`Table::page_size`]),
+//! number formats per column ([`Table::format`]), links in a column's cells
+//! ([`Table::link`]), and rows that can be clicked ([`Table::row_clicked`],
+//! [`Table::selected`]).
 //!
 //! In debug builds, a format, link or sort for a column the data does not
 //! have is reported in the browser's console, with the columns there are.
@@ -21,16 +22,18 @@ use crate::communication::signals::Signal;
 use crate::data::table::{Cell, DTable, Row};
 use crate::framework::dom;
 use crate::framework::traits::Component;
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::fmt;
 use std::fmt::Write as _;
+use std::ops::Range;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, FocusOptions, HtmlElement, HtmlInputElement, KeyboardEvent};
 
-/// How many rows a [`Table`] shows unless told otherwise.
+/// How many rows a [`Table`] shows unless told otherwise, with
+/// [`Table::max_rows`] or [`Table::page_size`].
 pub const DEFAULT_MAX_ROWS: usize = 1000;
 
 /// How a column's numbers are written in a [`Table`]: see
@@ -113,7 +116,12 @@ type Href = Rc<dyn Fn(&Row) -> Option<String>>;
 
 /// What the table is set to show, besides the data.
 struct State {
-    max_rows: usize,
+    /// The most rows to show, over every page, if the app set it.
+    max_rows: Option<usize>,
+    /// How many rows a page has, if the table has pages.
+    page_size: Option<usize>,
+    /// The page shown, counted from 0.
+    page: usize,
     /// The column sorted by, and whether it goes from largest or last.
     sort: Option<(String, bool)>,
     /// Whether there is a search box, and what is typed in it.
@@ -181,7 +189,16 @@ struct View {
     /// stretching the page.
     scroller: HtmlElement,
     note: HtmlElement,
+    /// The Previous and Next buttons, there once the table has pages.
+    pager: Rc<OnceCell<Pager>>,
     state: Rc<RefCell<State>>,
+}
+
+/// The buttons that turn the pages, and the box they are in.
+struct Pager {
+    buttons: HtmlElement,
+    previous: HtmlElement,
+    next: HtmlElement,
 }
 
 impl Table {
@@ -204,8 +221,11 @@ impl Table {
         let view = View {
             scroller,
             note,
+            pager: Rc::new(OnceCell::new()),
             state: Rc::new(RefCell::new(State {
-                max_rows: DEFAULT_MAX_ROWS,
+                max_rows: None,
+                page_size: None,
+                page: 0,
                 sort: None,
                 searchable: false,
                 query: String::new(),
@@ -227,25 +247,34 @@ impl Table {
         };
         table.redraw();
 
-        // New data: draw it, and forget the row picked in the old data.
+        // New data: draw it from the first page, and forget the row picked in
+        // the old data.
         let (view, selected) = (table.view.clone(), table.selected.clone());
         dom::bind(
             &table.el,
             table.data.subscribe(move |data| {
-                view.state.borrow_mut().haystack = None;
+                {
+                    let mut state = view.state.borrow_mut();
+                    state.haystack = None;
+                    state.page = 0;
+                }
                 view.draw(data, None);
                 if selected.get().is_some() {
                     selected.set(None);
                 }
             }),
         );
-        // A row picked, here or by the app: mark it.
-        let scroller = table.view.scroller.clone();
+        // A row picked, here or by the app: mark it, on its page.
+        let (data, view) = (table.data.clone(), table.view.clone());
         dom::bind(
             &table.el,
-            table
-                .selected
-                .subscribe(move |picked| mark_selected(&scroller, *picked)),
+            table.selected.subscribe(move |picked| {
+                let turned =
+                    picked.is_some_and(|index| data.with(|data| view.turn_to(data, index)));
+                if !turned {
+                    mark_selected(&view.scroller, *picked);
+                }
+            }),
         );
         table.listen();
         table
@@ -266,10 +295,91 @@ impl Table {
     /// thousands of table rows is slow to draw and to scroll. Sorting and
     /// searching cover every row, so the rows shown are the first in that
     /// order: sorted by downloads, the most downloaded. Chainable.
+    ///
+    /// To let the viewer reach the other rows, give the table pages with
+    /// [`page_size`](Table::page_size). With both, the pages cover the first
+    /// `max_rows` rows: a top 100, 25 at a time.
     pub fn max_rows(self, max_rows: usize) -> Self {
-        self.view.state.borrow_mut().max_rows = max_rows;
+        self.view.state.borrow_mut().max_rows = Some(max_rows);
         self.redraw();
         self
+    }
+
+    /// Shows the rows in pages of this many, with Previous and Next buttons
+    /// below the table and a note that says which rows are shown: "Rows 1–25
+    /// of 1,000". When every row fits on one page, there are no buttons.
+    /// Chainable.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// # let crates = DTable::new();
+    /// dapp.table(&crates).page_size(25).search();
+    /// ```
+    ///
+    /// Every row can be reached, so [`DEFAULT_MAX_ROWS`] does not apply; a
+    /// [`max_rows`](Table::max_rows) of your own does. Sorting and searching
+    /// cover every row, not only the page shown, and go back to the first
+    /// page, as new data does. A row the app picks with
+    /// [`selected`](Table::selected) is shown on its page.
+    pub fn page_size(self, rows: usize) -> Self {
+        {
+            let mut state = self.view.state.borrow_mut();
+            state.page_size = Some(rows.max(1));
+            state.page = 0;
+        }
+        if self.view.pager.get().is_none() {
+            self.add_pager();
+        }
+        self.redraw();
+        self
+    }
+
+    /// Adds the Previous and Next buttons, next to the note.
+    fn add_pager(&self) {
+        let foot = child(&self.el, "div");
+        foot.set_class_name("dappr-table-foot");
+        let _ = foot.append_child(&self.view.note);
+        let buttons = child(&foot, "div");
+        buttons.set_class_name("dappr-table-pages");
+        let _ = buttons.set_attribute("role", "navigation");
+        let label = match self.data.with(|data| data.title().to_string()) {
+            title if title.is_empty() => "Pages of the table".to_string(),
+            title => format!("Pages of {title}"),
+        };
+        let _ = buttons.set_attribute("aria-label", &label);
+
+        let button = |text: &str, forward: bool| {
+            let button = child(&buttons, "button");
+            let _ = button.set_attribute("type", "button");
+            button.set_class_name("secondary outline");
+            button.set_text_content(Some(text));
+            let (data, view, selected) =
+                (self.data.clone(), self.view.clone(), self.selected.clone());
+            dom::bind(
+                &self.el,
+                dom::on(&button, "click", move |_| {
+                    {
+                        // Past the last page, `draw` goes back to it.
+                        let mut state = view.state.borrow_mut();
+                        state.page = if forward {
+                            state.page + 1
+                        } else {
+                            state.page.saturating_sub(1)
+                        };
+                    }
+                    let picked = selected.get();
+                    data.with(|data| view.draw(data, picked));
+                }),
+            );
+            button
+        };
+        let (previous, next) = (button("Previous", false), button("Next", true));
+        let _ = self.view.pager.set(Pager {
+            buttons,
+            previous,
+            next,
+        });
     }
 
     /// Starts sorted by `column`, as if its header had been clicked:
@@ -288,6 +398,7 @@ impl Table {
         {
             let mut state = self.view.state.borrow_mut();
             state.sort = Some((column.to_string(), descending));
+            state.page = 0;
             state.named("sort_by", column);
         }
         self.redraw();
@@ -326,7 +437,11 @@ impl Table {
         dom::bind(
             &self.el,
             dom::on(&input, "input", move |_| {
-                view.state.borrow_mut().query = typed.value();
+                {
+                    let mut state = view.state.borrow_mut();
+                    state.query = typed.value();
+                    state.page = 0;
+                }
                 data.with(|data| view.draw(data, None));
             }),
         );
@@ -614,6 +729,7 @@ impl View {
                 Some((sorted, _)) if *sorted == title => None,
                 _ => Some((title, first)),
             };
+            state.page = 0;
         }
         self.draw(data, picked);
         if let Ok(Some(button)) = self
@@ -629,12 +745,37 @@ impl View {
         }
     }
 
+    /// Shows the page that has the row at `index` in the data, if the table
+    /// has pages and that row is on another one. Returns whether it did.
+    fn turn_to(&self, data: &DTable, index: usize) -> bool {
+        {
+            let mut state = self.state.borrow_mut();
+            let Some(size) = state.page_size else {
+                return false;
+            };
+            let order = rows_in_order(data, &mut state);
+            let page = match order[..rows_allowed(&state, order.len())]
+                .iter()
+                .position(|&row| row == index)
+            {
+                Some(position) => position / size,
+                None => return false, // Not among the rows searched for.
+            };
+            if page == state.page {
+                return false;
+            }
+            state.page = page;
+        }
+        self.draw(data, Some(index));
+        true
+    }
+
     /// Replaces the table with one for `data`, searched, sorted and cut to
     /// the rows to show.
     fn draw(&self, data: &DTable, picked: Option<usize>) {
         let mut state = self.state.borrow_mut();
         let order = rows_in_order(data, &mut state);
-        let shown = order.len().min(state.max_rows);
+        let rows = rows_shown(&mut state, order.len());
         #[cfg(debug_assertions)]
         for message in unknown_columns(data, &mut state.unchecked) {
             web_sys::console::warn_2(&message.into(), &self.scroller);
@@ -648,7 +789,7 @@ impl View {
         } else {
             "striped"
         });
-        table.set_inner_html(&table_html(data, &state, &order[..shown], picked));
+        table.set_inner_html(&table_html(data, &state, &order[rows.clone()], picked));
 
         match self.scroller.first_element_child() {
             Some(old) => {
@@ -659,8 +800,31 @@ impl View {
             }
         }
 
-        let note = note_text(&state.query, data.n_rows(), order.len(), shown);
+        let allowed = rows_allowed(&state, order.len());
+        let note = if rows.len() < allowed {
+            page_text(&state.query, &rows, allowed, order.len())
+        } else {
+            note_text(&state.query, data.n_rows(), order.len(), rows.len())
+        };
         self.note.set_text_content(Some(&note));
+
+        if let Some(pager) = self.pager.get() {
+            let _ = pager
+                .buttons
+                .toggle_attribute_with_force("hidden", rows.len() == allowed);
+            // Not `disabled`, which would drop the focus from the button just
+            // pressed on reaching the last page.
+            for (button, at_end) in [
+                (&pager.previous, rows.start == 0),
+                (&pager.next, rows.end == allowed),
+            ] {
+                if at_end {
+                    let _ = button.set_attribute("aria-disabled", "true");
+                } else {
+                    let _ = button.remove_attribute("aria-disabled");
+                }
+            }
+        }
     }
 }
 
@@ -861,7 +1025,48 @@ fn rows_in_order(data: &DTable, state: &mut State) -> Vec<usize> {
     order
 }
 
-/// What the note under the table says, or nothing.
+/// How many of the `matching` rows can be shown, over every page.
+fn rows_allowed(state: &State, matching: usize) -> usize {
+    match (state.max_rows, state.page_size) {
+        (Some(max_rows), _) => matching.min(max_rows),
+        (None, Some(_)) => matching,
+        (None, None) => matching.min(DEFAULT_MAX_ROWS),
+    }
+}
+
+/// Which of the `matching` rows to show, as positions in their order: those
+/// of the page the table is on, or every one allowed if it has no pages. A
+/// page past the last one becomes the last.
+fn rows_shown(state: &mut State, matching: usize) -> Range<usize> {
+    let allowed = rows_allowed(state, matching);
+    let Some(size) = state.page_size else {
+        return 0..allowed;
+    };
+    let last = allowed.saturating_sub(1) / size;
+    state.page = state.page.min(last);
+    let start = state.page * size;
+    start..(start + size).min(allowed)
+}
+
+/// The note under a table that shows one page of several: "Rows 26–50 of
+/// 1,000". `allowed` is the rows on every page, out of `matching`.
+fn page_text(query: &str, rows: &Range<usize>, allowed: usize, matching: usize) -> String {
+    let count = |n: usize| format_value(n as f64);
+    let first = if allowed < matching { "the first " } else { "" };
+    let found = if query.trim().is_empty() {
+        ""
+    } else {
+        " that match"
+    };
+    format!(
+        "Rows {}\u{2013}{} of {first}{}{found}",
+        count(rows.start + 1),
+        count(rows.end),
+        count(allowed)
+    )
+}
+
+/// What the note under a table that shows its rows at once says, or nothing.
 fn note_text(query: &str, total: usize, matching: usize, shown: usize) -> String {
     let count = |n: usize| format_value(n as f64);
     let (matching, total, shown) = (count(matching), count(total), count(shown));
@@ -995,7 +1200,9 @@ mod tests {
 
     fn state() -> State {
         State {
-            max_rows: DEFAULT_MAX_ROWS,
+            max_rows: None,
+            page_size: None,
+            page: 0,
             sort: None,
             searchable: false,
             query: String::new(),
@@ -1139,6 +1346,56 @@ mod tests {
             messages[0].ends_with("\"c19\" and 3 more."),
             "{}",
             messages[0]
+        );
+    }
+
+    #[test]
+    fn pages_cover_every_row_unless_the_app_says_fewer() {
+        let mut state = state();
+        // No pages: the first rows, as many as allowed.
+        assert_eq!(rows_shown(&mut state, 12), 0..12);
+        assert_eq!(rows_shown(&mut state, 5000), 0..DEFAULT_MAX_ROWS);
+
+        state.page_size = Some(25);
+        assert_eq!(rows_shown(&mut state, 5000), 0..25);
+        state.page = 199;
+        assert_eq!(rows_shown(&mut state, 5000), 4975..5000);
+        // The last page can be short; past it is still the last.
+        state.page = 9;
+        assert_eq!(rows_shown(&mut state, 60), 50..60);
+        assert_eq!(state.page, 2);
+        // A last page that is full, one page, and no rows at all.
+        assert_eq!(rows_shown(&mut state, 50), 25..50);
+        assert_eq!(rows_shown(&mut state, 25), 0..25);
+        assert_eq!(rows_shown(&mut state, 0), 0..0);
+
+        // A top 60, in pages.
+        state.max_rows = Some(60);
+        state.page = 9;
+        assert_eq!(rows_shown(&mut state, 5000), 50..60);
+    }
+
+    #[test]
+    fn the_note_says_which_page_is_shown() {
+        assert_eq!(
+            page_text("", &(0..25), 1000, 1000),
+            "Rows 1\u{2013}25 of 1,000"
+        );
+        assert_eq!(
+            page_text("", &(1000..1025), 1100, 1100),
+            "Rows 1,001\u{2013}1,025 of 1,100"
+        );
+        assert_eq!(
+            page_text(" tok ", &(25..50), 120, 120),
+            "Rows 26\u{2013}50 of 120 that match"
+        );
+        assert_eq!(
+            page_text("", &(0..25), 100, 1000),
+            "Rows 1\u{2013}25 of the first 100"
+        );
+        assert_eq!(
+            page_text("tok", &(0..25), 100, 120),
+            "Rows 1\u{2013}25 of the first 100 that match"
         );
     }
 }

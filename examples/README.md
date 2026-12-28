@@ -68,7 +68,7 @@ Tables you can filter, data that arrives at runtime, and charts that follow your
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="data/"><picture><source media="(prefers-color-scheme: dark)" srcset="data/screenshot-dark.png"><img alt="Orders explorer: filters in the sidebar, with the order picked below them, three headline figures (60 orders, 211 units, 15.2K revenue) and the orders table, sorted by revenue" src="data/screenshot-light.png" width="400"></picture></a>
+<a href="data/"><picture><source media="(prefers-color-scheme: dark)" srcset="data/screenshot-dark.png"><img alt="Orders explorer: filters in the sidebar, with the order picked below them, three headline figures (60 orders, 211 units, 15.2K revenue) and the first page of the orders table, sorted by units" src="data/screenshot-light.png" width="400"></picture></a>
 
 <b><a href="data/">Data: an orders explorer</a></b><br>
 An orders explorer: filter a table from the sidebar, sort it by a header, and click an order to see it.<br>

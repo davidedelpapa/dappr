@@ -87,11 +87,12 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
     );
 
     // Click a header to sort by its column. Money is written with two
-    // decimals; sorting still uses the numbers.
+    // decimals; sorting still uses the numbers, and covers every page.
     let table = dapp
         .table(&shown)
         .format("unit_price", Format::Decimals(2))
-        .format("revenue", Format::Decimals(2));
+        .format("revenue", Format::Decimals(2))
+        .page_size(8);
 
     // The order clicked (or picked with the keyboard), in the sidebar.
     // `selected` is its row in `shown`, and goes back to `None` when the

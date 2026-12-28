@@ -132,10 +132,10 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
 - **Columns:** `sum`, `mean`, `median`, `quantile`, `std`, `min`, `max`,
   `unique`, `value_counts`.
 - **The table on the page:** click a header to sort by its column.
-  `.search()` adds a search box, `.format("downloads", Format::Compact)`
-  writes a column's numbers (`312M`), `.link(column, |row| …)` makes its
-  cells links, and `.row_clicked(|row| …)` or `.selected()` follows the row
-  clicked.
+  `.search()` adds a search box, `.page_size(25)` splits it into pages,
+  `.format("downloads", Format::Compact)` writes a column's numbers (`312M`),
+  `.link(column, |row| …)` makes its cells links, and `.row_clicked(|row| …)`
+  or `.selected()` follows the row clicked.
 - **At runtime:** `fetch_table(url)` downloads a table, and
   `dapp.file_upload("Your data").table()` reads a file the user picks (it
   stays in the browser). Both give a `Signal<Loadable<DTable>>`:

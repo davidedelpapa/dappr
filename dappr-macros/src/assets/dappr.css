@@ -432,6 +432,38 @@
   margin-bottom: calc(var(--pico-spacing) * 0.5);
 }
 
+/* Pages: the note on the left and the buttons on the right, on two lines
+   where there is no room for one. */
+.dappr-table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--pico-spacing) * 0.5) var(--pico-spacing);
+  margin-top: calc(var(--pico-spacing) * 0.5);
+}
+.dappr-table-foot .dappr-table-note {
+  margin-top: 0;
+  font-variant-numeric: tabular-nums;
+}
+.dappr-table-pages {
+  display: flex;
+  gap: calc(var(--pico-spacing) * 0.5);
+}
+.dappr-table-pages[hidden] {
+  display: none;
+}
+.dappr-table .dappr-table-pages button {
+  width: auto;
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.875em;
+}
+.dappr-table-pages button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* Sorting: each header is a button that looks like the header. The arrow
    sits in the header's padding, so it takes no room and the text never
    moves. It is decoration: aria-sort on the header tells a screen reader

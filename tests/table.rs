@@ -543,3 +543,166 @@ fn test_a_column_that_is_not_there_is_reported_in_the_console() {
     assert!(loaded[1].contains(".sort_by(\"Downloads\", ..) does nothing"));
     assert_eq!(later, loaded);
 }
+
+/// `n` rows named r1, r2, .. with the numbers 1 to `n`.
+fn numbered(n: usize) -> DTable {
+    let mut table = DTable::with_columns(&["name", "n"]);
+    for i in 1..=n {
+        table.push_row((format!("r{i}"), i as f64));
+    }
+    table
+}
+
+/// The first and last names shown, how many, and the note.
+fn page_shown(el: &Element) -> (String, String, usize, String) {
+    let names = texts(el, "tbody td:first-child");
+    let note = texts(el, ".dappr-table-note").remove(0);
+    let last = names.last().cloned().unwrap_or_default();
+    (
+        names.first().cloned().unwrap_or_default(),
+        last,
+        names.len(),
+        note,
+    )
+}
+
+fn page(first: &str, last: &str, rows: usize, note: &str) -> (String, String, usize, String) {
+    (first.into(), last.into(), rows, note.into())
+}
+
+#[wasm_bindgen_test]
+fn test_pages_turn_and_sorting_and_searching_cover_every_row() {
+    let dapp = Dapp::new();
+    let source = Signal::new(numbered(1203));
+    let table = dapp.table(&source).page_size(25).search();
+    let el = table.element();
+    let previous = one(el, ".dappr-table-pages button:first-child");
+    let next = one(el, ".dappr-table-pages button:last-child");
+    let at_end = |button: &HtmlElement| button.get_attribute("aria-disabled").is_some();
+
+    assert_eq!(page_shown(el), page("r1", "r25", 25, "Rows 1–25 of 1,203"));
+    assert!(at_end(&previous) && !at_end(&next));
+    previous.click(); // Nothing before the first page.
+    next.click();
+    assert_eq!(
+        page_shown(el),
+        page("r26", "r50", 25, "Rows 26–50 of 1,203")
+    );
+    assert!(!at_end(&previous) && !at_end(&next));
+    previous.click();
+    assert_eq!(page_shown(el).0, "r1");
+
+    // Sorting covers every row, past the 1,000 a table without pages shows,
+    // and starts from the first page.
+    next.click();
+    one(el, "th:last-child button.dappr-sort").click();
+    let sorted = page("r1203", "r1179", 25, "Rows 1–25 of 1,203");
+    assert_eq!(page_shown(el), sorted);
+
+    // So does searching: r1200 to r1203, r120, r12, r112, ...
+    next.click();
+    let search: HtmlInputElement = one(el, "input").unchecked_into();
+    type_in(&search, "r12");
+    let found = numbered(1203).filter(|row| row.text("name").unwrap().starts_with("r12"));
+    assert_eq!(found.n_rows(), 15);
+    assert_eq!(
+        page_shown(el),
+        page("r1203", "r12", 15, "15 of 1,203 rows match")
+    );
+    // Few enough for one page: no buttons, until there are more again.
+    let pages = one(el, ".dappr-table-pages");
+    assert!(pages.has_attribute("hidden"));
+    assert_eq!(pages.offset_height(), 0);
+    type_in(&search, "r11");
+    assert_eq!(page_shown(el).3, "Rows 1–25 of 111 that match");
+    assert!(!pages.has_attribute("hidden"));
+
+    // New data starts from the first page, and keeps the search and order.
+    next.click();
+    source.set(numbered(150));
+    assert_eq!(
+        page_shown(el),
+        page("r119", "r11", 11, "11 of 150 rows match")
+    );
+    type_in(&search, "");
+    assert_eq!(page_shown(el), page("r150", "r126", 25, "Rows 1–25 of 150"));
+}
+
+/// The last page can be short, and reaching it keeps the focus on Next, so
+/// the keyboard is not sent back to the top of the page.
+#[wasm_bindgen_test]
+fn test_the_last_page_and_a_top_n_in_pages() {
+    let dapp = Dapp::new();
+    let table = dapp.table(numbered(100)).max_rows(60).page_size(25);
+    let el = table.element();
+    let next = one(el, ".dappr-table-pages button:last-child");
+    let of = |rows: &str| format!("Rows {rows} of the first 60");
+
+    assert_eq!(page_shown(el), page("r1", "r25", 25, &of("1–25")));
+    next.focus().unwrap();
+    next.click();
+    next.click();
+    assert_eq!(page_shown(el), page("r51", "r60", 10, &of("51–60")));
+    assert_eq!(next.get_attribute("aria-disabled").as_deref(), Some("true"));
+    let focused = web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .active_element();
+    assert_eq!(focused.as_ref(), Some(next.as_ref()));
+    next.click(); // Nothing after the last page.
+    assert_eq!(page_shown(el).0, "r51");
+
+    // Called again, it changes the size and adds no second set of buttons.
+    let table = table.page_size(40);
+    assert_eq!(page_shown(table.element()).3, of("1–40"));
+    assert_eq!(texts(table.element(), ".dappr-table-pages button").len(), 2);
+}
+
+/// A row is picked by its index in the data on every page, the arrow keys
+/// stay on the page, and a row the app picks is shown on its page.
+#[wasm_bindgen_test]
+fn test_rows_are_picked_across_pages() {
+    let dapp = Dapp::new();
+    let table = dapp
+        .table(numbered(30))
+        .sort_by("n", true)
+        .page_size(10)
+        .search();
+    let el = table.element();
+    let next = one(el, ".dappr-table-pages button:last-child");
+    let selected = table.selected();
+    let clicked = Signal::new(String::new());
+    table.row_clicked(clone!(clicked => move |row| {
+        clicked.set(row.text("name").unwrap().to_string());
+    }));
+
+    next.click(); // r20 to r11
+    one(el, "tbody tr:nth-child(3) td").click();
+    assert_eq!(
+        (clicked.get(), selected.get()),
+        ("r18".to_string(), Some(17))
+    );
+    assert_eq!(texts(el, "tbody tr[aria-current] td")[0], "r18");
+    let last = one(el, "tbody tr:last-child");
+    last.focus().unwrap();
+    press(&last, "ArrowDown");
+    assert_eq!(page_shown(el).0, "r20");
+
+    // Still picked when its page is left and come back to.
+    next.click();
+    assert!(texts(el, "tbody tr[aria-current]").is_empty());
+    one(el, ".dappr-table-pages button:first-child").click();
+    assert_eq!(texts(el, "tbody tr[aria-current] td")[0], "r18");
+
+    // Picked by the app: its page is shown, unless the search leaves it out.
+    selected.set(Some(0));
+    assert_eq!(page_shown(el).3, "Rows 21–30 of 30");
+    assert_eq!(texts(el, "tbody tr[aria-current] td")[0], "r1");
+    type_in(&one(el, "input").unchecked_into(), "r2");
+    selected.set(Some(4));
+    assert_eq!(
+        page_shown(el),
+        page("r29", "r20", 10, "Rows 1–10 of 11 that match")
+    );
+}
