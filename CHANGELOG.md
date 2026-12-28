@@ -222,6 +222,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
     buttons and a note of the rows shown. Searching and sorting cover every
     row and go back to the first page, and a row the app picks with
     `selected` is shown on its page ([#58]);
+  - `Table::label` changes the header shown for a column and leaves its name
+    alone, and `Table::format_numbers` writes the numbers of every column
+    with no format of its own, for columns not known in advance ([#59]);
 - Working with tables, each method giving a new table ([#49]):
   - `group_by(keys)`, by one column or several, then `count`, `sum`,
     `mean`, `median`, `min` or `max`, or several at once with
@@ -282,6 +285,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   those are too many. Values at or below zero are left out, with a note that
   says how many; bars and areas grow from the bottom of the axis; histograms
   with `log_x` get ranges that are even on the log scale ([#45]).
+- `Chart::format` writes a chart's values in a `Format`, on their axis, in the
+  read-out and under "Show data"; `Chart::show_data(false)` leaves that table
+  out, for a page that shows the same values some other way ([#59]).
 - `dapp.metric`: a headline figure with an optional `delta()`, marked by an
   arrow and sign as well as colour, and `lower_is_better()` for costs.
   `format_compact` shortens large numbers (`12.9K`, `4.2M`).

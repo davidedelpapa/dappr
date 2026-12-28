@@ -6,12 +6,13 @@
 //!
 //! Every table sorts by a column when its header is clicked. A table can
 //! also have a search box ([`Table::search`]), pages ([`Table::page_size`]),
-//! number formats per column ([`Table::format`]), links in a column's cells
-//! ([`Table::link`]), and rows that can be clicked ([`Table::row_clicked`],
-//! [`Table::selected`]).
+//! headers of its own ([`Table::label`]), number formats ([`Table::format`]
+//! for a column, [`Table::format_numbers`] for all), links in a column's
+//! cells ([`Table::link`]), and rows that can be clicked
+//! ([`Table::row_clicked`], [`Table::selected`]).
 //!
-//! In debug builds, a format, link or sort for a column the data does not
-//! have is reported in the browser's console, with the columns there are.
+//! In debug builds, a label, format, link or sort for a column the data does
+//! not have is reported in the browser's console, with the columns there are.
 // The idea of a view component over a DTable comes from rustream's
 // `<ViewTable>` / `<ViewCsv>` (src/components/dataview.rs). The rendering is
 // new: every text and attribute in its HTML is escaped, so cell text is never
@@ -36,9 +37,10 @@ use web_sys::{Element, FocusOptions, HtmlElement, HtmlInputElement, KeyboardEven
 /// [`Table::max_rows`] or [`Table::page_size`].
 pub const DEFAULT_MAX_ROWS: usize = 1000;
 
-/// How a column's numbers are written in a [`Table`]: see
-/// [`Table::format`]. Only the text changes: sorting and searching still use
-/// the numbers.
+/// How numbers are written, in a [`Table`] ([`Table::format`] and
+/// [`Table::format_numbers`]) or a chart
+/// ([`Chart::format`](crate::components::chart::Chart::format)). Only the
+/// text changes: sorting still uses the numbers.
 ///
 /// ```
 /// # use dappr::prelude::*;
@@ -127,7 +129,9 @@ struct State {
     /// Whether there is a search box, and what is typed in it.
     searchable: bool,
     query: String,
-    formats: HashMap<String, Format>,
+    /// The headers shown in place of the columns' names.
+    labels: HashMap<String, String>,
+    formats: Formats,
     links: HashMap<String, Href>,
     /// Whether rows can be clicked: once `row_clicked` or `selected` is used.
     clickable: bool,
@@ -139,6 +143,21 @@ struct State {
     /// named it to, until there is data to check them against.
     #[cfg(debug_assertions)]
     unchecked: Vec<(&'static str, String)>,
+}
+
+/// How the table writes its numbers.
+#[derive(Default)]
+struct Formats {
+    by_column: HashMap<String, Format>,
+    /// For the columns with none of their own.
+    others: Option<Format>,
+}
+
+impl Formats {
+    /// How the numbers of `column` are written, if not plainly.
+    fn of(&self, column: &str) -> Option<&Format> {
+        self.by_column.get(column).or(self.others.as_ref())
+    }
 }
 
 impl State {
@@ -229,7 +248,8 @@ impl Table {
                 sort: None,
                 searchable: false,
                 query: String::new(),
-                formats: HashMap::new(),
+                labels: HashMap::new(),
+                formats: Formats::default(),
                 links: HashMap::new(),
                 clickable: false,
                 row_clicked: Vec::new(),
@@ -448,10 +468,35 @@ impl Table {
         self
     }
 
+    /// Shows `label` as the header of `column`, in place of the column's
+    /// name. Only the header changes: the column keeps its name everywhere
+    /// else, in [`format`](Table::format), [`link`](Table::link) and
+    /// `row.number(..)`. To rename the column itself, use
+    /// [`DTable::rename`]. Chainable.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// # let crates = DTable::new();
+    /// dapp.table(&crates)
+    ///     .label("downloads", "Downloads")
+    ///     .label("updated_at", "Last release")
+    ///     .format("downloads", Format::Compact);
+    /// ```
+    pub fn label(self, column: &str, label: &str) -> Self {
+        {
+            let mut state = self.view.state.borrow_mut();
+            state.labels.insert(column.to_string(), label.to_string());
+            state.named("label", column);
+        }
+        self.redraw();
+        self
+    }
+
     /// Writes the numbers of `column` in a [`Format`]: compact (`312M`), with
     /// a set number of decimals, as a percentage, or your own way. Other
-    /// cells in the column are shown as they are, and sorting and searching
-    /// still use the numbers. Chainable.
+    /// cells in the column are shown as they are. Sorting still uses the
+    /// numbers; searching looks at the text as shown. Chainable.
     ///
     /// ```no_run
     /// # use dappr::prelude::*;
@@ -465,12 +510,55 @@ impl Table {
     pub fn format(self, column: &str, format: Format) -> Self {
         {
             let mut state = self.view.state.borrow_mut();
-            state.formats.insert(column.to_string(), format);
+            state.formats.by_column.insert(column.to_string(), format);
             state.haystack = None;
             state.named("format", column);
         }
         self.redraw();
         self
+    }
+
+    /// Writes the numbers of every column in a [`Format`]. A column given its
+    /// own with [`format`](Table::format) keeps that one, whichever is
+    /// called first. Chainable.
+    ///
+    /// Use it when the columns are not known in advance, as after a
+    /// [`pivot`](DTable::pivot), which makes one per value:
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// # let downloads = DTable::new();
+    /// // date | serde | tokio | ...
+    /// dapp.table(downloads.pivot("date", "crate", "downloads"))
+    ///     .format_numbers(Format::Compact);
+    /// ```
+    ///
+    /// Years and ids are numbers too. Give such a column its own format, for
+    /// instance `.format("year", Format::with(|year| year.to_string()))`.
+    pub fn format_numbers(self, format: Format) -> Self {
+        {
+            let mut state = self.view.state.borrow_mut();
+            state.formats.others = Some(format);
+            state.haystack = None;
+        }
+        self.redraw();
+        self
+    }
+
+    /// Writes the numbers of `columns` in `format`, and every other number
+    /// plainly: for the table under a chart, whose columns change with the
+    /// data. Takes effect the next time the table is drawn.
+    pub(crate) fn set_formats(&self, columns: &[&str], format: Option<&Format>) {
+        let mut state = self.view.state.borrow_mut();
+        state.formats.by_column = match format {
+            Some(format) => columns
+                .iter()
+                .map(|column| (column.to_string(), format.clone()))
+                .collect(),
+            None => HashMap::new(),
+        };
+        state.haystack = None;
     }
 
     /// Makes the cells of `column` links. `href` gets each row and returns
@@ -906,7 +994,12 @@ fn table_html(data: &DTable, state: &State, rows: &[usize], picked: Option<usize
         let _ = write!(
             html,
             "><button type=\"button\" class=\"dappr-sort\" data-column=\"{index}\">{}</button></th>",
-            escape(column.name())
+            escape(
+                state
+                    .labels
+                    .get(column.name())
+                    .map_or(column.name(), String::as_str)
+            )
         );
     }
     html.push_str("</tr></thead><tbody>");
@@ -914,7 +1007,7 @@ fn table_html(data: &DTable, state: &State, rows: &[usize], picked: Option<usize
     let formats: Vec<Option<&Format>> = data
         .columns()
         .iter()
-        .map(|column| state.formats.get(column.name()))
+        .map(|column| state.formats.of(column.name()))
         .collect();
     let links: Vec<Option<&Href>> = data
         .columns()
@@ -974,7 +1067,7 @@ fn rows_in_order(data: &DTable, state: &mut State) -> Vec<usize> {
         let formats: Vec<Option<&Format>> = data
             .columns()
             .iter()
-            .map(|column| state.formats.get(column.name()))
+            .map(|column| state.formats.of(column.name()))
             .collect();
         let haystack = state.haystack.get_or_insert_with(|| {
             // Each row's cells as shown, in lower case, apart so that no
@@ -1206,7 +1299,8 @@ mod tests {
             sort: None,
             searchable: false,
             query: String::new(),
-            formats: HashMap::new(),
+            labels: HashMap::new(),
+            formats: Formats::default(),
             links: HashMap::new(),
             clickable: false,
             row_clicked: Vec::new(),
@@ -1253,6 +1347,35 @@ mod tests {
         assert!(!html.contains("aria-current"));
     }
 
+    /// A label changes the header and nothing else; one format covers every
+    /// number column, and a column's own wins.
+    #[test]
+    fn labels_and_one_format_for_every_number_column() {
+        let mut data = DTable::with_columns(&["week", "year", "serde", "tokio"]);
+        data.push_row(("W1", 2026, 41_640_751, None::<f64>));
+        let mut state = state();
+        state.labels.insert("serde".into(), "Serde <3".into());
+        state.formats.others = Some(Format::Compact);
+        let plain = Format::with(|year| year.to_string());
+        state.formats.by_column.insert("year".into(), plain);
+        state.sort = Some(("serde".into(), true));
+        let html = table_html(&data, &state, &[0], None);
+        assert!(html.contains("aria-sort=\"descending\"><button"), "{html}");
+        assert!(html.contains("data-column=\"2\">Serde &lt;3</button>"));
+        assert!(html.contains("data-column=\"3\">tokio</button>"));
+        assert!(html.contains(
+            "<td>W1</td><td class=\"dappr-number\">2026</td>\
+             <td class=\"dappr-number\">41.6M</td><td></td>"
+        ));
+
+        // The search looks at the text as shown.
+        state.searchable = true;
+        state.query = "41.6m".into();
+        assert_eq!(rows_in_order(&data, &mut state), [0]);
+        state.query = "serde".into();
+        assert!(rows_in_order(&data, &mut state).is_empty());
+    }
+
     #[test]
     fn whole_numbers_are_shown_as_before() {
         for (number, shown) in [
@@ -1296,7 +1419,10 @@ mod tests {
         state.query = "TOKIO util".into();
         assert_eq!(rows_in_order(&data, &mut state), vec![3]);
         // Formats are searched as written: 250M.
-        state.formats.insert("downloads".into(), Format::Compact);
+        state
+            .formats
+            .by_column
+            .insert("downloads".into(), Format::Compact);
         state.haystack = None;
         state.query = "250m".into();
         assert_eq!(rows_in_order(&data, &mut state), vec![2]);

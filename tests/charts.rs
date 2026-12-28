@@ -757,3 +757,70 @@ async fn test_a_chart_in_a_hidden_tab_fits_once_shown() {
     assert!(drawn > 100.0);
     assert_eq!(count(el, "svg .dappr-chart-line"), 2);
 }
+
+/// A chart's format is used wherever its values are written: on their axis,
+/// in the read-out and in the table. What is on x stays as it is.
+#[wasm_bindgen_test]
+async fn test_a_format_writes_the_values_everywhere() {
+    let dapp = Dapp::new();
+    let growth =
+        DTable::from_csv("year,growth,share\n2024,0.048,0.1\n2025,0.1,0.2\n2026,0.152,0.3")
+            .unwrap();
+    let chart = dapp
+        .line_chart(&growth, "year", &["growth", "share"])
+        .format(Format::Percent(1));
+    sleep(60).await;
+    let el = chart.element();
+    let first_row = |el: &Element| texts(el, "details tbody tr:first-child td");
+    assert_eq!(first_row(el), vec!["2024", "4.8%", "10.0%"]);
+    press(&chart, "Home");
+    assert_eq!(
+        tooltip(&chart).unwrap(),
+        vec!["2,024", "4.8% growth", "10.0% share"]
+    );
+    // The value axis comes first, with the decimals its round ticks need.
+    let ticks = texts(el, "svg text");
+    assert_eq!(ticks[..4], ["0%", "10%", "20%", "30%"]);
+    assert!(!ticks[4].contains('%'), "{ticks:?}");
+
+    // Sideways bars, split by a column: the series are made from the data.
+    let long = DTable::from_csv("crate,year,price\nserde,2025,40\ntokio,2025,55").unwrap();
+    let euros = || Format::with(|n| format!("€{n:.2}"));
+    let bars = dapp
+        .bar_chart(&long, "year", "price")
+        .series_by("crate")
+        .horizontal()
+        .format(euros());
+    sleep(60).await;
+    let el = bars.element();
+    assert_eq!(first_row(el), vec!["2025", "€40.00", "€55.00"]);
+    assert!(texts(el, "svg text").contains(&"€0.00".to_string()));
+
+    // A histogram's values are its counts, not the ranges.
+    let counts = dapp.histogram(&long, "price").bins(1).format(euros());
+    let row = first_row(counts.element());
+    assert_eq!(row.last().unwrap(), "€2.00");
+    assert!(!row[0].contains('€'), "{row:?}");
+}
+
+/// Without "Show data" the chart ends at the drawing, and the table is up to
+/// date again when it comes back.
+#[wasm_bindgen_test]
+async fn test_show_data_can_be_turned_off() {
+    let dapp = Dapp::new();
+    let source = Signal::new(sales());
+    let chart = dapp.line_chart(&source, "month", "north");
+    let el = chart.element().clone();
+    let details = one(&el, "details");
+    assert!(details.offset_height() > 0);
+
+    let chart = chart.show_data(false);
+    assert_eq!(details.offset_height(), 0);
+    source.set(sales().head(2));
+    sleep(60).await;
+    assert_eq!(count(&el, "svg .dappr-chart-hover"), 1);
+
+    let _chart = chart.show_data(true);
+    assert!(details.offset_height() > 0);
+    assert_eq!(count(&el, "details tbody tr"), 2);
+}

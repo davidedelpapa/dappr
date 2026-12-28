@@ -206,7 +206,7 @@ dapp.table(&orders);
   the data's own order. Missing values stay last either way. The data itself
   is untouched.
 
-### Searching, pages, formats, links and clicks
+### Searching, pages, headers, formats, links and clicks
 
 Chain what a table needs:
 
@@ -218,6 +218,7 @@ let board = dapp
     .sort_by("downloads", true)               // starts sorted, largest first
     .search()                                 // a search box above the table
     .page_size(25)                            // 25 rows at a time
+    .label("downloads", "Downloads")          // the header shown
     .format("downloads", Format::Compact)     // 312M
     .format("share", Format::Percent(1))      // 12.5%
     .link("crate", |row| {
@@ -244,11 +245,17 @@ board.row_clicked(clone!(picked => move |row| {
   page, as new data does. The 1,000 rows a table is otherwise limited to no
   longer apply; with a `.max_rows(100)` of your own, the pages cover the first
   100. If every row fits on one page, there are no buttons.
+- **`.label(column, text)`** shows `text` as the column's header. Only the
+  header changes: `.format`, `.link` and `row.number(..)` still take the
+  column's name. To rename the column itself, use `DTable::rename`.
 - **`.format(column, …)`** writes a column's numbers: `Format::Compact`
   (`312M`), `Format::Decimals(2)` (`1,234.50`), `Format::Percent(1)`
   (`0.125` as `12.5%`), or your own with
-  `Format::with(|n| format!("€{n:.2}"))`. Sorting and searching still use the
-  numbers.
+  `Format::with(|n| format!("€{n:.2}"))`. Sorting still uses the numbers.
+- **`.format_numbers(…)`** writes every number column that way, for a table
+  whose columns are not known in advance, as after a `pivot`. A column with a
+  `.format(column, …)` of its own keeps it: give one to a column of years or
+  ids, `.format("year", Format::with(|year| year.to_string()))`.
 - **`.link(column, |row| …)`** makes that column's cells links, to the
   address the closure returns for each row (`None` for no link). Only
   `http:`, `https:` and `mailto:` addresses, and addresses on the same site,
@@ -264,7 +271,7 @@ board.row_clicked(clone!(picked => move |row| {
   link in a cell follows the link.
 
 Column names are matched exactly, capitals included. If the data has no such
-column, the table is drawn without that format, link or order, and in debug
+column, the table is drawn without that label, format, link or order, and in debug
 builds (`trunk serve`) the browser's console says so:
 
 ```text

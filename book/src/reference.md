@@ -75,7 +75,7 @@ clone is another handle to the same component.
 
 | Method | Shows |
 |---|---|
-| `table(source)` | a table, sorted by clicking a header; `.page_size(n)`, `.max_rows(n)`, `.sort_by(column, desc)`, `.search()`, `.format(column, Format::…)`, `.link(column, \|row\| …)`, `.row_clicked(\|row\| …)`, `.selected()` |
+| `table(source)` | a table, sorted by clicking a header; `.page_size(n)`, `.max_rows(n)`, `.sort_by(column, desc)`, `.search()`, `.label(column, text)`, `.format(column, Format::…)`, `.format_numbers(Format::…)`, `.link(column, \|row\| …)`, `.row_clicked(\|row\| …)`, `.selected()` |
 | `line_chart`, `area_chart`, `bar_chart`, `scatter_chart` `(source, x, y)` | charts; `y` is a column, `"y"`, or several, `&["a", "b"]` |
 | `histogram(source, column)` | a histogram; `.bins(n)` |
 | `metric(label, value)` | a headline figure; `.delta(change, suffix)`, `.lower_is_better()` |
@@ -85,7 +85,8 @@ clone is another handle to the same component.
 Chart options: `title`, `x_label`, `y_label`, `height`, `stacked`,
 `horizontal`, `bins`, `date_format`, `time_in_utc`, `time_offset`,
 `series_by` (one series per value of a column), `log_y` and `log_x` (log
-scales).
+scales), `format(Format::…)` (how the values are written),
+`show_data(false)` (no "Show data" table).
 
 `source` is a `DTable`, a `Signal<DTable>`, or a `Signal<Loadable<DTable>>`
 (each also by reference).

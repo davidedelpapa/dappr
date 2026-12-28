@@ -131,7 +131,28 @@ Every chart takes these, chained:
 | `.bins(n)` | histograms: roughly how many bars |
 | `.series_by("…")` | one series per value of a column ([below](#one-series-per-value-comparing-what-was-picked)) |
 | `.log_y()`, `.log_x()` | log scales, for numbers that span powers of ten ([below](#numbers-that-span-powers-of-ten-log-scales)) |
-| `.date_format("…")` | how dates on the x-axis are written (below) |
+| `.date_format("…")` | how dates on the x-axis are written ([below](#dates-on-the-x-axis)) |
+| `.format(Format::…)` | how the values are written ([below](#how-the-values-are-written)) |
+| `.show_data(false)` | no "Show data" table under the chart ([below](#what-every-chart-comes-with)) |
+
+### How the values are written
+
+`.format` takes the same [`Format`](data.md#searching-pages-headers-formats-links-and-clicks)s
+as a table, and uses it wherever the chart writes a value: on their axis, in
+the read-out and under "Show data".
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, growth: DTable) {
+dapp.line_chart(&growth, "week", "growth").format(Format::Percent(1));      // 4.8%
+dapp.bar_chart(&growth, "crate", "downloads").format(Format::Compact);      // 41.6M
+dapp.bar_chart(&growth, "crate", "price").format(Format::with(|n| format!("€{n:.2}")));
+# }
+```
+
+Without it, the read-out and the table give the numbers in full. The axis has
+round numbers, so it writes no more decimals than they need (`5%`), and
+shortens large ones on its own (`40M`) whatever the format.
 
 ## Dates on the x-axis
 
@@ -276,7 +297,10 @@ dapp.scatter_chart(&crates, "versions", "downloads")
 - **A read-out**: point anywhere on the chart to see the values at that
   position. The chart can also be focused with Tab and read with the arrow
   keys, `Home` and `End`.
-- **"Show data"**: a table of exactly what is plotted, under every chart.
+- **"Show data"**: a table of exactly what is plotted, under every chart. It
+  lets everyone read the values, also without a pointer or without telling the
+  colours apart. If the page already shows the same values some other way, such
+  as in a table of your own, `.show_data(false)` leaves it out.
 - **Light and dark**: it follows the page's theme.
 - **Colour-blind-safe colours**, in a fixed order: a column keeps its colour
   whatever the data is filtered to. (With `series_by`, the colours go in the
