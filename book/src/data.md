@@ -245,6 +245,18 @@ board.row_clicked(clone!(picked => move |row| {
   page, as new data does. The 1,000 rows a table is otherwise limited to no
   longer apply; with a `.max_rows(100)` of your own, the pages cover the first
   100. If every row fits on one page, there are no buttons.
+
+  `n` can be a Signal too, so that the viewer chooses. Each new size goes back
+  to the first page:
+
+  ```rust
+  # use dappr::prelude::*;
+  # fn demo(dapp: &Dapp, crates: DTable) {
+  let rows = dapp.select("Rows per page", &[25, 50, 100]);
+  dapp.table(&crates).page_size(rows.value());
+  # }
+  ```
+
 - **`.label(column, text)`** shows `text` as the column's header. Only the
   header changes: `.format`, `.link` and `row.number(..)` still take the
   column's name. To rename the column itself, use `DTable::rename`.

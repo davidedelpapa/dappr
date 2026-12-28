@@ -3,6 +3,33 @@
 Things we decided are worth doing, but not yet. Revisit at the end of the
 current round of work.
 
+## A bar above the table, with the search and the rows per page
+
+**What:** an optional selector for the rows per page, built into the table
+and on the same line as the search box: the search on the left, the selector
+on the right. The two together make a compact "utility bar" above the table.
+
+```text
+ 🔍 [ tok                 ]            Rows [ 25 ▾ ]
+ | crate      | downloads |
+ | tokio      |      180M |
+ | tokio-util |       95M |
+ Rows 1–25 of 1,000               [Previous] [Next]
+```
+
+**Why it is here and not done:** suggested in Dec 2026, for later. Until then
+`page_size` follows a Signal, so an app can put its own `select` anywhere:
+`.page_size(rows.value())`.
+
+**Sketch:** `Table::page_sizes(&[25, 50, 100])`, starting on the first size,
+or on the one given to `page_size` if that is set too. `search` and
+`page_sizes` share one `<div>` before the table, made by whichever is called
+first: a flex row with `justify-content: space-between` that wraps on a
+phone, like `.dappr-table-foot` below the table. Picking a size does what
+`page_size` does with a Signal: back to the first page. Open questions: an
+"All" choice, and whether the bar should hold more later (a CSV download, a
+choice of columns).
+
 ## A segmented look for tabs
 
 **What:** a second look for `dapp.tabs`, next to the underlined one: the

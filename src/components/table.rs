@@ -337,21 +337,42 @@ impl Table {
     /// dapp.table(&crates).page_size(25).search();
     /// ```
     ///
+    /// Give it a Signal to let the viewer choose. Each new size goes back to
+    /// the first page.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// # let crates = DTable::new();
+    /// let rows = dapp.select("Rows per page", &[25, 50, 100]);
+    /// dapp.table(&crates).page_size(rows.value());
+    /// ```
+    ///
     /// Every row can be reached, so [`DEFAULT_MAX_ROWS`] does not apply; a
     /// [`max_rows`](Table::max_rows) of your own does. Sorting and searching
     /// cover every row, not only the page shown, and go back to the first
     /// page, as new data does. A row the app picks with
     /// [`selected`](Table::selected) is shown on its page.
-    pub fn page_size(self, rows: usize) -> Self {
-        {
-            let mut state = self.view.state.borrow_mut();
-            state.page_size = Some(rows.max(1));
-            state.page = 0;
-        }
+    pub fn page_size(self, rows: impl IntoSignal<usize>) -> Self {
         if self.view.pager.get().is_none() {
             self.add_pager();
         }
-        self.redraw();
+        // Forgotten, so that the size is taken as new even if it is the same.
+        self.view.state.borrow_mut().page_size = None;
+        let (data, view, selected) = (self.data.clone(), self.view.clone(), self.selected.clone());
+        dom::follow(&self.el, "page_size", rows.into_signal(), move |rows| {
+            let size = Some((*rows).max(1));
+            {
+                let mut state = view.state.borrow_mut();
+                if state.page_size == size {
+                    return; // The same size again: stay on this page.
+                }
+                state.page_size = size;
+                state.page = 0;
+            }
+            let picked = selected.get();
+            data.with(|data| view.draw(data, picked));
+        });
         self
     }
 

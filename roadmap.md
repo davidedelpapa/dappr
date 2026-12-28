@@ -37,7 +37,7 @@ Content
   - sorting by header, search, formats per column, links in cells and
     clickable rows -- OK (`.sort_by()`, `.search()`, `.format()`, `.link()`,
     `.row_clicked()`, `.selected()`)
-  - pages for long tables -- OK (`.page_size()`)
+  - pages for long tables -- OK (`.page_size()`, a number or a Signal)
   - headers of your own, and one format for every number column -- OK
     (`.label()`, `.format_numbers()`)
 

@@ -2,7 +2,10 @@
 use dappr::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
-use web_sys::{Element, HtmlElement, HtmlInputElement, KeyboardEvent, KeyboardEventInit};
+use web_sys::{
+    Element, Event, HtmlElement, HtmlInputElement, HtmlSelectElement, KeyboardEvent,
+    KeyboardEventInit,
+};
 
 wasm_bindgen_test_configure!(run_in_browser);
 
@@ -657,6 +660,57 @@ fn test_the_last_page_and_a_top_n_in_pages() {
     let table = table.page_size(40);
     assert_eq!(page_shown(table.element()).3, of("1–40"));
     assert_eq!(texts(table.element(), ".dappr-table-pages button").len(), 2);
+}
+
+/// A select can drive the page size. A new size goes back to the first page;
+/// the same size again does not.
+#[wasm_bindgen_test]
+fn test_the_page_size_follows_a_signal() {
+    let dapp = Dapp::new();
+    let rows = dapp.select("Rows per page", &[25, 50, 100]);
+    let table = dapp.table(numbered(120)).page_size(rows.value());
+    let el = table.element();
+    let next = one(el, ".dappr-table-pages button:last-child");
+    let select: HtmlSelectElement = one(rows.element(), "select").unchecked_into();
+    let pick = |index: i32| {
+        select.set_selected_index(index);
+        select
+            .dispatch_event(&Event::new("change").unwrap())
+            .unwrap();
+    };
+
+    next.click();
+    assert_eq!(page_shown(el), page("r26", "r50", 25, "Rows 26–50 of 120"));
+    pick(1);
+    assert_eq!(page_shown(el), page("r1", "r50", 50, "Rows 1–50 of 120"));
+    next.click();
+    let second = page("r51", "r100", 50, "Rows 51–100 of 120");
+    assert_eq!(page_shown(el), second);
+    rows.value().set(50);
+    assert_eq!(page_shown(el), second);
+    pick(2);
+    assert_eq!(page_shown(el), page("r1", "r100", 100, "Rows 1–100 of 120"));
+    // Every row fits: no buttons, until a smaller size is picked.
+    let size = Signal::new(500_usize);
+    let table = table.page_size(&size);
+    let el = table.element();
+    let pages = one(el, ".dappr-table-pages");
+    assert_eq!(texts(el, "tbody tr").len(), 120);
+    assert!(pages.has_attribute("hidden"));
+    // The last call wins: the select no longer has a say.
+    pick(0);
+    assert_eq!(texts(el, "tbody tr").len(), 120);
+    size.set(0); // At least one row.
+    assert_eq!(page_shown(el), page("r1", "r1", 1, "Rows 1–1 of 120"));
+    assert!(!pages.has_attribute("hidden"));
+
+    // A row picked stays picked, also when the first page does not have it.
+    size.set(10);
+    table.selected().set(Some(30));
+    assert_eq!(page_shown(el).3, "Rows 31–40 of 120");
+    size.set(20);
+    assert_eq!(page_shown(el).3, "Rows 1–20 of 120");
+    assert_eq!(table.selected().get(), Some(30));
 }
 
 /// A row is picked by its index in the data on every page, the arrow keys

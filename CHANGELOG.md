@@ -221,7 +221,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   - `Table::page_size` shows a long table in pages, with Previous and Next
     buttons and a note of the rows shown. Searching and sorting cover every
     row and go back to the first page, and a row the app picks with
-    `selected` is shown on its page ([#58]);
+    `selected` is shown on its page ([#58]). It takes a number or a Signal
+    to follow, so that a `select` can drive it ([#60]);
   - `Table::label` changes the header shown for a column and leaves its name
     alone, and `Table::format_numbers` writes the numbers of every column
     with no format of its own, for columns not known in advance ([#59]);
@@ -620,11 +621,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - A histogram with `.y_label("Orders")` still called its counts "rows" in
   the read-out and the "Show data" table. They now take the y label's
   name. ([#20])
-- `format_compact` kept two decimals below 10,000, so a metric could read
 - Years on a chart's x-axis were written `2,024`, with ticks at `2,024.5`
   when there were only a few. Whole numbers from 1000 to 2999 are now read as
   years: `2024`, with no tick between two of them. A line chart of a single
   number on x now labels it. ([#60])
+- `format_compact` kept two decimals below 10,000, so a metric could read
   `15.2K`, then `5,168.6` once filtered. Figures from 1,000 are now whole
   (`5,169`), from 100 they keep one decimal, and below that two. ([#20])
 - In Markdown, the full stop or comma after an inline equation could wrap
