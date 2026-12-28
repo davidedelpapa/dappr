@@ -44,7 +44,9 @@ pub(crate) use histogram::histogram_table_named;
 #[cfg(test)]
 pub(crate) use render::render;
 pub(crate) use render::render_prepared;
-pub(crate) use series::prepare;
+pub(crate) use series::{Prepared, prepare};
+
+use crate::components::table::Format;
 
 /// How many series a line or bar chart draws. The palette has eight colours
 /// that stay tellable apart (including for colour-blind readers) when they
@@ -78,7 +80,7 @@ pub(crate) enum ChartKind {
 }
 
 /// What to draw: which columns, and how.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub(crate) struct ChartSpec {
     /// The kind of chart.
     pub kind: ChartKind,
@@ -121,6 +123,9 @@ pub(crate) struct ChartSpec {
     /// The values on a log scale (the bars' length on sideways bars).
     /// Values at or below zero are left out.
     pub log_y: bool,
+    /// How the values are written, on their axis, in the read-out and in
+    /// the table view. `None` writes them plainly.
+    pub format: Option<Format>,
 }
 
 impl ChartSpec {
@@ -141,6 +146,7 @@ impl ChartSpec {
             series_by: None,
             log_x: false,
             log_y: false,
+            format: None,
         }
     }
 

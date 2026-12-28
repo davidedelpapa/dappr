@@ -111,6 +111,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   type).
 - `Signal::map` and `Signal::zip` derive values from inputs; `computed!`
   derives one from any number of signals.
+- `Signal::distinct` follows a Signal only when its value really changes, so
+  that setting the value it already has does not, for instance, fetch a URL
+  again: `fetch_table(url.distinct())` ([#59]).
 - `computed!` also takes `name = expression` in its list, for a Signal that
   is not in a variable of its own, such as a field's `.value()`, mixed freely
   with plain names: `computed!(price, units = quantity.value() => ..)`. The
@@ -219,6 +222,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
     buttons and a note of the rows shown. Searching and sorting cover every
     row and go back to the first page, and a row the app picks with
     `selected` is shown on its page ([#58]);
+  - `Table::label` changes the header shown for a column and leaves its name
+    alone, and `Table::format_numbers` writes the numbers of every column
+    with no format of its own, for columns not known in advance ([#59]);
 - Working with tables, each method giving a new table ([#49]):
   - `group_by(keys)`, by one column or several, then `count`, `sum`,
     `mean`, `median`, `min` or `max`, or several at once with
@@ -279,6 +285,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   those are too many. Values at or below zero are left out, with a note that
   says how many; bars and areas grow from the bottom of the axis; histograms
   with `log_x` get ranges that are even on the log scale ([#45]).
+- `Chart::format` writes a chart's values in a `Format`, on their axis, in the
+  read-out and under "Show data"; `Chart::show_data(false)` leaves that table
+  out, for a page that shows the same values some other way ([#59]).
 - `dapp.metric`: a headline figure with an optional `delta()`, marked by an
   arrow and sign as well as colour, and `lower_is_better()` for costs.
   `format_compact` shortens large numbers (`12.9K`, `4.2M`).
@@ -702,3 +711,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#55]: https://github.com/davidedelpapa/dappr/pull/55
 [#57]: https://github.com/davidedelpapa/dappr/pull/57
 [#58]: https://github.com/davidedelpapa/dappr/pull/58
+[#59]: https://github.com/davidedelpapa/dappr/pull/59

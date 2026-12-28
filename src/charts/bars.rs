@@ -2,6 +2,7 @@
 //! their side.
 use super::format::{
     escape, format_log_tick, format_tick, format_value, left_out_note, shorten, text_width,
+    ticks_in_format,
 };
 use super::render::{join_notes, message};
 use super::scale::{Scale, log_ticks, nice_ticks};
@@ -220,6 +221,7 @@ pub(super) fn render_horizontal_bars(spec: &ChartSpec, data: &DTable, width: f64
             })
             .collect()
     };
+    let tick_values = ticks_in_format(tick_values, spec);
     let (first, last) = (tick_values[0].0, tick_values[tick_values.len() - 1].0);
     let scale = Scale::new((first, last), (left, right), spec.log_y);
 

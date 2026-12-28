@@ -68,6 +68,11 @@ dapp.table(&sales);
 If the user changes the year twice quickly, only the answer to the last
 request is shown. An empty URL means `Idle`: nothing is fetched.
 
+Setting the URL it already has fetches again, too. If the URL is worked out
+from something that changes more often than it does,
+[`distinct`](signals.md#only-real-changes-distinct) skips the repeats:
+`fetch_table(url.distinct())`.
+
 ### Fetching on a button
 
 To fetch only when asked, keep the URL in a Signal of your own and set it from

@@ -12,12 +12,13 @@
 //! - a **"Show data" table** with the plotted values, so nothing can only
 //!   be read by hovering or by telling colours apart.
 use crate::charts::{
-    ChartKind, ChartSpec, Layout, format_value, histogram_table_named, prepare, render_prepared,
+    ChartKind, ChartSpec, Layout, Prepared, format_value, histogram_table_named, prepare,
+    render_prepared,
 };
 use crate::communication::IntoSignal;
 use crate::communication::signals::Signal;
 use crate::communication::subscription::Subscription;
-use crate::components::table::Table;
+use crate::components::table::{Format, Table};
 use crate::data::table::{DTable, IntoColumns};
 use crate::framework::dom;
 use crate::framework::traits::Component;
@@ -52,8 +53,9 @@ struct Parts {
     drawing: HtmlElement,
     tooltip: HtmlElement,
     note: HtmlElement,
-    /// What the "Show data" table shows.
-    table: Signal<DTable>,
+    /// "Show data", closed or open, and the table in it.
+    data_view: HtmlElement,
+    table: Table,
 }
 
 /// A chart on the page.
@@ -118,8 +120,7 @@ impl Chart {
         let details = child(&el, "details", "dappr-chart-data");
         child(&details, "summary", "").set_text_content(Some("Show data"));
         // Filled in by `redraw`, which knows what was plotted.
-        let table_data = Signal::new(DTable::new());
-        let table = Table::new(&table_data);
+        let table = Table::new(Signal::new(DTable::new()));
         details
             .append_child(table.element())
             .expect("Failed to build the chart");
@@ -131,7 +132,8 @@ impl Chart {
             drawing,
             tooltip,
             note,
-            table: table_data,
+            data_view: details,
+            table,
         };
         let state = Rc::new(RefCell::new(State {
             spec,
@@ -413,6 +415,45 @@ impl Chart {
         self.update(|state| state.spec.series_by = Some(column.to_string()))
     }
 
+    /// Writes the chart's values in a [`Format`]: on their axis, in the
+    /// read-out and under "Show data". Without one, the read-out and the
+    /// table give the numbers in full. Chainable.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// # let growth = DTable::new();
+    /// // 0.048 is 4.8%.
+    /// dapp.line_chart(&growth, "week", "growth").format(Format::Percent(1));
+    /// ```
+    ///
+    /// The axis has round numbers, so it writes no more decimals than they
+    /// need (`5%`), and shortens large ones on its own (`40M`) whatever the
+    /// format. What is on x is written as it is, numbers included.
+    pub fn format(self, format: Format) -> Self {
+        self.update(|state| state.spec.format = Some(format))
+    }
+
+    /// Whether the chart has a "Show data" table under it. It does unless
+    /// you turn it off. Chainable.
+    ///
+    /// The table is there so that every value can be read without hovering
+    /// over the chart or telling its colours apart, by people and by screen
+    /// readers. Turn it off only where the page shows the same values some
+    /// other way, such as in a table of your own next to the chart:
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// # let weekly = DTable::new();
+    /// dapp.area_chart(&weekly, "week", "downloads").show_data(false);
+    /// dapp.table(&weekly).format("growth", Format::Percent(1));
+    /// ```
+    pub fn show_data(self, show: bool) -> Self {
+        self.parts.data_view.set_hidden(!show);
+        self.update(|_| {}) // fills in the table, if it is back
+    }
+
     /// The data being charted. Set it to change what the chart shows.
     pub fn data(&self) -> Signal<DTable> {
         self.data.clone()
@@ -544,6 +585,11 @@ fn select(state: &Rc<RefCell<State>>, parts: &Parts, target: Option<usize>) {
     let Some(layout) = state.layout.clone() else {
         return;
     };
+    let format = state.spec.format.clone();
+    let value_text = |value: f64| match &format {
+        Some(format) => format.apply(value),
+        None => format_value(value),
+    };
     let target = target.filter(|index| *index < positions(&layout));
     // Leaving with the pointer keeps the last position for the keyboard.
     if target.is_some() {
@@ -606,7 +652,7 @@ fn select(state: &Rc<RefCell<State>>, parts: &Parts, target: Option<usize>) {
                 &parts.tooltip,
                 layout.kind,
                 series_index,
-                &format_value(point.value),
+                &value_text(point.value),
                 &layout.series[series_index].name,
             );
             anchor_x = layout.rows[row].x;
@@ -646,7 +692,7 @@ fn select(state: &Rc<RefCell<State>>, parts: &Parts, target: Option<usize>) {
                         None => set(&dot, "visibility", "hidden"),
                     }
                 }
-                let value = point.map_or("\u{2013}".to_string(), |p| format_value(p.value));
+                let value = point.map_or("\u{2013}".to_string(), |p| value_text(p.value));
                 tooltip_row(&parts.tooltip, kind, series_index, &value, &series.name);
             }
             if layout.horizontal {
@@ -680,6 +726,38 @@ fn select(state: &Rc<RefCell<State>>, parts: &Parts, target: Option<usize>) {
     parts.tooltip.set_hidden(false);
 }
 
+/// Fills in "Show data": what was plotted, as numbers.
+fn fill_table(state: &State, prepared: &Result<Prepared, String>, table: &Table) {
+    let format = state.spec.format.as_ref();
+    let data = match state.spec.kind {
+        ChartKind::Histogram => {
+            let count = state.spec.count_name();
+            table.set_formats(&[count], format);
+            histogram_table_named(
+                &state.data,
+                &state.spec.x,
+                state.spec.bins,
+                count,
+                state.spec.log_x,
+            )
+            .unwrap_or_default()
+        }
+        _ => {
+            let (spec, data) = match prepared {
+                Ok(prepared) => (&*prepared.spec, &*prepared.data),
+                Err(_) => (&state.spec, &state.data),
+            };
+            let x = spec.x.as_str();
+            let series: Vec<&str> = spec.drawn_series().iter().map(String::as_str).collect();
+            // A column drawn against itself is written as x is.
+            let values: Vec<&str> = series.iter().copied().filter(|name| *name != x).collect();
+            table.set_formats(&values, format);
+            data.select([&[x], series.as_slice()].concat())
+        }
+    };
+    table.data().set(data);
+}
+
 /// Draws the chart from the current state.
 fn redraw(state: &Rc<RefCell<State>>, parts: &Parts) {
     let selected = {
@@ -698,27 +776,9 @@ fn redraw(state: &Rc<RefCell<State>>, parts: &Parts) {
         parts.note.set_hidden(plot.note.is_none());
         parts.note.set_text_content(plot.note.as_deref());
 
-        // The table view: what was plotted, as numbers.
-        let table = match state.spec.kind {
-            ChartKind::Histogram => histogram_table_named(
-                &state.data,
-                &state.spec.x,
-                state.spec.bins,
-                state.spec.count_name(),
-                state.spec.log_x,
-            )
-            .unwrap_or_default(),
-            _ => {
-                let (spec, data) = match &prepared {
-                    Ok(prepared) => (&*prepared.spec, &*prepared.data),
-                    Err(_) => (&state.spec, &state.data),
-                };
-                let mut columns = vec![spec.x.as_str()];
-                columns.extend(spec.drawn_series().iter().map(String::as_str));
-                data.select(&columns)
-            }
-        };
-        parts.table.set(table);
+        if !parts.data_view.hidden() {
+            fill_table(state, &prepared, &parts.table);
+        }
 
         // A legend names the series when there are several. With one, the
         // title already says what is plotted.

@@ -38,6 +38,8 @@ Content
     clickable rows -- OK (`.sort_by()`, `.search()`, `.format()`, `.link()`,
     `.row_clicked()`, `.selected()`)
   - pages for long tables -- OK (`.page_size()`)
+  - headers of your own, and one format for every number column -- OK
+    (`.label()`, `.format_numbers()`)
 
 - Toc, built automatically from the page's titles and headers *(rustream: `<Page>` + `<Toc>`)*
 
@@ -147,6 +149,8 @@ Data types
     was picked while the app runs, as Crate Pulse compares crates)
   - log scales -- OK (`.log_y()` and `.log_x()`, for numbers that span
     powers of ten, such as downloads per crate)
+  - number formats, and leaving out "Show data" -- OK (`.format()`,
+    `.show_data(false)`)
   - a headline figure -- OK (`metric`, with `.delta()`)
   - integrate existing Rust chart crates -- OK, see `examples/chart_crates`
     *(rustream: `poloto` through RawSvg, `plotters` through Canvas)*

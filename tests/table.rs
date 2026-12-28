@@ -706,3 +706,40 @@ fn test_rows_are_picked_across_pages() {
         page("r29", "r20", 10, "Rows 1–10 of 11 that match")
     );
 }
+
+/// Only the header changes with a label: sorting, formats and rows still go
+/// by the column's name. One format covers the columns with none of their own,
+/// also those that come later.
+#[wasm_bindgen_test]
+fn test_labels_and_one_format_for_every_number_column() {
+    let dapp = Dapp::new();
+    let source = Signal::new(crates());
+    let table = dapp
+        .table(&source)
+        .label("downloads", "Downloads")
+        .format("share", Format::Percent(1))
+        .format_numbers(Format::Compact);
+    let el = table.element();
+    let clicked = Signal::new(0.0);
+    table.row_clicked(clone!(clicked => move |row| clicked.set(row.number("downloads").unwrap())));
+
+    assert_eq!(texts(el, "th"), vec!["crate", "Downloads", "share"]);
+    one(el, "th:nth-child(2) button").click();
+    assert_eq!(
+        texts(el, "tbody tr:first-child td"),
+        vec!["serde", "250M", "43.0%"]
+    );
+    one(el, "tbody tr:first-child td").click();
+    assert_eq!(clicked.get(), 250_000_000.0);
+
+    source.set(
+        crates()
+            .rename("share", "serde")
+            .rename("downloads", "tokio"),
+    );
+    assert_eq!(texts(el, "th"), vec!["crate", "tokio", "serde"]);
+    assert_eq!(
+        texts(el, "tbody tr:first-child td"),
+        vec!["tokio", "180M", "0.31"]
+    );
+}

@@ -133,6 +133,7 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
   `unique`, `value_counts`.
 - **The table on the page:** click a header to sort by its column.
   `.search()` adds a search box, `.page_size(25)` splits it into pages,
+  `.label("downloads", "Downloads")` changes a header,
   `.format("downloads", Format::Compact)` writes a column's numbers (`312M`),
   `.link(column, |row| …)` makes its cells links, and `.row_clicked(|row| …)`
   or `.selected()` follows the row clicked.
@@ -216,9 +217,11 @@ dapp.metric("Revenue", format_compact(48_250.0)).delta(12.5, "% vs last month");
 
 Every chart sizes itself to its place on the page, follows the light or dark
 theme, and comes with a legend (for several series), a read-out that follows
-the pointer or the arrow keys, and a "Show data" table. Colours are assigned in
-a fixed order chosen to stay distinguishable for colour-blind readers, which is
-why a line, area or bar chart draws at most 8 series and a scatter chart 3.
+the pointer or the arrow keys, and a "Show data" table.
+`.format(Format::Percent(1))` says how the values are written. Colours are
+assigned in a fixed order chosen to stay distinguishable for colour-blind
+readers, which is why a line, area or bar chart draws at most 8 series and a
+scatter chart 3.
 
 Dates are recognised when they cannot be misread: `2026-03-05` and
 `05.03.2026`, each with or without a time (`2026-03-05 14:30`), and

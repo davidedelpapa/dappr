@@ -1,6 +1,7 @@
 //! Text and numbers: escaping, shortening, and numbers formatted for
 //! reading.
-use super::{CHAR_WIDTH, MAX_LABEL_CHARS};
+use super::{CHAR_WIDTH, ChartSpec, MAX_LABEL_CHARS};
+use crate::components::table::Format;
 
 /// Escapes text for use in SVG/HTML content and attribute values.
 pub fn escape(text: &str) -> String {
@@ -103,8 +104,6 @@ pub fn format_compact(value: f64) -> String {
     format!("{text}{suffix}")
 }
 
-/// A tick label. Axes that reach 10,000 use compact labels (`10K`, `1.5M`)
-/// throughout; smaller ones are written in full (`2,500`, `0.25`).
 /// A tick on a log axis: `1`, `20`, `500`, `1,000`, or with `compact`
 /// (an axis that reaches ten thousand) `1K`, `20K`, `5M`.
 pub(super) fn format_log_tick(value: f64, compact: bool) -> String {
@@ -127,6 +126,60 @@ pub(super) fn left_out_note(count: usize) -> Option<String> {
     }
 }
 
+/// The ticks of the axis the values are on, in the chart's format.
+///
+/// Ticks are round numbers and are written with the decimals they need, so
+/// `Compact` and `Decimals` change nothing, and `Percent` writes `5%` where
+/// the values have `4.8%`. A format of the app's own writes them as it does
+/// the values, unless it rounds two ticks to the same text: an axis that
+/// says `€1, €1, €2` is worse than one without the sign.
+pub(super) fn ticks_in_format(ticks: Vec<(f64, String)>, spec: &ChartSpec) -> Vec<(f64, String)> {
+    let labels: Vec<String> = match &spec.format {
+        None | Some(Format::Compact | Format::Decimals(_)) => return ticks,
+        Some(Format::Percent(_)) => {
+            let all: Vec<f64> = ticks.iter().map(|(value, _)| value * 100.0).collect();
+            let shared = decimals_needed(&all);
+            all.iter()
+                .map(|percent| {
+                    // Even ticks look alike; on a log scale, 0.1% and 10%.
+                    let decimals = if spec.log_y {
+                        decimals_needed(&[*percent])
+                    } else {
+                        shared
+                    };
+                    Format::Percent(decimals).apply(percent / 100.0)
+                })
+                .collect()
+        }
+        Some(format @ Format::Custom(_)) => ticks
+            .iter()
+            .map(|(value, _)| format.apply(*value))
+            .collect(),
+    };
+    if labels.windows(2).any(|pair| pair[0] == pair[1]) {
+        return ticks;
+    }
+    ticks
+        .into_iter()
+        .zip(labels)
+        .map(|((value, _), label)| (value, label))
+        .collect()
+}
+
+/// The fewest decimals, up to 6, that write every one of `values` exactly.
+fn decimals_needed(values: &[f64]) -> usize {
+    (0..6usize)
+        .find(|decimals| {
+            values.iter().all(|value| {
+                let scaled = value * 10f64.powi(*decimals as i32);
+                (scaled - scaled.round()).abs() < 1e-6
+            })
+        })
+        .unwrap_or(6)
+}
+
+/// A tick label. Axes that reach 10,000 use compact labels (`10K`, `1.5M`)
+/// throughout; smaller ones are written in full (`2,500`, `0.25`).
 pub(super) fn format_tick(value: f64, step: f64, compact: bool) -> String {
     if compact {
         let (scaled, suffix) = match value.abs() {
@@ -165,6 +218,47 @@ mod tests {
         assert_eq!(format_tick(15000.0, 5000.0, true), "15K");
         assert_eq!(format_tick(1_500_000.0, 500_000.0, true), "1.5M");
         assert_eq!(format_tick(0.0, 5000.0, true), "0");
+    }
+
+    #[test]
+    fn ticks_follow_the_charts_format() {
+        let plain = |values: &[f64]| -> Vec<(f64, String)> {
+            values.iter().map(|v| (*v, format_value(*v))).collect()
+        };
+        let labels = |values: &[f64], format: Format, log_y: bool| -> Vec<String> {
+            let mut spec = ChartSpec::new(crate::charts::ChartKind::Line, "x", &["y"]);
+            spec.format = Some(format);
+            spec.log_y = log_y;
+            let ticks = ticks_in_format(plain(values), &spec);
+            ticks.into_iter().map(|(_, label)| label).collect()
+        };
+        // As many decimals as the ticks need, whatever the values have.
+        let tenths = [0.0, 0.1, 0.2, 0.1 + 0.2];
+        assert_eq!(
+            labels(&tenths, Format::Percent(2), false),
+            ["0%", "10%", "20%", "30%"]
+        );
+        assert_eq!(
+            labels(&[-0.025, 0.0, 0.025], Format::Percent(0), false),
+            ["-2.5%", "0.0%", "2.5%"]
+        );
+        assert_eq!(
+            labels(&[0.001, 0.01, 0.1], Format::Percent(0), true),
+            ["0.1%", "1%", "10%"]
+        );
+        // Ticks are short and exact as they are.
+        assert_eq!(labels(&[0.5, 1.5], Format::Compact, false), ["0.5", "1.5"]);
+        assert_eq!(labels(&[0.0, 5.0], Format::Decimals(2), false), ["0", "5"]);
+        // The app's own, unless it writes two ticks alike.
+        let euros = || Format::with(|n| format!("\u{20ac}{n:.0}"));
+        assert_eq!(
+            labels(&[0.0, 50.0], euros(), false),
+            ["\u{20ac}0", "\u{20ac}50"]
+        );
+        assert_eq!(
+            labels(&[1.0, 1.2, 1.4], euros(), false),
+            ["1", "1.2", "1.4"]
+        );
     }
 
     #[test]

@@ -3,6 +3,7 @@ use super::bars::{bar_path, render_horizontal_bars, stack};
 use super::dates::{parse_date, parse_date_with, time_ticks, written_offset};
 use super::format::{
     escape, format_log_tick, format_tick, format_value, left_out_note, shorten, text_width,
+    ticks_in_format,
 };
 use super::histogram::bins_of;
 use super::scale::{Scale, log_ticks, nice_ticks, padded, whole_ticks};
@@ -271,6 +272,7 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
             })
             .collect()
     };
+    let y_ticks = ticks_in_format(y_ticks, spec);
     let (y_first, y_last) = (y_ticks[0].0, y_ticks[y_ticks.len() - 1].0);
 
     // ---- margins ----
