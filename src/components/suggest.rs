@@ -10,6 +10,7 @@ use crate::communication::signals::Signal;
 use crate::framework::dom;
 use std::cell::{Cell, RefCell};
 use std::collections::{BinaryHeap, HashSet};
+use std::ops::Range;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, HtmlInputElement, KeyboardEvent};
@@ -24,6 +25,9 @@ thread_local! {
 
 /// A choice the viewer made: the option's index, and its text.
 type Pick = Box<dyn Fn(usize, &str)>;
+
+/// How the app prepares a text before it is matched: `replace('_', "-")`.
+type Prepare = Rc<dyn Fn(&str) -> String>;
 
 /// What the list does for the input it serves.
 pub(crate) struct Behaviour {
@@ -46,9 +50,15 @@ pub(crate) struct Suggestions {
 impl Suggestions {
     /// Draws the list again if it is open, after what it leaves out changed.
     pub(crate) fn refresh(&self) {
-        if self.view.state.borrow().open {
-            self.view.show();
-        }
+        self.view.refresh_if_open();
+    }
+
+    /// Matches what `prepare` makes of the options' texts and of what is
+    /// typed, both given to it in lower case.
+    pub(crate) fn match_as(&self, prepare: impl Fn(&str) -> String + 'static) {
+        *self.view.prepare.borrow_mut() = Some(Rc::new(prepare));
+        self.view.prepare_options();
+        self.view.refresh_if_open();
     }
 }
 
@@ -59,14 +69,16 @@ struct View {
     note: HtmlElement,
     list_id: String,
     behaviour: Behaviour,
+    prepare: RefCell<Option<Prepare>>,
     state: RefCell<State>,
 }
 
 #[derive(Default)]
 struct State {
-    /// The options' texts, and the same in lower case, for matching.
+    /// The options' texts, and the same as they are matched: in lower case,
+    /// and prepared as the app says.
     texts: Vec<String>,
-    lower: Vec<String>,
+    matched: Vec<String>,
     /// The options listed, by their index in `texts`.
     shown: Vec<usize>,
     /// Which of `shown` the arrow keys are on.
@@ -141,17 +153,15 @@ pub(crate) fn attach(
         note,
         list_id,
         behaviour,
+        prepare: RefCell::new(None),
         state: RefCell::new(State::default()),
     });
 
-    // The options: kept with a lower-case copy, made once per change.
+    // The options: kept with a copy to match, made once per change.
     let options_in = view.clone();
     let take = move |texts: &Vec<String>| {
-        {
-            let mut state = options_in.state.borrow_mut();
-            state.lower = texts.iter().map(|text| text.to_lowercase()).collect();
-            state.texts = texts.clone();
-        }
+        options_in.state.borrow_mut().texts = texts.clone();
+        options_in.prepare_options();
         options_in.refresh_if_open();
     };
     options.with(|texts| take(texts));
@@ -253,6 +263,25 @@ fn listen(view: &Rc<View>, owner: &HtmlElement) {
 }
 
 impl View {
+    /// `text` as it is matched.
+    fn as_matched(&self, text: &str) -> String {
+        let lower = text.to_lowercase();
+        let prepare = self.prepare.borrow().clone();
+        match prepare {
+            Some(prepare) => prepare(&lower),
+            None => lower,
+        }
+    }
+
+    /// Makes the copy of the options that is matched.
+    fn prepare_options(&self) {
+        let texts = std::mem::take(&mut self.state.borrow_mut().texts);
+        let matched = texts.iter().map(|text| self.as_matched(text)).collect();
+        let mut state = self.state.borrow_mut();
+        state.texts = texts;
+        state.matched = matched;
+    }
+
     fn refresh_if_open(&self) {
         if self.state.borrow().open {
             self.show();
@@ -261,18 +290,18 @@ impl View {
 
     /// Opens the list on the best matches for what is in the box.
     fn show(&self) {
-        let query = self.input.value().to_lowercase();
+        let query = self.as_matched(self.input.value().trim());
         let skip = (self.behaviour.skip)();
         let total = {
             let mut state = self.state.borrow_mut();
             let State {
                 texts,
-                lower,
+                matched,
                 shown,
                 active,
                 open,
             } = &mut *state;
-            let (best, total) = best_matches(lower, query.trim(), SHOWN, |index| {
+            let (best, total) = best_matches(matched, &query, SHOWN, |index| {
                 !skip.is_empty() && skip.contains(&texts[index])
             });
             *shown = best;
@@ -280,7 +309,7 @@ impl View {
             *open = true;
             total
         };
-        self.draw(query.trim(), total);
+        self.draw(&query, total);
     }
 
     fn draw(&self, query: &str, total: usize) {
@@ -292,7 +321,9 @@ impl View {
             set(&option, "role", "option");
             set(&option, "aria-selected", "false");
             set(&option, "data-at", &at.to_string());
-            write_with_match(&option, &state.texts[index], &state.lower[index], query);
+            let text = &state.texts[index];
+            let found = matched_part(text, query, |text| self.as_matched(text));
+            write_with_match(&option, text, found);
             self.listbox
                 .append_child(&option)
                 .expect("Failed to build the suggestions");
@@ -396,25 +427,47 @@ fn set(el: &Element, name: &str, value: &str) {
         .unwrap_or_else(|_| panic!("Cannot set the attribute: {name} = {value}"));
 }
 
-/// Writes `text` into `el`, with the first match of `query` in bold. Only
-/// where lower case keeps every letter's length, so that the match falls on
-/// the same letters in `text` as in `lower`.
-fn write_with_match(el: &Element, text: &str, lower: &str, query: &str) {
-    let found = (!query.is_empty() && text.len() == lower.len())
-        .then(|| lower.find(query))
-        .flatten()
-        .filter(|&at| text.is_char_boundary(at) && text.is_char_boundary(at + query.len()));
-    let Some(at) = found else {
+/// The part of `text` that `query` matches first, in bytes, where
+/// `as_matched` writes a text as it is matched.
+///
+/// The match is found in the text as matched, whose letters may be fewer or
+/// more than those of `text`. How long each beginning of `text` becomes says
+/// which of its letters they came from.
+fn matched_part(
+    text: &str,
+    query: &str,
+    as_matched: impl Fn(&str) -> String,
+) -> Option<Range<usize>> {
+    if query.is_empty() {
+        return None;
+    }
+    let from = as_matched(text).find(query)?;
+    let to = from + query.len();
+    let mut start = None;
+    for (at, letter) in text.char_indices() {
+        let end = at + letter.len_utf8();
+        let so_far = as_matched(&text[..end]).len();
+        if start.is_none() && so_far > from {
+            start = Some(at);
+        }
+        if so_far >= to {
+            return start.map(|start| start..end);
+        }
+    }
+    None
+}
+
+/// Writes `text` into `el`, with the part that matched in bold.
+fn write_with_match(el: &Element, text: &str, matched: Option<Range<usize>>) {
+    let Some(matched) = matched else {
         el.set_text_content(Some(text));
         return;
     };
-    let (before, rest) = text.split_at(at);
-    let (matched, after) = rest.split_at(query.len());
     let bold = dom::create_element("strong");
-    bold.set_text_content(Some(matched));
-    let _ = el.append_with_str_1(before);
+    bold.set_text_content(Some(&text[matched.clone()]));
+    let _ = el.append_with_str_1(&text[..matched.start]);
     let _ = el.append_with_node_1(&bold);
-    let _ = el.append_with_str_1(after);
+    let _ = el.append_with_str_1(&text[matched.end..]);
 }
 
 /// Under the list: how many more match, or that nothing does, unless
@@ -432,8 +485,8 @@ fn note_text(shown: usize, total: usize, quiet: bool) -> String {
     }
 }
 
-/// The best `limit` options for `query` (already in lower case), by index,
-/// and how many match in all.
+/// The best `limit` options for `query`, by index, and how many match in all.
+/// Both are texts as they are matched: see `View::as_matched`.
 ///
 /// Options that start with the query come first, shortest first, so that
 /// `serde` comes before `serde_json`; then options that contain it
@@ -441,13 +494,13 @@ fn note_text(shown: usize, total: usize, quiet: bool) -> String {
 /// its own order. `skip` leaves options out. One pass, keeping only the best
 /// `limit`, so a long list costs little more than reading it.
 pub(crate) fn best_matches(
-    lower: &[String],
+    options: &[String],
     query: &str,
     limit: usize,
     skip: impl Fn(usize) -> bool,
 ) -> (Vec<usize>, usize) {
     if query.is_empty() {
-        let mut every = (0..lower.len()).filter(|&index| !skip(index));
+        let mut every = (0..options.len()).filter(|&index| !skip(index));
         let best: Vec<usize> = every.by_ref().take(limit).collect();
         let total = best.len() + every.count();
         return (best, total);
@@ -455,7 +508,7 @@ pub(crate) fn best_matches(
     let mut starts: BinaryHeap<(usize, usize)> = BinaryHeap::new();
     let mut contains: Vec<usize> = Vec::new();
     let mut total = 0;
-    for (index, option) in lower.iter().enumerate() {
+    for (index, option) in options.iter().enumerate() {
         if skip(index) {
             continue;
         }
@@ -523,6 +576,29 @@ mod tests {
         let (best, total) = best_matches(&names, "", 10, |index| index == 0);
         assert_eq!(best, [1, 2]);
         assert_eq!(total, 2);
+    }
+
+    #[test]
+    fn test_the_part_that_matched_is_found_in_the_text_itself() {
+        let part = |text: &'static str, query: &str, prepare: fn(&str) -> String| {
+            matched_part(text, query, |text| prepare(&text.to_lowercase())).map(|at| &text[at])
+        };
+        let plain = |text: &str| text.to_string();
+        assert_eq!(part("My_Serde", "serde", plain), Some("Serde"));
+        assert_eq!(part("tokio", "serde", plain), None);
+        assert_eq!(part("tokio", "", plain), None);
+        // Lower case can take more letters: "\u{130}" becomes two.
+        assert_eq!(part("\u{130}zmir", "zmir", plain), Some("zmir"));
+
+        // One letter for another, letters left out, and accents.
+        let dashes = |text: &str| text.replace('_', "-");
+        assert_eq!(part("wasm_bindgen", "m-b", dashes), Some("m_b"));
+        let letters = |text: &str| text.replace(['-', '_'], "");
+        assert_eq!(part("wasm-bindgen", "wasmb", letters), Some("wasm-b"));
+        assert_eq!(part("wasm-bindgen", "bind", letters), Some("bind"));
+        let bare = |text: &str| text.replace('\u{e9}', "e").replace('\u{df}', "ss");
+        assert_eq!(part("Caf\u{e9} Noir", "cafe", bare), Some("Caf\u{e9}"));
+        assert_eq!(part("Gro\u{df}stadt", "sst", bare), Some("\u{df}st"));
     }
 
     #[test]

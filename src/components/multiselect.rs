@@ -8,7 +8,7 @@
 use crate::communication::IntoSignal;
 use crate::communication::signals::Signal;
 use crate::components::field::Field;
-use crate::components::suggest::{self, Behaviour};
+use crate::components::suggest::{self, Behaviour, Suggestions};
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use std::cell::Cell;
@@ -52,6 +52,7 @@ pub struct MultiSelect<T> {
     field: Field<Vec<T>>,
     options: Signal<Vec<T>>,
     input: HtmlInputElement,
+    suggestions: Suggestions,
 }
 
 // By hand, not derived: a derive would ask for `T: Clone`.
@@ -61,6 +62,7 @@ impl<T> Clone for MultiSelect<T> {
             field: self.field.clone(),
             options: self.options.clone(),
             input: self.input.clone(),
+            suggestions: self.suggestions.clone(),
         }
     }
 }
@@ -162,7 +164,7 @@ impl<T: Display + Clone + PartialEq + 'static> MultiSelect<T> {
 
         // The chips: drawn again whenever the value changes.
         let draw = {
-            let chips = chips.clone();
+            let (chips, suggestions) = (chips.clone(), suggestions.clone());
             move |values: &Vec<T>| {
                 chips.set_inner_html("");
                 for (at, value) in values.iter().enumerate() {
@@ -236,6 +238,7 @@ impl<T: Display + Clone + PartialEq + 'static> MultiSelect<T> {
             field: Field::from_parts(fieldset.clone(), fieldset, signal),
             options,
             input,
+            suggestions,
         }
     }
 
@@ -244,6 +247,24 @@ impl<T: Display + Clone + PartialEq + 'static> MultiSelect<T> {
     pub fn with_value<V: Into<T>>(self, values: impl IntoIterator<Item = V>) -> Self {
         self.field
             .set(values.into_iter().map(Into::into).collect::<Vec<T>>());
+        self
+    }
+
+    /// Matches the options as `prepare` writes them: a function applied to
+    /// every option and to what is typed before the two are compared, for
+    /// spellings that mean the same. Only the matching changes. Chainable; see
+    /// [`Field::match_as`].
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// // Typing "wasm_b" finds "wasm-bindgen".
+    /// let picked = dapp
+    ///     .multiselect("Compare", &["wasm-bindgen", "serde_json"])
+    ///     .match_as(|text| text.replace('_', "-"));
+    /// ```
+    pub fn match_as(self, prepare: impl Fn(&str) -> String + 'static) -> Self {
+        self.suggestions.match_as(prepare);
         self
     }
 

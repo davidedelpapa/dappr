@@ -43,7 +43,7 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 | `integer_slider(label, min, max, start)` | `i64` |
 | `checkbox(label, start)`, `switch(label, start)` | `bool` |
 | `select(label, &options)`, `radio(label, &options)` | the option (`&str` for string options) |
-| `multiselect(label, &options)` | a `MultiSelect<T>`, a field of `Vec<T>`: the options picked, as chips; `.placeholder(..)`, `.in_address(name)` as `?name=a,b` |
+| `multiselect(label, &options)` | a `MultiSelect<T>`, a field of `Vec<T>`: the options picked, as chips; `.placeholder(..)`, `.match_as(f)`, `.in_address(name)` as `?name=a,b` |
 | `file_upload(label)` | `Option<UploadedFile>` |
 | `button(label)` | a `Button`: `.pressed(..)`, `.clicks()` (a `Signal<u32>`), `.disabled(..)` |
 
@@ -51,7 +51,8 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 `disabled(..)`, `set_disabled(..)` (a `bool` or a `Signal<bool>`), `in_address(name)`
 (kept in the page's address as `?name=value`), `control()`; plus `placeholder`, `rows`,
 `min`, `max`, `step`, `accept`, `table()` where they apply, and `suggest(&options)` on a
-text input (suggestions as you type, from a list or a `Signal` of one). The address itself:
+text input (suggestions as you type, from a list or a `Signal` of one), with `match_as(f)`
+after it for spellings that mean the same. The address itself:
 `dapp.query_param(name)`, a `Signal<String>` both ways.
 
 ## Layout (each returns a `Container`)
@@ -102,7 +103,9 @@ Reshape (each a new table): `filter`, `sort_by`, `select`, `head`, `tail`,
 Sum up: `group_by(keys)` then `count`, `sum`, `mean`, `median`, `min`, `max`,
 `agg([Agg::…])`, `head(n)`, `apply`, `with_window`; `agg` on the whole table;
 `describe`.
-Dates: `dates_to(column, Period::…)`, `read_dates(column, format)`.
+Dates: `dates_to(column, Period::…)`, `read_dates(column, format)`; rows for
+the periods that have none with `fill_dates(column, Period::…)` or
+`fill_dates_between(column, Period::…, from, to)`, on a table or a grouping.
 Join: `join`, `left_join`, `outer_join`. Long and wide: `pivot`,
 `pivot_with`, `unpivot`. Running values: `with_window(name, Window::…)`.
 Columns (`DColumn`, with `name()`): `sum`, `mean`, `median`, `quantile`, `std`, `min`, `max`, `count`,

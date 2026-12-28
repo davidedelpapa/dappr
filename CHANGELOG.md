@@ -163,6 +163,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   commas in any parameter are now written as they are, not as `%2C`.
   The `inputs` example has suggestions on the name and a multi-select of
   extra toppings. ([#48])
+- `match_as(|text| text.replace('_', "-"))`, after `suggest` or on a
+  `multiselect`, matches spellings that mean the same: the function prepares
+  every option and what is typed before the two are compared. The list still
+  shows the options as they are, with the part that matched in bold. ([#62])
 - A list of options, or any argument that takes a `Vec`, can also be given
   as a slice or an array: `&["a", "b"]`, `&names[..]`. ([#48])
 
@@ -243,6 +247,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
     day, week (from Monday), month, quarter or year, written `2026-03-01`;
     `read_dates(column, format)` rewrites dates such as `03/05/2026` that
     way;
+  - `fill_dates(column, Period::…)`, on the table or per group, adds a row
+    for each period that has none, from the first date to the last, and
+    `fill_dates_between` from and to dates of your own. The other columns
+    are missing there, for `fill_missing` or `fill_forward` ([#62]);
   - `join`, `left_join` and `outer_join`, on one key or several, with a pair
     for keys named differently; a clashing name from the other table gets
     `_right`;
@@ -724,3 +732,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#59]: https://github.com/davidedelpapa/dappr/pull/59
 [#60]: https://github.com/davidedelpapa/dappr/pull/60
 [#61]: https://github.com/davidedelpapa/dappr/pull/61
+[#62]: https://github.com/davidedelpapa/dappr/pull/62

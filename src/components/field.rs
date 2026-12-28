@@ -10,7 +10,7 @@
 //! is set, and when your code sets the Signal the control shows the new value.
 use crate::communication::IntoSignal;
 use crate::communication::signals::Signal;
-use crate::components::suggest;
+use crate::components::suggest::{self, Suggestions};
 use crate::data::DataError;
 use crate::data::load::{Loadable, parse_table};
 use crate::data::table::DTable;
@@ -77,6 +77,8 @@ pub struct Field<T> {
     /// Which values the control can show: a select's or radio group's
     /// options. `None` takes any value.
     accepts: Option<Accepts<T>>,
+    /// The list under a text input that has [`suggest`](Field::suggest).
+    suggestions: Option<Suggestions>,
 }
 
 /// A check of whether a field's control can show a value.
@@ -91,6 +93,7 @@ impl<T> Clone for Field<T> {
             control: self.control.clone(),
             signal: self.signal.clone(),
             accepts: self.accepts.clone(),
+            suggestions: self.suggestions.clone(),
         }
     }
 }
@@ -104,6 +107,7 @@ impl<T> Field<T> {
             control,
             signal,
             accepts: None,
+            suggestions: None,
         }
     }
 }
@@ -239,6 +243,7 @@ impl Field<String> {
             control: input.into(),
             signal,
             accepts: None,
+            suggestions: None,
         }
     }
 
@@ -266,6 +271,7 @@ impl Field<String> {
             control: area.into(),
             signal,
             accepts: None,
+            suggestions: None,
         }
     }
 
@@ -302,7 +308,10 @@ impl Field<String> {
     ///
     /// # Panics
     /// On a [`textarea`](crate::app::Dapp::textarea): suggestions are for one line.
-    pub fn suggest<S: Display + Clone + 'static>(self, options: impl IntoSignal<Vec<S>>) -> Self {
+    pub fn suggest<S: Display + Clone + 'static>(
+        mut self,
+        options: impl IntoSignal<Vec<S>>,
+    ) -> Self {
         let input: HtmlInputElement =
             self.control.clone().dyn_into().unwrap_or_else(|_| {
                 panic!("Field::suggest works on a text input, not a text area")
@@ -320,7 +329,7 @@ impl Field<String> {
                 .collect::<Vec<String>>()
         });
         let signal = self.signal.clone();
-        suggest::attach(
+        self.suggestions = Some(suggest::attach(
             &self.el,
             &label,
             &input,
@@ -330,7 +339,38 @@ impl Field<String> {
                 stay_open: false,
                 pick: Box::new(move |_, text| signal.set(text.to_string())),
             },
-        );
+        ));
+        self
+    }
+
+    /// Matches the suggestions as `prepare` writes them: a function applied
+    /// to every option and to what is typed before the two are compared. For
+    /// spellings that mean the same, such as `-` and `_` in the names of
+    /// crates, or letters with and without accents. Chainable, after
+    /// [`suggest`](Field::suggest).
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// // Typing "wasm_b" suggests "wasm-bindgen".
+    /// let name = dapp
+    ///     .text_input("Crate")
+    ///     .suggest(&["wasm-bindgen", "serde_json"])
+    ///     .match_as(|text| text.replace('_', "-"));
+    /// ```
+    ///
+    /// `prepare` gets the text in lower case, as case never matters. Only the
+    /// matching changes: the list shows the options as they are, with the
+    /// part that matched in bold, and the value is still the text typed or
+    /// picked.
+    ///
+    /// # Panics
+    /// On a field without suggestions.
+    pub fn match_as(self, prepare: impl Fn(&str) -> String + 'static) -> Self {
+        self.suggestions
+            .as_ref()
+            .expect("Field::match_as goes after Field::suggest")
+            .match_as(prepare);
         self
     }
 
@@ -387,6 +427,7 @@ impl Field<f64> {
             control: input.into(),
             signal,
             accepts: None,
+            suggestions: None,
         }
     }
 
@@ -428,6 +469,7 @@ impl Field<f64> {
             control: input.into(),
             signal,
             accepts: None,
+            suggestions: None,
         }
     }
 
@@ -523,6 +565,7 @@ impl Field<i64> {
             control: input.into(),
             signal,
             accepts: None,
+            suggestions: None,
         }
     }
 
@@ -556,6 +599,7 @@ impl Field<i64> {
             control: input.into(),
             signal,
             accepts: None,
+            suggestions: None,
         }
     }
 
@@ -620,6 +664,7 @@ impl Field<bool> {
             control: input.into(),
             signal,
             accepts: None,
+            suggestions: None,
         }
     }
 
@@ -741,6 +786,7 @@ impl Field<Option<UploadedFile>> {
             control: input.into(),
             signal,
             accepts: None,
+            suggestions: None,
         }
     }
 
@@ -914,6 +960,7 @@ impl<T: Display + Clone + PartialEq + 'static> Field<T> {
             control: select.into(),
             signal,
             accepts: Some(one_of(options)),
+            suggestions: None,
         }
     }
 
@@ -974,6 +1021,7 @@ impl<T: Display + Clone + PartialEq + 'static> Field<T> {
             control: fieldset,
             signal,
             accepts: Some(one_of(options)),
+            suggestions: None,
         }
     }
 }

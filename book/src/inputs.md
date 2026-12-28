@@ -83,6 +83,29 @@ let name = dapp.text_input("Crate").suggest(&names).in_address("crate");
 # }
 ```
 
+### Spellings that mean the same: `match_as`
+
+Some names are written in more than one way: crates.io takes `wasm_bindgen`
+and `wasm-bindgen` for the same crate. `match_as` takes a function that
+prepares a text before it is matched. It is applied to every option and to
+what is typed, so the two are compared in one spelling:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, names: Vec<String>) {
+let name = dapp
+    .text_input("Crate")
+    .suggest(&names)
+    .match_as(|text| text.replace('_', "-"));   // wasm_b finds wasm-bindgen
+# let _ = name;
+# }
+```
+
+The function gets the text in lower case. Only the matching changes: the list
+shows the options as they are written, with the part that matched in bold, and
+the value is still the text typed or picked. The same function can take out
+accents, or leave out spaces and punctuation: `text.replace([' ', '-'], "")`.
+
 ## Numbers: `number` and `slider`
 
 ```rust
@@ -254,6 +277,8 @@ and nothing is picked at the start (`with_value(vec![…])` picks some).
   for the next one. Escape closes it.
 - **Only options can be picked:** typing something that isn't one picks
   nothing.
+- **Spellings that mean the same** are matched with
+  [`match_as`](#spellings-that-mean-the-same-match_as), as for `suggest`.
 
 It is a `MultiSelect<T>`, which works as a `Field<Vec<T>>`: `value()`, `get()`,
 `set(..)`, `update(..)`, `disabled(..)` (which disables the box and every

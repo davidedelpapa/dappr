@@ -82,7 +82,8 @@ Forms
 
 - Suggestions and multi-select -- OK (`suggest` on a text input, and
   `multiselect` with chips; both quick over Crate Pulse's 180,000 crate
-  names). Fuzzy matching is in `backburner.md`
+  names; `match_as` for spellings that mean the same). Fuzzy matching is in
+  `backburner.md`
 
 - Inputs in the address -- OK (`in_address`, `query_param`: a link opens the
   app on the choices it was shared with; Crate Pulse's link per crate)
@@ -128,7 +129,7 @@ Data types
 - DTable (With support for ndarrays) -- OK (`ndarray` feature) *(rustream: `DTable` / `DColumn`)*
 
 - Working with tables -- OK (`group_by` with `Agg` aggregates, `dates_to`
-  for weeks and months, `join` / `left_join` / `outer_join`, `pivot` /
+  for weeks and months, `fill_dates` for those with no rows, `join` / `left_join` / `outer_join`, `pivot` /
   `unpivot`, `with_window` for running totals and moving averages,
   `with_column`, `fill_missing`, `append`, `describe`...: the counts per
   crate, weekly downloads and growth Crate Pulse shows)

@@ -125,10 +125,11 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
   booleans are recognised; empty fields are missing values.
 - **Working with it:** `group_by("region").sum("units")` or `.agg([Agg::…])`
   for totals, averages and counts per group; `dates_to("date",
-  Period::Month)` for weeks, months and years; `join` / `left_join` /
-  `outer_join`; `pivot` and `unpivot`; running totals, changes and moving
-  averages with `with_window`; `with_column`, `fill_missing`, `append`,
-  `describe` and more. Each gives a new table, so they chain.
+  Period::Month)` for weeks, months and years, and `fill_dates` for the ones
+  with no rows; `join` / `left_join` / `outer_join`; `pivot` and `unpivot`;
+  running totals, changes and moving averages with `with_window`;
+  `with_column`, `fill_missing`, `append`, `describe` and more. Each gives a
+  new table, so they chain.
 - **Columns:** `sum`, `mean`, `median`, `quantile`, `std`, `min`, `max`,
   `unique`, `value_counts`.
 - **The table on the page:** click a header to sort by its column.
@@ -331,7 +332,8 @@ the [`inputs` example](https://github.com/davidedelpapa/dappr/tree/main/examples
 
 For long lists of options, `text_input("Crate").suggest(&names)` lists the
 best matches as you type, and `multiselect("Compare", &names)` picks several,
-shown as chips; both stay quick with hundreds of thousands of names.
+shown as chips; both stay quick with hundreds of thousands of names. Add
+`.match_as(|text| text.replace('_', "-"))` for spellings that mean the same.
 
 Any input can live in the page's address: `dapp.select("Region",
 &regions).in_address("region")` opens on `?region=North` and writes the
