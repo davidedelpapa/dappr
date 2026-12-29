@@ -29,6 +29,61 @@ is published: the README on crates.io stays as it was published.
   not an official crates.io project;
 - the screenshots are of the rewritten app.
 
+## To decide before the API is frozen
+
+Nothing on this list needs a break in the API. These would cost something if
+done after 0.1.0:
+
+- **Labels that follow a Signal.** `button`, `card_titled`, `expander` and a
+  chart's `title` take a `&str`, where `title`, `text` and `metric`'s value
+  take `impl IntoSignal<String>`. Crate Pulse makes a button with an empty
+  label and calls `bind_text`. Changing them later breaks calls that lean on
+  `&str` being the type, such as `for name in &["a", "b"] { dapp.button(name) }`
+  (a `&&str`), and a `&Cow<str>` or `&Rc<str>`. Tried in Dec 2026: the
+  workspace and Crate Pulse compile unchanged with the four changed. Add
+  `IntoSignal<String>` for `&&str` with it.
+- **A series that keeps its colour.** With `series_by`, colours go by the
+  order the names appear in, so taking out one crate recolours the others. No
+  API changes, but the charts of published apps would. Keep each name's colour
+  for as long as the chart shows it.
+- **`Theme` is not `#[non_exhaustive]`,** so another theme would break a
+  `match` on it. (`Loadable` is closed on purpose: its four states are all
+  there are, and apps match on them.)
+- **Dates as cells of their own.** `Cell` can grow a variant, but if loading a
+  CSV started to give it, `row.text("date")` would find nothing. After 0.1.0
+  it has to be asked for, as an option.
+
+## A footer
+
+**What:** `dapp.footer()`: one per app, like `sidebar`, and a container to
+fill: `dapp.footer().markdown("Built with [Dappr](…)")`. It goes below the
+page, in the page's column when there is a sidebar, as wide as `page_width`
+says, in muted text.
+
+**Why:** Crate Pulse has a `<footer>` in its `index.html` and a style of its
+own, `body > footer { grid-column: 2; }`. That relies on how the sidebar is
+laid out: with the sidebar hidden, it leaves an empty strip on the left, as
+the page still gets a second column.
+
+**Sketch:** a `<footer>` after the app's root in its parent, made on the first
+call. Next to the sidebar it takes the last column (`grid-column: -2 / -1`),
+which is the only one when the sidebar is hidden.
+
+## Written by hand in Crate Pulse
+
+Small helpers its source has, that other apps would need too:
+
+- **A link:** `dapp.link("Open in crates.io", url)`, following a Signal. Now a
+  Markdown text made for the purpose.
+- **A copy button:** `dapp.copy_button("Copy", &text)`, which says "Copied!"
+  for a moment. Now a function of its own, `web-sys` features and a label
+  that is changed twice.
+- **A Signal that waits for a pause:** `signal.debounced(500)`, for looking
+  something up once typing stops. Now `delayed`, with `downgrade`, `keep` and
+  `set_after_delay`.
+- **A table inside a larger JSON:** `DTable::from_json_at(text, "/versions")`.
+  Now parsed with `serde_json`, written back to text, and parsed again.
+
 ## A bar above the table, with the search and the rows per page
 
 **What:** an optional selector for the rows per page, built into the table
