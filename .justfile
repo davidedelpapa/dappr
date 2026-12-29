@@ -35,6 +35,12 @@ site:
     python3 site/build.py
     python3 -m http.server -d site/dist
 
+# Nothing public has gone or become stricter since the last release (see
+# CONTRIBUTING.md). Needs cargo-semver-checks
+# (`cargo install cargo-semver-checks --locked`).
+api-check:
+    scripts/api-check.sh
+
 # Everything a release needs, without publishing (see CONTRIBUTING.md): both
 # crates packaged as crates.io will see them, each built from its package,
 # and the documentation built as docs.rs builds it. Needs a nightly

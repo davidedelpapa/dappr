@@ -52,6 +52,13 @@
 //!
 //! `csv`, `json`, `markdown` and `latex` are on by default; `ndarray` and
 //! `sanitize` are off. Items that need a feature say so.
+//!
+//! # Versions
+//!
+//! An app that builds with 0.1.0 builds with every later 0.1.x: new things
+//! come, nothing documented here goes or changes its type. The book's
+//! [What stays the same](https://github.com/davidedelpapa/dappr/blob/main/book/src/versions.md)
+//! has the details.
 #![cfg_attr(docsrs, feature(doc_cfg))]
 pub use dappr_macros::*;
 
