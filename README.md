@@ -69,11 +69,13 @@ Every code example in it is compiled, and run where it can be, by
 ## Getting started
 
 An app is a Rust library compiled to WebAssembly and served with
-[Trunk](https://trunkrs.dev/). Once, install the WebAssembly target, Trunk, and
+[Trunk](https://trunkrs.dev/). Once, update Rust, then install the WebAssembly
+target, Trunk, and
 [cargo-generate](https://cargo-generate.github.io/cargo-generate/), which makes
-an app from a template:
+an app from a template and needs a recent Rust:
 
 ```bash
+rustup update stable
 rustup target add wasm32-unknown-unknown
 cargo install trunk cargo-generate
 ```
