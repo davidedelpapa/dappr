@@ -120,7 +120,9 @@ let downloads = picked.zip(&answers).map(|(names, answers)| {
     }
     all
 });
-dapp.line_chart(&downloads, "date", "downloads").series_by("crate");
+dapp.line_chart(&downloads, "date", "downloads")
+    .series_by("crate")
+    .series_order(&picked);
 # }
 ```
 
@@ -130,6 +132,9 @@ dapp.line_chart(&downloads, "date", "downloads").series_by("crate");
 - Each answer shows as soon as it arrives, so here the chart gets a line at a
   time. One that fails is `Failed` on its own, and the others are not affected.
   It is not tried again while it stays in the list.
+- They arrive in any order. [`series_order`](charts.md#one-series-per-value-comparing-what-was-picked)
+  tells the chart which are coming, so that each crate has the same colour on
+  every visit.
 - An empty URL is `Idle`, and a URL listed twice is fetched once.
 
 `Loadable::all` turns the answers into one `Loadable` of them all: ready once

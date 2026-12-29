@@ -116,6 +116,9 @@ pub(crate) struct ChartSpec {
     /// the one `y` column into series, one per value. `None` draws the `y`
     /// columns as they are.
     pub series_by: Option<String>,
+    /// With `series_by`: the series in the order to draw them, whether or
+    /// not they have rows yet. Series it does not name come after.
+    pub series_order: Vec<String>,
     /// Numbers on x on a log scale: line, area and scatter charts, and
     /// histograms (whose ranges are then even on that scale). Rows with x
     /// at or below zero are left out. Dates and categories ignore it.
@@ -144,22 +147,28 @@ impl ChartSpec {
             date_format: None,
             time_offset: None,
             series_by: None,
+            series_order: Vec::new(),
             log_x: false,
             log_y: false,
             format: None,
         }
     }
 
-    /// The series actually drawn: the `y` columns, up to the limit for this
-    /// kind of chart.
-    pub fn drawn_series(&self) -> &[String] {
-        let limit = match self.kind {
+    /// The most series this kind of chart draws, and so the most colours it
+    /// uses.
+    pub fn max_series(&self) -> usize {
+        match self.kind {
             ChartKind::Scatter => MAX_SCATTER_SERIES,
             // A histogram counts one column: it has no y columns.
             ChartKind::Histogram => 0,
             _ => MAX_SERIES,
-        };
-        &self.y[..self.y.len().min(limit)]
+        }
+    }
+
+    /// The series actually drawn: the `y` columns, up to the limit for this
+    /// kind of chart.
+    pub fn drawn_series(&self) -> &[String] {
+        &self.y[..self.y.len().min(self.max_series())]
     }
 
     /// Histograms: what the counts are called in the read-out and the table

@@ -23,6 +23,7 @@ use crate::data::table::{DTable, IntoColumns};
 use crate::framework::dom;
 use crate::framework::traits::Component;
 use std::cell::RefCell;
+use std::fmt::Display;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
@@ -448,9 +449,43 @@ impl Chart {
     /// - Rows with no value in `column` are left out.
     ///
     /// To compare series picked while the app runs, chart a
-    /// `Signal<DTable>` filtered to them: the chart follows the filter.
+    /// `Signal<DTable>` filtered to them: the chart follows the filter. When
+    /// each one's rows arrive on their own, say which are coming with
+    /// [`series_order`](Chart::series_order).
     pub fn series_by(self, column: &str) -> Self {
         self.update(|state| state.spec.series_by = Some(column.to_string()))
+    }
+
+    /// The series in the order you give, in place of the order the data has
+    /// them: a fixed list, or a Signal to follow. With
+    /// [`series_by`](Chart::series_by). Chainable.
+    ///
+    /// Each name has its colour from the start, rows or not. So when every
+    /// series is fetched on its own, the colours are the same on each visit,
+    /// whichever answer comes first:
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// # let downloads = Signal::new(DTable::new());
+    /// let picked = dapp
+    ///     .multiselect("Compare", &["serde", "tokio", "rand"])
+    ///     .value();
+    /// // `downloads` gets the rows of each crate as they arrive.
+    /// dapp.line_chart(&downloads, "date", "downloads")
+    ///     .series_by("crate")
+    ///     .series_order(&picked);
+    /// ```
+    ///
+    /// Names without rows are not drawn, and not in the legend. Series that
+    /// the list does not name come after the others.
+    pub fn series_order<S: Display + Clone + 'static>(
+        self,
+        names: impl IntoSignal<Vec<S>>,
+    ) -> Self {
+        self.follow("series-order", names.into_signal(), |state, names| {
+            state.spec.series_order = names.iter().map(ToString::to_string).collect();
+        })
     }
 
     /// Writes the chart's values in a [`Format`]: on their axis, in the
@@ -798,7 +833,11 @@ fn redraw(state: &Rc<RefCell<State>>, parts: &Parts) {
         // the `series_by` column.
         let mut prepared = prepare(&state.spec, &state.data);
         if let Ok(prepared) = &mut prepared {
-            prepared.colours = state.colours.assign(prepared.spec.drawn_series());
+            let order: &[String] = match state.spec.series_by {
+                Some(_) => &state.spec.series_order,
+                None => &[],
+            };
+            prepared.colours = state.colours.of(&prepared.spec, order);
         }
         let plot = render_prepared(&state.spec, &prepared, state.width);
         // Our own SVG, with every piece of data text escaped by `render`.
