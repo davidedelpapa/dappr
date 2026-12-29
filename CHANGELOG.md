@@ -614,6 +614,14 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   |---|---|
   | a `match` on `Theme` | the same, with a `_ =>` arm |
 
+- **Breaking:** `DTable::from_ndarray` takes the arrays of `ndarray` 0.17, the
+  current version. An app that used 0.17 could not pass it an array: to Rust,
+  each version's arrays are a different type. ([#65])
+
+  | Before | After |
+  |---|---|
+  | `ndarray = "0.16"` in an app that uses `from_ndarray` | `ndarray = "0.17"` |
+
 - Dappr, its macros, the examples and the book are written in Rust 2024.
   Editions are chosen per crate, so apps on any edition use Dappr as before,
   and the oldest Rust supported stays 1.85. The book's *Getting started*
@@ -770,3 +778,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#62]: https://github.com/davidedelpapa/dappr/pull/62
 [#63]: https://github.com/davidedelpapa/dappr/pull/63
 [#64]: https://github.com/davidedelpapa/dappr/pull/64
+[#65]: https://github.com/davidedelpapa/dappr/pull/65
