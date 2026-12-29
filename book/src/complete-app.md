@@ -269,4 +269,7 @@ About 75 lines for a filterable dashboard. Things to try next:
 - a `file_upload` so users can explore their own orders;
 - a `delta` on the revenue figure comparing the selection with all orders.
 
+For an app whose data comes from a web API while it runs, see [Rebuilding Crate
+Pulse](crate-pulse.md).
+
 ![The orders explorer](images/complete-app.png)

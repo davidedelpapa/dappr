@@ -36,6 +36,11 @@ That is a complete app. Type in the box, and the greeting follows.
 - **A look out of the box**: [Pico CSS](https://picocss.com) is built in, in
   light and dark.
 
+[Crate Pulse](https://davidedelpapa.github.io/CratePulse/) is a full app made
+with Dappr: the downloads of every crate on crates.io, live. [Its
+source](https://github.com/davidedelpapa/CratePulse) is on GitHub, and [an
+appendix](crate-pulse.md) builds a small version of it.
+
 ## How to read this book
 
 The chapters build on each other, but each one stands on its own as a

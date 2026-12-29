@@ -46,6 +46,13 @@ Each comes with screenshots and a walk-through of the code that matters.
 
 **[Browse all the examples →](https://github.com/davidedelpapa/dappr/tree/main/examples)**
 
+For a full app made with Dappr, open
+**[Crate Pulse](https://davidedelpapa.github.io/CratePulse/)**: the downloads of
+every crate on crates.io, one at a time or compared, live. Its
+[source](https://github.com/davidedelpapa/CratePulse) is on GitHub, and
+[a chapter of the book](https://github.com/davidedelpapa/dappr/blob/main/book/src/crate-pulse.md)
+builds a small version of it step by step.
+
 ## The Dappr book
 
 A guide with an example for every component, from the first app to a complete

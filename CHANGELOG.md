@@ -461,6 +461,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 
 ### Changed
 
+- [Crate Pulse](https://davidedelpapa.github.io/CratePulse/), a full app made
+  with Dappr, is on the site's front page, in the README and in the book, whose
+  new appendix *Rebuilding Crate Pulse* builds a small version of it from
+  crates.io's own answers. ([#64])
 - The examples, the README and the book start apps with `#[dappr::main]`,
   and the examples no longer depend on `wasm-bindgen`. `dapp!` stays, for code
   that is not handed the page. The `data` example and the book's complete app

@@ -188,7 +188,7 @@ def main() -> None:
     (DIST / "index.html").write_text(page)
     (DIST / "404.html").write_text((SITE / "404.html").read_text().replace("<!-- marks -->", marks))
 
-    for name in ("site.css", "favicon.svg", "_headers"):
+    for name in ("site.css", "favicon.svg", "crate-pulse.png", "_headers"):
         shutil.copy(SITE / name, DIST / name)
     shutil.copy(ASSETS / "vendor" / "pico.min.css", DIST / "css")
     shutil.copy(ASSETS / "dappr.css", DIST / "css")

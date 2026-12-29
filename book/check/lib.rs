@@ -44,6 +44,7 @@ chapters! {
     Dynamic: "dynamic.md",
     CompleteApp: "complete-app.md",
     Recipes: "recipes.md",
+    CratePulse: "crate-pulse.md",
     Features: "features.md",
     Reference: "reference.md",
     Benchmarks: "benchmarks.md",
