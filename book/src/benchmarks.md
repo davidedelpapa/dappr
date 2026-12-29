@@ -34,14 +34,16 @@ Linux, in Chromium 158. Each number is the median of 3 runs.
 
 | Framework | Version |
 |---|---|
-| Dappr | 0.1.0 |
+| Dappr | 0.1.0, a build from before its release |
 | stlite | 1.14.0, which runs Streamlit 1.65.0 on Pyodide 314.0.3 |
 | Streamlit | 1.68.0 |
 | Shiny for Python | 1.11.0 |
 | Dash | 4.5.2 |
 
 The server frameworks ran on Python 3.13, with pandas 3.1.2, numpy 2.5.5,
-pyarrow 26.0.1, plotly 7.2.0 and matplotlib 3.11.2.
+pyarrow 26.0.1, plotly 7.2.0 and matplotlib 3.11.2. Measured side by side
+with that earlier build, Dappr's release is faster at every size, and uses a
+fifth less memory with 200,000 rows.
 
 ### Time to first use
 

@@ -40,7 +40,7 @@
 //!
 //! # Where to go next
 //!
-//! - [The Dappr book](https://github.com/davidedelpapa/dappr/blob/main/book/src/introduction.md):
+//! - [The Dappr book](https://dappr.dev/book/):
 //!   a guide with an example for every component, from the first app to a
 //!   complete one.
 //! - [Thirteen example apps](https://github.com/davidedelpapa/dappr/tree/main/examples),

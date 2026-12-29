@@ -56,7 +56,8 @@ builds a small version of it step by step.
 ## The Dappr book
 
 A guide with an example for every component, from the first app to a complete
-one, step by step: [read it on GitHub](https://github.com/davidedelpapa/dappr/blob/main/book/src/introduction.md).
+one, step by step: read it [on dappr.dev](https://dappr.dev/book/) or
+[on GitHub](https://github.com/davidedelpapa/dappr/blob/main/book/src/introduction.md).
 
 Every code example in it is compiled, and run where it can be, by
 `cargo test`, and its links are checked, so the book keeps up with the crate.
@@ -66,8 +67,8 @@ Every code example in it is compiled, and run where it can be, by
 An app is a Rust library compiled to WebAssembly and served with
 [Trunk](https://trunkrs.dev/). You need the `wasm32-unknown-unknown` target
 (`rustup target add wasm32-unknown-unknown`) and Trunk
-(`cargo install trunk`); then a `Cargo.toml`, an `index.html` of a few lines,
-and the app function above. The book's chapter [Installation and your first
+(`cargo install trunk`); then a library crate with Dappr in it
+(`cargo add dappr`), an `index.html` of a few lines, and the app function above. The book's chapter [Installation and your first
 app](https://github.com/davidedelpapa/dappr/blob/main/book/src/getting-started.md) goes through it, and
 [How a Dappr app works](https://github.com/davidedelpapa/dappr/blob/main/book/src/how-it-works.md) explains what
 happens when the page loads.
@@ -303,8 +304,8 @@ markdown!("Total: **{:.2}**", total);
   display themselves. It looks best where a math font is installed (Cambria
   Math, STIX Two Math, Latin Modern Math); most desktops have one.
 - **Cargo features:** `markdown` and `latex`, both on by default. Together
-  they add roughly 300 KB to the wasm of an app that uses them, and nothing to
-  one that does not.
+  they add about 175 KiB, gzipped, to an app that uses them, and nothing to one
+  that does not.
 
 See the [`prose` example](https://github.com/davidedelpapa/dappr/tree/main/examples/prose).
 
@@ -434,10 +435,10 @@ dapp.button("New").add_class(badge::pill);
 
 ## How big is an app?
 
-`hello_dappr` is about 35 KiB of WebAssembly, gzipped. The largest Cargo
-feature is `sanitize`: its sanitizer is a full HTML parser, so the `html`
-example grows from 24 to 575 KiB gzipped by sanitizing. Turning the feature on
-costs nothing until the app sanitizes, and HTML that is part of your app needs
+`hello_dappr` is about 42 KiB of WebAssembly, gzipped, and the `charts` example
+about 200 KiB. The largest Cargo feature is `sanitize`: its sanitizer is a full
+HTML parser, about 550 KiB gzipped. Turning the feature on costs nothing until
+the app sanitizes, and HTML that is part of your app needs
 no sanitizing: `dapp.html` shows it as it is.
 
 ## Versions
