@@ -1,5 +1,8 @@
 # Dappr
 
+[![Dappr on crates.io](https://img.shields.io/crates/v/dappr.svg)](https://crates.io/crates/dappr)
+[![API documentation on docs.rs](https://img.shields.io/docsrs/dappr)](https://docs.rs/dappr)
+
 Data Apps made easy (in Rust)
 
 Dappr aims to be for Rust what [Streamlit](https://streamlit.io/) is for Python:
