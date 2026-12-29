@@ -175,9 +175,36 @@ body {
 
 /* What an app is made of: six short paragraphs, no boxes. */
 .features,
+.full-app,
 .examples,
 .start {
   margin-top: 5.5rem;
+}
+
+/* A full app: its picture, and beside it what it is and where. */
+.full-app-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 1.5rem 2.5rem;
+  align-items: center;
+  margin-top: 1.5rem;
+}
+
+.full-app img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: calc(var(--pico-border-radius) * 2);
+}
+
+.full-app ul {
+  margin: 0;
+  padding: 0;
+}
+
+.full-app li {
+  list-style: none;
 }
 
 .grid-3 {
@@ -289,6 +316,10 @@ footer p {
 }
 
 @media (max-width: 900px) {
+  .full-app-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .grid-3,
   .gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));

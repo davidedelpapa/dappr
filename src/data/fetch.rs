@@ -346,7 +346,9 @@ pub fn fetch_table(request: impl IntoSignal<Request>) -> Signal<Loadable<DTable>
 ///     }
 ///     all
 /// });
-/// dapp.line_chart(&downloads, "date", "downloads").series_by("crate");
+/// dapp.line_chart(&downloads, "date", "downloads")
+///     .series_by("crate")
+///     .series_order(&picked);
 /// ```
 ///
 /// A request that failed is not sent again while it stays in the list. Take

@@ -130,6 +130,7 @@ Every chart takes these, chained:
 | `.horizontal()` | bar charts: sideways |
 | `.bins(n)` | histograms: roughly how many bars |
 | `.series_by("…")` | one series per value of a column ([below](#one-series-per-value-comparing-what-was-picked)) |
+| `.series_order(&names)` | with `series_by`: the order of the series, and so their colours |
 | `.log_y()`, `.log_x()` | log scales, for numbers that span powers of ten ([below](#numbers-that-span-powers-of-ten-log-scales)) |
 | `.date_format("…")` | how dates on the x-axis are written ([below](#dates-on-the-x-axis)) |
 | `.format(Format::…)` | how the values are written ([below](#how-the-values-are-written)) |
@@ -245,6 +246,11 @@ dapp.line_chart(&shown, "date", "downloads")
   appear in the data, and take their colours in that order. After that, each
   keeps its colour for as long as the chart shows it: take one out, and the
   others stay as they were. A new one takes the first colour that is free.
+- **An order of your own:** `.series_order(&names)` takes a list, or a Signal
+  of one, and holds a colour for each name before it has any rows. Use it when
+  every series is fetched on its own, as with
+  [`fetch_tables`](loading.md#a-list-of-urls-fetch_tables): otherwise the colours depend on
+  whose answer comes first.
 - **Rows that share an x and a series are added together,** so a table of
   orders gives revenue per region and product without adding up first. On a
   scatter chart, each row stays a dot of its own.

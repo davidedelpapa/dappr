@@ -898,6 +898,46 @@ async fn test_a_series_keeps_its_colour_as_others_come_and_go() {
     );
 }
 
+/// Each crate's rows arrive on their own, in any order, as from
+/// `fetch_texts`: the colours are those of the list.
+#[wasm_bindgen_test]
+fn test_colours_follow_the_series_order_not_who_arrives_first() {
+    let dapp = Dapp::new();
+    let picked = Signal::new(vec!["serde".to_string(), "tokio".into(), "rand".into()]);
+    let table = |names: &[&str]| {
+        let mut table = DTable::with_columns(&["date", "crate", "downloads"]);
+        for name in names {
+            table.push_row(("2026-03-01", *name, 1));
+            table.push_row(("2026-03-02", *name, 2));
+        }
+        table
+    };
+    let pair = |name: &str, colour: &str| (name.to_string(), colour.to_string());
+    let shown = Signal::new(DTable::new());
+    let chart = dapp
+        .line_chart(&shown, "date", "downloads")
+        .series_by("crate")
+        .series_order(&picked);
+    let el = chart.element();
+
+    shown.set(table(&["rand"]));
+    assert_eq!(count(el, "svg .dappr-chart-line.dappr-s2"), 1);
+    shown.set(table(&["rand", "serde", "tokio"]));
+    let all = [
+        pair("serde", "dappr-s0"),
+        pair("tokio", "dappr-s1"),
+        pair("rand", "dappr-s2"),
+    ];
+    assert_eq!(legend_colours(el), all);
+
+    // Another list: serde goes, and syn, in its place, takes its colour.
+    picked.set(vec!["syn".into(), "tokio".into(), "rand".into()]);
+    shown.set(table(&["rand", "tokio"]));
+    assert_eq!(legend_colours(el), all[1..]);
+    shown.set(table(&["rand", "tokio", "syn"]));
+    assert_eq!(legend_colours(el)[0], pair("syn", "dappr-s0"));
+}
+
 #[wasm_bindgen_test]
 fn test_the_title_and_axis_labels_follow_a_signal() {
     let dapp = Dapp::new();

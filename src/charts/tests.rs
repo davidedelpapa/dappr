@@ -857,6 +857,38 @@ fn series_by_gives_a_series_per_value_in_order_along_x() {
 }
 
 #[test]
+fn series_order_puts_the_series_in_the_order_given() {
+    let data = downloads();
+    let mut spec = split_by(ChartKind::Line, "date", &["downloads"], "crate");
+    // A name without rows is not drawn.
+    spec.series_order = ["rand", "tokio", "serde"].map(String::from).to_vec();
+    let prepared = prepare(&spec, &data).unwrap();
+    assert_eq!(prepared.data.headers(), ["date", "tokio", "serde"]);
+    let first: Vec<Option<f64>> = ["tokio", "serde"]
+        .iter()
+        .map(|name| prepared.data.column(name).unwrap().cells()[0].as_f64())
+        .collect();
+    assert_eq!(first, [Some(240.0), None]);
+    let layout = render(&spec, &data, 640.0).layout.unwrap();
+    assert_eq!(layout.series[0].name, "tokio");
+    assert_eq!(layout.series[0].points[0].unwrap().value, 240.0);
+
+    // Series it does not name come after, as they first appear.
+    spec.series_order = vec!["tokio".to_string()];
+    assert_eq!(prepare(&spec, &data).unwrap().spec.y, ["tokio", "serde"]);
+
+    // Of more series than can be drawn, the first ones named are.
+    let mut table = DTable::with_columns(&["x", "group", "v"]);
+    for group in 0..10 {
+        table.push_row((1, format!("g{group}"), group));
+    }
+    let mut spec = split_by(ChartKind::Bar, "x", &["v"], "group");
+    spec.series_order = vec!["g9".to_string(), "g8".to_string()];
+    let prepared = prepare(&spec, &table).unwrap();
+    assert_eq!(prepared.spec.drawn_series()[..3], ["g9", "g8", "g0"]);
+}
+
+#[test]
 fn series_by_bridges_a_day_without_a_row_but_not_a_missing_value() {
     let spec = split_by(ChartKind::Line, "date", &["downloads"], "crate");
     // tokio has no row on the 3rd: its line passes over it, in one stroke.

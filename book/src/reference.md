@@ -88,9 +88,9 @@ clone is another handle to the same component.
 
 Chart options: `title`, `x_label`, `y_label` (text or a Signal), `height`, `stacked`,
 `horizontal`, `bins`, `date_format`, `time_in_utc`, `time_offset`,
-`series_by` (one series per value of a column), `log_y` and `log_x` (log
-scales), `format(Format::…)` (how the values are written),
-`show_data(false)` (no "Show data" table).
+`series_by` (one series per value of a column), `series_order` (the order they
+come in), `log_y` and `log_x` (log scales), `format(Format::…)` (how the
+values are written), `show_data(false)` (no "Show data" table).
 
 `source` is a `DTable`, a `Signal<DTable>`, or a `Signal<Loadable<DTable>>`
 (each also by reference).

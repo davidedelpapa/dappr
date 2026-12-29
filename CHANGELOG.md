@@ -312,6 +312,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   series has no row. Line, area, bar and scatter charts ([#44]). A series
   keeps its colour for as long as the chart shows it, whichever others come
   and go ([#63]).
+- `Chart::series_order(names)`: with `series_by`, the series in an order of
+  the app's own, a list or a Signal of one. Each name has its colour before it
+  has any rows, so series that are fetched one by one get the same colours on
+  every visit, whichever arrives first ([#64]).
 - `Chart::log_y` and `Chart::log_x`: log scales, for numbers that span powers
   of ten. Ticks at 1, 2 and 5 in each power of ten, or at powers of ten when
   those are too many. Values at or below zero are left out, with a note that
@@ -457,6 +461,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 
 ### Changed
 
+- [Crate Pulse](https://davidedelpapa.github.io/CratePulse/), a full app made
+  with Dappr, is on the site's front page, in the README and in the book, whose
+  new appendix *Rebuilding Crate Pulse* builds a small version of it from
+  crates.io's own answers. ([#64])
 - The examples, the README and the book start apps with `#[dappr::main]`,
   and the examples no longer depend on `wasm-bindgen`. `dapp!` stays, for code
   that is not handed the page. The `data` example and the book's complete app
@@ -761,3 +769,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#61]: https://github.com/davidedelpapa/dappr/pull/61
 [#62]: https://github.com/davidedelpapa/dappr/pull/62
 [#63]: https://github.com/davidedelpapa/dappr/pull/63
+[#64]: https://github.com/davidedelpapa/dappr/pull/64
