@@ -407,8 +407,6 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   step.
 - Text is also taken as `&&str`, what a loop over `&["a", "b"]` gives, and by
   reference from a `Cow`, `Rc`, `Arc` or `Box` of `str` ([#63]).
-- `Theme` is `#[non_exhaustive]`, as `PageWidth` and `Cell` are: another theme
-  can come in a minor release. A `match` on it needs a `_` arm ([#63]).
 
 #### Project
 
@@ -600,6 +598,13 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   | `dappr::charts::{ChartKind, ChartSpec, Layout, Plot, render, histogram_table, escape, MAX_SERIES}` | internal; `format_value`, `format_compact` and `parse_date` stay. `ChartKind` and `ChartSpec` leave the prelude |
   | `dappr::framework::dom` | hidden from the documentation: it is Dappr's own plumbing |
   | `signal.update_after_delay(value, ms)`, `ms` an `i32` | `signal.set_after_delay(value, ms)`, `ms` a `u32`: it sets a value, as `set` does, while `update` takes a closure |
+
+- **Breaking:** `Theme` is `#[non_exhaustive]`, as `Cell`, `Period` and
+  `PageWidth` are, so that another theme can come in a 0.1.x release. ([#63])
+
+  | Before | After |
+  |---|---|
+  | a `match` on `Theme` | the same, with a `_ =>` arm |
 
 - Dappr, its macros, the examples and the book are written in Rust 2024.
   Editions are chosen per crate, so apps on any edition use Dappr as before,
