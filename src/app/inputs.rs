@@ -32,6 +32,7 @@
 use crate::app::Dapp;
 use crate::communication::IntoSignal;
 use crate::components::button::Button;
+use crate::components::copy::copy_button;
 use crate::components::field::{Field, UploadedFile};
 use crate::components::multiselect::MultiSelect;
 use crate::framework::traits::Component;
@@ -242,8 +243,46 @@ impl Dapp {
     ///     });
     /// }
     /// ```
-    pub fn button(&self, label: &str) -> Button {
+    ///
+    /// `label` is a fixed text, or a Signal to follow:
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let running = Signal::new(false);
+    /// let toggle = dapp.button(running.map(|on| if *on { "Stop" } else { "Start" }));
+    /// toggle.pressed(move || running.update(|on| *on = !*on));
+    /// ```
+    pub fn button(&self, label: impl IntoSignal<String>) -> Button {
         let el = Button::new(label);
+        self.append(el.element());
+        el
+    }
+
+    /// A button that puts `text` on the clipboard, and says "Copied!" for
+    /// two seconds in place of its label.
+    ///
+    /// Both are fixed texts, or Signals to follow: a press copies `text` as
+    /// it is at that moment.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let name = dapp.text_input("Crate").with_value("serde");
+    /// let command = name.value().map(|name| format!("cargo add {name}"));
+    /// dapp.text(&command);
+    /// dapp.copy_button("Copy", &command);
+    /// ```
+    ///
+    /// It is a [`Button`] like any other: [`pressed`](Button::pressed) runs
+    /// code of your own on each press, too. If the browser refuses, it says
+    /// "Couldn't copy" instead.
+    pub fn copy_button(
+        &self,
+        label: impl IntoSignal<String>,
+        text: impl IntoSignal<String>,
+    ) -> Button {
+        let el = copy_button(&label.into_signal(), text.into_signal());
         self.append(el.element());
         el
     }

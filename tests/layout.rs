@@ -584,3 +584,104 @@ fn test_page_width_sets_the_page_and_can_be_changed_back() {
     assert_eq!(rect(&app).width(), normal);
     assert!(!app.class_list().contains("dappr-page-narrow"));
 }
+
+#[wasm_bindgen_test]
+fn test_card_titles_and_expander_labels_follow_a_signal() {
+    let dapp = Dapp::new();
+    let region = Signal::new("North".to_string());
+    let card = dapp.card_titled(live!("Sales in the {}", region));
+    card.text("1.2M");
+    let more = dapp.expander(&region);
+    let open = dapp.expander_open(region.map(|r| r.to_uppercase()));
+    region.set("South".to_string());
+    assert_eq!(
+        card.element().inner_html(),
+        "<header>Sales in the South</header><p>1.2M</p>"
+    );
+    assert_eq!(more.element().inner_html(), "<summary>South</summary>");
+    assert_eq!(open.element().inner_html(), "<summary>SOUTH</summary>");
+
+    // The names of a list, as a loop gives them.
+    for name in &["one", "two"] {
+        let card = dapp.card_titled(name);
+        assert_eq!(card.element().text_content().unwrap(), *name);
+    }
+}
+
+/// The footer, the page and the sidebar as they are laid out in a window
+/// wide enough for the sidebar to sit beside them (the test frame is wider
+/// than 992px, or the checks of the columns are left out).
+#[wasm_bindgen_test]
+fn test_footer_is_single_and_sits_below_the_app() {
+    let dapp = Dapp::new();
+    dapp.page_width(PageWidth::Full);
+    let first = dapp.footer();
+    first.text("from the page");
+    // Asking again, even from inside a container, gives the same footer.
+    dapp.card().footer().text("from a card");
+
+    let app = document().get_element_by_id("dapp").unwrap();
+    let footer = document().get_element_by_id("dappr-footer").unwrap();
+    assert_eq!(footer.tag_name(), "FOOTER");
+    assert_eq!(footer.text_content().unwrap(), "from the pagefrom a card");
+    assert_eq!(app.next_element_sibling().unwrap(), footer);
+    assert_eq!(app.parent_element(), footer.parent_element());
+    let line = footer.first_element_child().unwrap();
+    let caption = dapp.caption("muted");
+    for property in ["color", "font-size"] {
+        let muted = computed(caption.element(), property);
+        assert_eq!(computed(&line, property), muted, "{property}");
+    }
+
+    // As wide as the page, whether that was set before it was made or after.
+    let same_width = |what: &str| {
+        let (app, footer) = (rect(&app), rect(&footer));
+        assert_near(footer.left(), app.left(), what);
+        assert_near(footer.right(), app.right(), what);
+        assert!(footer.top() >= app.bottom() - 0.5, "{what}: below the page");
+    };
+    same_width("set before");
+    for width in [PageWidth::Narrow, PageWidth::Normal] {
+        dapp.page_width(width);
+        same_width(&format!("{width:?}"));
+    }
+
+    // Next to the sidebar, it stays in the page's column; with the sidebar
+    // hidden, both have the whole width again.
+    let alone = rect(&app).left();
+    let sidebar = dapp.sidebar();
+    same_width("with a sidebar");
+    let wide = window()
+        .unwrap()
+        .match_media("(min-width: 992px)")
+        .unwrap()
+        .unwrap()
+        .matches();
+    if wide {
+        let sidebar = rect(sidebar.element());
+        assert!(rect(&footer).left() >= sidebar.right() - 0.5);
+    }
+    let sidebar = sidebar.visible(false);
+    same_width("with the sidebar hidden");
+    assert!(rect(&app).left() <= alone + 0.5, "no strip on the left");
+    let _shown_again = sidebar.visible(true);
+
+    // It sits at the bottom of the window when the page is shorter.
+    let height = window().unwrap().inner_height().unwrap().as_f64().unwrap();
+    let page = document().document_element().unwrap();
+    let contents = document()
+        .query_selector_all("#dapp > :not([hidden])")
+        .unwrap();
+    let hide = |hidden: bool| {
+        for i in 0..contents.length() {
+            let el: Element = contents.item(i).unwrap().unchecked_into();
+            el.toggle_attribute_with_force("hidden", hidden).unwrap();
+        }
+    };
+    hide(true);
+    let bottom = rect(&footer).bottom() + f64::from(page.scroll_top());
+    hide(false);
+    assert!(bottom >= height - 1.0, "{bottom} is above {height}");
+    first.unmount();
+    assert!(document().get_element_by_id("dappr-footer").is_none());
+}

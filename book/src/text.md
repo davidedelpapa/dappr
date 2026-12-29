@@ -13,6 +13,7 @@ text, or a Signal to follow.
 | `subheader` | `subheader!` | a smaller heading, an `<h3>` |
 | `text` | `text!` | a paragraph |
 | `caption` | `caption!` | small, muted text: what a chart or a table shows |
+| `link` | | a link on a line of its own ([below](#links)) |
 | `markdown` | `markdown!` | Markdown (see [Markdown and LaTeX](markdown-latex.md)) |
 | `latex` | `latex!` | a LaTeX equation |
 | `html`, `sanitized_html` | | HTML (see [Raw HTML](html.md)) |
@@ -64,6 +65,34 @@ dapp.subheader(live!("Clicked {} times", plus.clicks()));
 
 Everything `format!` understands works: `{:.2}`, `{:>8}`, and `{name}` to fill
 in a plain variable.
+
+## Links
+
+`link(label, address)` adds a link on a line of its own. Both can follow a
+Signal:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+dapp.link("Dappr on GitHub", "https://github.com/davidedelpapa/dappr");
+
+let name = dapp.text_input("Crate").with_value("serde").value();
+dapp.link(
+    live!("{} on crates.io", name),
+    name.map(|name| format!("https://crates.io/crates/{name}")),
+);
+# }
+```
+
+- **The address may come from the data.** Web and mail addresses become links,
+  and so do those on the same site (`report.html`, `?tab=versions`, `#top`).
+  Without an address, or with any other, such as `javascript:`, only the label
+  shows, as plain text.
+- **The page opens in the app's place,** as links do. For a new tab, chain
+  `.set_attribute("target", "_blank")`.
+- **Elsewhere:** for a link within a sentence, use `markdown`; for the cells of
+  a table, [`.link(..)`](data.md#searching-pages-headers-formats-links-and-clicks);
+  for the bar at the top, [`nav().link(..)`](layout.md#a-menu).
 
 ## The macros
 

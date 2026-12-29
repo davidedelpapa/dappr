@@ -96,6 +96,35 @@ let releases = fetch_table(url.distinct());   // fetched once per URL
 
 It works for any value that can be compared with `==`.
 
+## After a pause: `debounced`
+
+A text input changes with every letter. To look something up once the typing
+stops, `debounced(ms)` passes a value on when no other has come for that many
+milliseconds:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let name = dapp.text_input("Crate").with_value("serde").value();
+let settled = name.debounced(400);
+// One request per name, not one per letter
+let info = fetch_text(settled.map(|name| format!("https://crates.io/api/v1/crates/{name}")));
+# let _ = info;
+# }
+```
+
+The new Signal starts with the value there is, at once. After a change it
+keeps the older value until the wait is over, so while the two differ,
+something is still to come:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp, name: Signal<String>, settled: Signal<String>) {
+let typing = computed!(name, settled => name != settled);
+dapp.caption("Waiting for you to finish typing…").visible(typing);
+# }
+```
+
 ## Two at once: `zip`
 
 `zip` pairs two Signals into a Signal of a tuple, updated when either changes:
@@ -252,9 +281,9 @@ You rarely have to think about this, but it is good to know:
 
 - A Signal lives while something uses it: a handle you hold, a component
   showing it, or a `Subscription` on it.
-- A derived Signal (`map`, `distinct`, `zip`, `computed!`) keeps its sources
-  alive, never the other way round. When nothing uses it any more, it stops listening and is
-  freed.
+- A derived Signal (`map`, `distinct`, `debounced`, `zip`, `computed!`) keeps
+  its sources alive, never the other way round. When nothing uses it any more,
+  it stops listening and is freed.
 - A component's link to a Signal lasts while the component is on the page.
 
 So you can create derived Signals freely, even inside callbacks that run many

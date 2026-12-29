@@ -53,13 +53,27 @@ dapp.button("Reset").pressed(move || total.set(0));
 # }
 ```
 
-A button's label is its text, so it can follow a Signal too: `bind_text`
-gives any component text, fixed or following a Signal.
+### A label that changes
+
+The label can follow a Signal, like any text:
 
 ```rust
 # use dappr::prelude::*;
 # fn demo(dapp: &Dapp) {
-let button = dapp.button("");
+let running = Signal::new(false);
+let toggle = dapp.button(running.map(|on| if *on { "Stop" } else { "Start" }));
+toggle.pressed(move || running.update(|on| *on = !*on));
+# }
+```
+
+To follow something the button itself has, such as its own count, make the
+button first and give it its text after: `bind_text` gives any component
+text, fixed or following a Signal.
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let button = dapp.button("Count");
 button.bind_text(live!("Clicked {} times", button.clicks()));    // shown at once
 # }
 ```
@@ -102,6 +116,25 @@ let send = dapp.button("Send").disabled(agree.value().map(|ok| !ok));
 
 `set_disabled` does the same on a button you already have, from a callback for
 instance. The last call wins.
+
+## A button that copies
+
+`copy_button(label, text)` puts a text on the clipboard, and says "Copied!"
+for two seconds. Both can follow a Signal: a press copies the text as it is at
+that moment.
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let name = dapp.text_input("Crate").with_value("serde").value();
+let command = name.map(|name| format!("cargo add {name}"));
+dapp.text(&command);
+dapp.copy_button("Copy", &command);
+# }
+```
+
+It is a button like any other, with `pressed`, `clicks` and `disabled`. If the
+browser does not allow it, the button says "Couldn't copy".
 
 ## Adding to the page from a button
 

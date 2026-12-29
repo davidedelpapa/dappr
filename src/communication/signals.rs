@@ -1,4 +1,5 @@
 use crate::communication::subscription::Subscription;
+use crate::framework::timer::Timer;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use wasm_bindgen::JsCast;
@@ -366,6 +367,43 @@ impl<T: Clone + 'static> Signal<T> {
                     derived.set(value.clone());
                 }
             }
+        }));
+        derived
+    }
+
+    /// A new Signal that follows this one once it has settled: a value is
+    /// passed on when no other has come for `delay_ms` milliseconds.
+    ///
+    /// Use it for something that should wait for a pause in the typing, such
+    /// as looking a name up on another site:
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let name = dapp.text_input("Crate").with_value("serde").value();
+    /// // One request once the typing stops, not one per letter.
+    /// let settled = name.debounced(400);
+    /// let info = fetch_text(settled.map(|name| format!("https://crates.io/api/v1/crates/{name}")));
+    /// ```
+    ///
+    /// The new Signal starts with this one's value, at once. After a change
+    /// it has the older value until the wait is over, so comparing the two
+    /// (`computed!(name, settled => name != settled)`) says whether something
+    /// is still to come. Typing a letter and taking it back passes on the
+    /// same value again: add [`distinct`](Signal::distinct) to leave that out.
+    pub fn debounced(&self, delay_ms: u32) -> Signal<T> {
+        let derived = Signal::new(self.get());
+        let target = derived.downgrade();
+        // The wait in progress. Replacing it calls off the one before, and
+        // it ends with the derived Signal.
+        let mut wait: Option<Timer> = None;
+        derived.keep(self.subscribe(move |value| {
+            let (target, value) = (target.clone(), value.clone());
+            wait.replace(Timer::after(delay_ms, move || {
+                if let Some(derived) = target.upgrade() {
+                    derived.set(value);
+                }
+            }));
         }));
         derived
     }

@@ -11,7 +11,9 @@ use super::series::Prepared;
 #[cfg(test)]
 use super::series::prepare;
 use super::{ChartKind, ChartSpec, FONT_SIZE, Layout, Plot, PointLayout, RowLayout, SeriesLayout};
-use crate::data::table::{Cell, DTable};
+use crate::data::table::Cell;
+#[cfg(test)]
+use crate::data::table::DTable;
 use std::fmt::Write;
 
 /// Two notes for the reader as one, or whichever there is.
@@ -51,14 +53,14 @@ pub(crate) fn render_prepared(
     width: f64,
 ) -> Plot {
     match prepared {
-        Ok(prepared) => draw(&prepared.spec, &prepared.data, &prepared.absent, width),
+        Ok(prepared) => draw(prepared, width),
         Err(text) => message(width.max(160.0), spec.height.max(120.0), text),
     }
 }
 
-/// Draws `data` as `spec` describes. `absent` marks, per series and row,
-/// where a split series has no row at all (see [`Prepared`]).
-fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Plot {
+/// Draws the prepared table as its spec describes.
+fn draw(prepared: &Prepared, width: f64) -> Plot {
+    let (spec, data, absent) = (&*prepared.spec, &*prepared.data, &prepared.absent);
     let width = width.max(160.0);
     let height = spec.height.max(120.0);
     let kind = spec.kind;
@@ -68,7 +70,7 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
     };
 
     if kind == ChartKind::Bar && spec.horizontal {
-        return render_horizontal_bars(spec, data, width);
+        return render_horizontal_bars(prepared, width);
     }
 
     // ---- What goes on each axis ----
@@ -463,6 +465,7 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
         .enumerate()
         .map(|(index, name)| SeriesLayout {
             name: name.clone(),
+            colour: prepared.colour(index),
             points: values[index]
                 .iter()
                 .enumerate()
@@ -589,6 +592,7 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
     match kind {
         ChartKind::Line | ChartKind::Area => {
             for (index, series) in series.iter().enumerate() {
+                let colour = series.colour;
                 // A missing value breaks the line rather than being bridged:
                 // collect the unbroken runs of points. Only an x where a split
                 // series has no row at all is passed over.
@@ -623,7 +627,7 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
                     }
                     let _ = write!(
                         svg,
-                        "<path class=\"dappr-chart-area dappr-s{index}\" d=\"{fill}\"/>"
+                        "<path class=\"dappr-chart-area dappr-s{colour}\" d=\"{fill}\"/>"
                     );
                 }
                 let mut path = String::new();
@@ -635,14 +639,14 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
                 }
                 let _ = write!(
                     svg,
-                    "<path class=\"dappr-chart-line dappr-s{index}\" d=\"{path}\"/>"
+                    "<path class=\"dappr-chart-line dappr-s{colour}\" d=\"{path}\"/>"
                 );
                 // A value with gaps on both sides has no line to belong to:
                 // draw it as a dot.
                 for run in runs.iter().filter(|run| run.len() == 1) {
                     let _ = write!(
                         svg,
-                        "<circle class=\"dappr-chart-dot dappr-s{index}\" cx=\"{:.1}\" cy=\"{:.1}\" r=\"4\"/>",
+                        "<circle class=\"dappr-chart-dot dappr-s{colour}\" cx=\"{:.1}\" cy=\"{:.1}\" r=\"4\"/>",
                         run[0].0, run[0].1
                     );
                 }
@@ -669,7 +673,8 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
                 })
             };
             for (index, series) in series.iter().enumerate() {
-                let _ = write!(svg, "<g class=\"dappr-chart-bars dappr-s{index}\">");
+                let colour = series.colour;
+                let _ = write!(svg, "<g class=\"dappr-chart-bars dappr-s{colour}\">");
                 for (position, point) in series.points.iter().enumerate() {
                     let Some(point) = point else { continue };
                     let path = if stacked {
@@ -706,8 +711,9 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
             }
         }
         ChartKind::Scatter => {
-            for (index, series) in series.iter().enumerate() {
-                let _ = write!(svg, "<g class=\"dappr-chart-dots dappr-s{index}\">");
+            for series in &series {
+                let colour = series.colour;
+                let _ = write!(svg, "<g class=\"dappr-chart-dots dappr-s{colour}\">");
                 for (position, point) in series.points.iter().enumerate() {
                     if let Some(point) = point {
                         let _ = write!(
@@ -761,10 +767,11 @@ fn draw(spec: &ChartSpec, data: &DTable, absent: &[Vec<bool>], width: f64) -> Pl
 
     // Hover dots drawn over the marks; hidden until the component shows them.
     if matches!(kind, ChartKind::Line | ChartKind::Area | ChartKind::Scatter) {
-        for index in 0..series.len() {
+        for series in &series {
+            let colour = series.colour;
             let _ = write!(
                 svg,
-                "<circle class=\"dappr-chart-hover dappr-s{index}\" visibility=\"hidden\" r=\"5\"/>"
+                "<circle class=\"dappr-chart-hover dappr-s{colour}\" visibility=\"hidden\" r=\"5\"/>"
             );
         }
     }

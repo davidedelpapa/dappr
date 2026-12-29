@@ -58,6 +58,9 @@ card.text("Inside a card");
 let titled = dapp.card_titled("Revenue");    // a card with a header bar
 titled.subheader("1.2M");
 
+let region = dapp.select("Region", &["North", "South"]);
+dapp.card_titled(live!("Sales in the {}", region.value()));  // a title can follow a Signal
+
 let section = dapp.section();                // a <section>, with space after it
 section.text("A group of things");
 
@@ -91,6 +94,8 @@ let details = dapp.expander_open("Details");   // starts open
 details.text("Visible from the start.");
 # }
 ```
+
+The label can follow a Signal, like the title of a card.
 
 ## Tabs
 
@@ -166,6 +171,26 @@ dapp.text(live!("Weather in {}", city.value()));
 
 Calling `sidebar()` again, from anywhere, returns the same sidebar.
 
+## The footer
+
+One per app, below everything else, in small muted text: who made it, where
+the data comes from, a link to the source.
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+dapp.footer().markdown(
+    "Built with [Dappr](https://github.com/davidedelpapa/dappr). Data from \
+     [crates.io](https://crates.io).",
+);
+# }
+```
+
+It is a container, so it takes anything the page does. It is as wide as the
+page, whatever [its width](#centering-and-widths), and stays beside the
+sidebar if there is one. When the page is shorter than the window, the footer
+sits at the bottom of the window. `footer()` returns the same one each time.
+
 ## The nav bar
 
 Every app has a slim bar across the top, which stays in view while the page
@@ -198,7 +223,7 @@ dapp.nav().visible(false);                // no bar at all
 
 A page that shows the app inside a frame of its own can open it with
 `?embed=true` in the address (`https://example.com/app/?embed=true`): the
-app then starts with the bar hidden.
+app then starts with the bar hidden, and the footer too if it has one.
 
 ### A menu
 

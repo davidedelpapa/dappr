@@ -3,6 +3,38 @@
 Things we decided are worth doing, but not yet. Revisit at the end of the
 current round of work.
 
+## For the 0.1.0 release: show Crate Pulse
+
+**What:** present [Crate Pulse](https://davidedelpapa.github.io/CratePulse/)
+([source](https://github.com/davidedelpapa/CratePulse)) as the full app built
+with Dappr, next to the thirteen small examples:
+
+- **Site** (`site/index.html`): a section of its own above "Thirteen apps, one
+  file each", with a screenshot in light and in dark, two sentences on what it
+  does, and links to the app and its source. Linked, not built into the site,
+  so that each is updated without the other.
+- **Book:** one line in `introduction.md`, and a short closing section in
+  `complete-app.md` that says which parts of Crate Pulse use which chapter
+  (loading a file per crate, weekly downloads, suggestions, links to a crate's
+  page).
+- **`README.md`:** a line with both links.
+
+**When:** once Crate Pulse is rewritten with what #56 added, and before 0.1.0
+is published: the README on crates.io stays as it was published.
+
+**Check first:**
+
+- the app and its source both open without signing in, at the addresses above;
+- the app says where its data comes from and how recent it is, and that it is
+  not an official crates.io project;
+- the screenshots are of the rewritten app.
+
+## Dates as cells of their own
+
+`Cell` can grow a variant (it is `#[non_exhaustive]`), but if loading a CSV
+started to give dates, `row.text("date")` would find nothing. After 0.1.0 it
+has to be asked for, as an option.
+
 ## A bar above the table, with the search and the rows per page
 
 **What:** an optional selector for the rows per page, built into the table

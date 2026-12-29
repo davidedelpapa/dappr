@@ -19,6 +19,65 @@ pub(crate) struct Prepared<'a> {
     /// that x. A line passes over those, but breaks where a row's value is
     /// missing. Empty when nothing was split.
     pub absent: Vec<Vec<bool>>,
+    /// Per drawn series, its colour, from [`SeriesColours::assign`]. A
+    /// series past the end has the colour of its place.
+    pub colours: Vec<usize>,
+}
+
+impl Prepared<'_> {
+    /// The colour of the drawn series at `index`.
+    pub fn colour(&self, index: usize) -> usize {
+        self.colours.get(index).copied().unwrap_or(index)
+    }
+}
+
+/// Which colour each series of a chart has, remembered from one drawing to
+/// the next: a series keeps its colour for as long as the chart shows it,
+/// whichever others come and go.
+#[derive(Default)]
+pub(crate) struct SeriesColours {
+    /// Per colour, the series that has it.
+    taken: Vec<Option<String>>,
+}
+
+impl SeriesColours {
+    /// The colours of `names`. Those that were there keep theirs, and new
+    /// ones take the first that is free, in order: at first, the colour of
+    /// each series is its place.
+    ///
+    /// Without names, nothing is forgotten: a chart is empty for a moment
+    /// while its data loads again.
+    pub fn assign(&mut self, names: &[String]) -> Vec<usize> {
+        if names.is_empty() {
+            return Vec::new();
+        }
+        let mut before = std::mem::take(&mut self.taken);
+        // (Taken out as it is found: a column can be drawn twice.)
+        let mut colours: Vec<Option<usize>> = names
+            .iter()
+            .map(|name| {
+                let at = before
+                    .iter()
+                    .position(|taken| taken.as_deref() == Some(name))?;
+                before[at] = None;
+                Some(at)
+            })
+            .collect();
+        for index in 0..names.len() {
+            if colours[index].is_none() {
+                let free = (0..).find(|colour| !colours.contains(&Some(*colour)));
+                colours[index] = free;
+            }
+        }
+        let colours: Vec<usize> = colours.into_iter().flatten().collect();
+        for (name, colour) in names.iter().zip(&colours) {
+            if self.taken.len() <= *colour {
+                self.taken.resize(colour + 1, None);
+            }
+            self.taken[*colour] = Some(name.clone());
+        }
+        colours
+    }
 }
 
 /// A row of the split table: its x value, and the rows of the data it
@@ -38,6 +97,7 @@ pub(crate) fn prepare<'a>(spec: &'a ChartSpec, data: &'a DTable) -> Result<Prepa
             spec: Cow::Borrowed(spec),
             data: Cow::Borrowed(data),
             absent: Vec::new(),
+            colours: Vec::new(),
         });
     };
     let missing = |name: &str| format!("No column named \"{name}\"");
@@ -138,6 +198,7 @@ pub(crate) fn prepare<'a>(spec: &'a ChartSpec, data: &'a DTable) -> Result<Prepa
         spec: Cow::Owned(split),
         data: Cow::Owned(table),
         absent,
+        colours: Vec::new(),
     })
 }
 
@@ -173,4 +234,59 @@ fn in_order_along_x(spec: &ChartSpec, gathered: Vec<Gathered>) -> Vec<Gathered> 
         (None, None) => Ordering::Equal,
     });
     rows.into_iter().map(|(_, row)| row).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SeriesColours;
+
+    fn assign(colours: &mut SeriesColours, names: &[&str]) -> Vec<usize> {
+        let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
+        colours.assign(&names)
+    }
+
+    #[test]
+    fn a_series_keeps_its_colour_while_it_is_shown() {
+        let mut colours = SeriesColours::default();
+        // At first, by place.
+        assert_eq!(assign(&mut colours, &["serde", "tokio", "rand"]), [0, 1, 2]);
+        // Whichever goes, and in whatever order the rest comes.
+        assert_eq!(assign(&mut colours, &["rand", "serde"]), [2, 0]);
+        // A new one takes the first colour that is free...
+        assert_eq!(assign(&mut colours, &["syn", "rand", "serde"]), [1, 2, 0]);
+        // ...so one that comes back may find its colour taken.
+        assert_eq!(
+            assign(&mut colours, &["tokio", "syn", "rand", "serde"]),
+            [3, 1, 2, 0]
+        );
+        assert_eq!(assign(&mut colours, &["tokio"]), [3]);
+        // All new: from the first colour again.
+        assert_eq!(assign(&mut colours, &["quote", "libc"]), [0, 1]);
+    }
+
+    #[test]
+    fn an_empty_chart_forgets_nothing() {
+        let mut colours = SeriesColours::default();
+        assign(&mut colours, &["serde", "tokio"]);
+        assert!(assign(&mut colours, &[]).is_empty());
+        assert_eq!(assign(&mut colours, &["tokio"]), [1]);
+    }
+
+    #[test]
+    fn colours_stay_within_the_number_of_series_drawn() {
+        let mut colours = SeriesColours::default();
+        assign(&mut colours, &["a", "b", "c"]);
+        for names in [["b", "c", "d"], ["d", "e", "b"], ["f", "b", "e"]] {
+            let mut given = assign(&mut colours, &names);
+            given.sort();
+            assert_eq!(given, [0, 1, 2], "{names:?}");
+        }
+    }
+
+    #[test]
+    fn a_column_drawn_twice_gets_two_colours() {
+        let mut colours = SeriesColours::default();
+        assert_eq!(assign(&mut colours, &["a", "a", "b"]), [0, 1, 2]);
+        assert_eq!(assign(&mut colours, &["a", "a", "b"]), [0, 1, 2]);
+    }
 }

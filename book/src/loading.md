@@ -148,6 +148,20 @@ dapp.load_status(&answers.map(|answers| Loadable::all(answers)));
 `fetch_text(url)` gives a `Signal<Loadable<String>>`, for anything that is not
 a table, and `fetch_texts(urls)` does so for a list.
 
+It is also the way to a table inside a larger JSON answer:
+[`from_json_at`](data.md#loading-csv-and-json) says where in it to look, and
+an answer without one becomes `Failed`, which the load status shows:
+
+```rust
+# use dappr::prelude::*;
+# fn demo(dapp: &Dapp) {
+let versions = fetch_text("https://crates.io/api/v1/crates/serde")
+    .map(|answer| answer.and_then(|text| DTable::from_json_at(text, "/versions")));
+dapp.load_status(&versions);
+dapp.table(&versions);
+# }
+```
+
 ### Sending a request: POST, headers, a body
 
 An API may want more than an address: another method, a token in a header,

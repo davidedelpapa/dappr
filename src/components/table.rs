@@ -20,6 +20,7 @@
 use crate::charts::{escape, format_compact, format_value, group_thousands};
 use crate::communication::IntoSignal;
 use crate::communication::signals::Signal;
+use crate::components::link::safe_href;
 use crate::data::table::{Cell, DTable, Row};
 use crate::framework::dom;
 use crate::framework::traits::Component;
@@ -1199,23 +1200,6 @@ fn note_text(query: &str, total: usize, matching: usize, shown: usize) -> String
     }
 }
 
-/// Whether an address from the data is safe to link to: `http:`, `https:`,
-/// `mailto:`, or one on the same site. Anything else, such as
-/// `javascript:`, could run code on the page.
-fn safe_href(href: &str) -> bool {
-    let href = href.trim();
-    if href.is_empty() {
-        return false;
-    }
-    match href.find([':', '/', '?', '#']) {
-        Some(at) if href[at..].starts_with(':') => matches!(
-            href[..at].to_ascii_lowercase().as_str(),
-            "http" | "https" | "mailto"
-        ),
-        _ => true,
-    }
-}
-
 fn child(parent: &HtmlElement, tag: &str) -> HtmlElement {
     let el = dom::create_element(tag);
     parent.append_child(&el).expect("Failed to build the table");
@@ -1261,36 +1245,6 @@ mod tests {
         assert_eq!(Format::with(|n| format!("€{n:.2}")).apply(9.5), "€9.50");
         assert_eq!(Format::Decimals(2).apply(f64::NAN), "NaN");
         assert_eq!(format!("{:?}", Format::Percent(1)), "Percent(1)");
-    }
-
-    #[test]
-    fn only_safe_addresses_become_links() {
-        for good in [
-            "https://crates.io/crates/serde",
-            "http://example.com",
-            "  HTTPS://example.com ",
-            "mailto:someone@example.com",
-            "/crates/serde",
-            "crates/serde?tab=versions",
-            "#top",
-            "//example.com/x",
-            "?crate=serde",
-        ] {
-            assert!(safe_href(good), "{good}");
-        }
-        for bad in [
-            "javascript:alert(1)",
-            " JavaScript:alert(1)",
-            "java\tscript:alert(1)",
-            "\u{1}javascript:alert(1)",
-            "data:text/html,<script>alert(1)</script>",
-            "vbscript:msgbox",
-            "file:///etc/passwd",
-            "",
-            "   ",
-        ] {
-            assert!(!safe_href(bad), "{bad:?}");
-        }
     }
 
     #[test]

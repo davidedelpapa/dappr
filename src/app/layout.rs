@@ -1,4 +1,4 @@
-//! Layout containers: columns, cards, expanders, the sidebar.
+//! Layout containers: columns, cards, expanders, the sidebar, the footer.
 //!
 //! A [`Container`] is a region of the page that you fill exactly like the
 //! page itself: it has every method [`Dapp`] has (`button`, `input`, `h2`,
@@ -21,15 +21,23 @@
 //! }
 //! ```
 use crate::app::Dapp;
-use crate::components::nav::Nav;
-use crate::framework::dom::{create_element, document};
+use crate::communication::IntoSignal;
+use crate::components::nav::{Nav, embedded};
+use crate::framework::dom::{self, create_element, document};
 use crate::framework::traits::Component;
 use std::ops::Deref;
 use wasm_bindgen::JsCast;
-use web_sys::HtmlElement;
+use web_sys::{Element, HtmlElement};
+
+/// The classes of a page of [`PageWidth::Narrow`] and [`PageWidth::Full`].
+const PAGE_NARROW: &str = crate::DAPPR_STYLE::dappr_page_narrow;
+const PAGE_FULL: &str = crate::DAPPR_STYLE::dappr_page_full;
 
 /// The `id` of the sidebar element created by [`Dapp::sidebar`].
 pub const SIDEBAR_ID: &str = "dappr-sidebar";
+
+/// The `id` of the footer element created by [`Dapp::footer`].
+pub const FOOTER_ID: &str = "dappr-footer";
 
 /// A region of the page, returned by the layout methods of [`Dapp`].
 ///
@@ -111,6 +119,16 @@ impl Component for Container {
     fn element(&self) -> &HtmlElement {
         &self.dapp.root
     }
+}
+
+/// A `<tag>` showing `text`: the title of a card, the label of an expander.
+fn label_element(tag: &str, text: impl IntoSignal<String>) -> HtmlElement {
+    let el = create_element(tag);
+    let target = el.clone();
+    dom::follow(&el, "text", text.into_signal(), move |text| {
+        target.set_text_content(Some(text))
+    });
+    el
 }
 
 /// Layouts
@@ -262,18 +280,25 @@ impl Dapp {
         self.child_container("article")
     }
 
-    /// A [`card`](Dapp::card) with a title bar.
-    pub fn card_titled(&self, title: &str) -> Container {
+    /// A [`card`](Dapp::card) with a title bar: fixed text, or a Signal to
+    /// follow.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// let region = dapp.select("Region", &["North", "South"]);
+    /// let card = dapp.card_titled(live!("Sales in the {}", region.value()));
+    /// card.text("1.2M");
+    /// ```
+    pub fn card_titled(&self, title: impl IntoSignal<String>) -> Container {
         let card = self.card();
-        let header = create_element("header");
-        header.set_text_content(Some(title));
-        card.append(&header);
+        card.append(&label_element("header", title));
         card
     }
 
     /// A collapsible section (`<details>`): only `label` shows until the
-    /// user clicks it. It starts closed; see
-    /// [`expander_open`](Dapp::expander_open).
+    /// user clicks it, fixed text or a Signal to follow. It starts closed;
+    /// see [`expander_open`](Dapp::expander_open).
     ///
     /// ```no_run
     /// # use dappr::prelude::*;
@@ -281,16 +306,14 @@ impl Dapp {
     /// let help = dapp.expander("How is this computed?");
     /// help.text("Shown only when expanded.");
     /// ```
-    pub fn expander(&self, label: &str) -> Container {
+    pub fn expander(&self, label: impl IntoSignal<String>) -> Container {
         let details = self.child_container("details");
-        let summary = create_element("summary");
-        summary.set_text_content(Some(label));
-        details.append(&summary);
+        details.append(&label_element("summary", label));
         details
     }
 
     /// An [`expander`](Dapp::expander) that starts expanded.
-    pub fn expander_open(&self, label: &str) -> Container {
+    pub fn expander_open(&self, label: impl IntoSignal<String>) -> Container {
         let details = self.expander(label);
         details.set_attribute("open", "");
         details
@@ -335,16 +358,17 @@ impl Dapp {
     /// ```
     pub fn page_width(&self, width: PageWidth) {
         let app_root = crate::app::DAPP_INSTANCE.with(|dapp| dapp.borrow().root.clone());
-        let classes = app_root.class_list();
-        let narrow = crate::DAPPR_STYLE::dappr_page_narrow;
-        let full = crate::DAPPR_STYLE::dappr_page_full;
-        let set = |class: &str, on: bool| {
-            classes
+        let set = |el: &Element, class: &str, on: bool| {
+            el.class_list()
                 .toggle_with_force(class, on)
                 .expect("Failed to set the page's width");
         };
-        set(narrow, width == PageWidth::Narrow);
-        set(full, width == PageWidth::Full);
+        // The footer is as wide as the page above it.
+        let footer = document().get_element_by_id(FOOTER_ID);
+        for el in [Some(app_root.into()), footer].iter().flatten() {
+            set(el, PAGE_NARROW, width == PageWidth::Narrow);
+            set(el, PAGE_FULL, width == PageWidth::Full);
+        }
     }
 
     /// The app's sidebar: a panel on the left of the page, the usual home for
@@ -384,5 +408,56 @@ impl Dapp {
             .add_1(crate::DAPPR_STYLE::dappr_has_sidebar)
             .expect("Failed to mark the page as having a sidebar");
         Container::new(sidebar)
+    }
+
+    /// The app's footer: a line or two of small muted text below everything
+    /// else, for who made it, where the data comes from, a link to the
+    /// source.
+    ///
+    /// There is one footer per app. The first call creates it; every call,
+    /// from the page or from any container, returns the same one. It is as
+    /// wide as the [page](Dapp::page_width), next to the
+    /// [sidebar](Dapp::sidebar) if there is one, and on a page shorter than
+    /// the window it sits at the bottom of the window.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// dapp.footer()
+    ///     .markdown("Built with [Dappr](https://github.com/davidedelpapa/dappr).");
+    /// ```
+    ///
+    /// Like the [nav bar](Dapp::nav), it starts hidden when the app is
+    /// opened with `?embed=true` in its address, as the page that frames the
+    /// app has a footer of its own: `dapp.footer().visible(true)` shows it
+    /// there too.
+    pub fn footer(&self) -> Container {
+        if let Some(existing) = document().get_element_by_id(FOOTER_ID) {
+            return Container::new(existing.unchecked_into());
+        }
+
+        // Right after the app's root element, in their shared parent.
+        let app_root = crate::app::DAPP_INSTANCE.with(|dapp| dapp.borrow().root.clone());
+        let footer = create_element("footer");
+        footer.set_id(FOOTER_ID);
+        let mut classes = vec![
+            crate::PICO_STYLE::container,
+            crate::DAPPR_STYLE::dappr_footer,
+        ];
+        // A width set before the footer was made is its width too.
+        let page = app_root.class_list();
+        classes.extend(
+            [PAGE_NARROW, PAGE_FULL]
+                .iter()
+                .filter(|class| page.contains(class)),
+        );
+        footer.set_class_name(&classes.join(" "));
+        if embedded() {
+            dom::toggle_attribute(&footer, "hidden", true);
+        }
+        app_root
+            .after_with_node_1(&footer)
+            .expect("Failed to add the footer to the page");
+        Container::new(footer)
     }
 }

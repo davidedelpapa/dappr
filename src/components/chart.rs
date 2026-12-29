@@ -12,8 +12,8 @@
 //! - a **"Show data" table** with the plotted values, so nothing can only
 //!   be read by hovering or by telling colours apart.
 use crate::charts::{
-    ChartKind, ChartSpec, Layout, Prepared, format_value, histogram_table_named, prepare,
-    render_prepared,
+    ChartKind, ChartSpec, Layout, Prepared, SeriesColours, SeriesLayout, format_value,
+    histogram_table_named, prepare, render_prepared,
 };
 use crate::communication::IntoSignal;
 use crate::communication::signals::Signal;
@@ -35,8 +35,9 @@ const SCATTER_REACH: f64 = 24.0;
 
 struct State {
     spec: ChartSpec,
-    title: String,
     data: DTable,
+    /// Which colour each series has, kept from one drawing to the next.
+    colours: SeriesColours,
     width: f64,
     layout: Option<Layout>,
     /// The selected position: a row for line and bar charts, an index into
@@ -137,8 +138,8 @@ impl Chart {
         };
         let state = Rc::new(RefCell::new(State {
             spec,
-            title: String::new(),
             data: data.get(),
+            colours: SeriesColours::default(),
             width: FALLBACK_WIDTH,
             layout: None,
             selected: None,
@@ -255,20 +256,55 @@ impl Chart {
         self
     }
 
-    /// A title above the chart. Chainable.
-    pub fn title(self, title: &str) -> Self {
-        self.update(|state| state.title = title.to_string())
+    /// Keeps something in the chart's state up to date with `source`,
+    /// drawing the chart again each time. A later call with the same key
+    /// takes over.
+    fn follow<T: Clone + 'static>(
+        self,
+        key: &'static str,
+        source: Signal<T>,
+        change: impl Fn(&mut State, &T) + 'static,
+    ) -> Self {
+        let (state, parts) = (Rc::clone(&self.state), self.parts.clone());
+        dom::follow(&self.el, key, source, move |value| {
+            change(&mut state.borrow_mut(), value);
+            redraw(&state, &parts);
+        });
+        self
     }
 
-    /// Text under the x-axis. Chainable.
-    pub fn x_label(self, label: &str) -> Self {
-        self.update(|state| state.spec.x_label = label.to_string())
+    /// A title above the chart: fixed text, or a Signal to follow. Chainable.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// # let sales = DTable::with_columns(&["month", "units"]);
+    /// let region = dapp.select("Region", &["North", "South"]);
+    /// dapp.line_chart(&sales, "month", &["units"])
+    ///     .title(live!("Sales in the {}", region.value()));
+    /// ```
+    pub fn title(self, title: impl IntoSignal<String>) -> Self {
+        let el = self.parts.title.clone();
+        dom::follow(&self.el, "title", title.into_signal(), move |title| {
+            el.set_hidden(title.is_empty());
+            el.set_text_content(Some(title));
+        });
+        self
+    }
+
+    /// Text under the x-axis: fixed, or a Signal to follow. Chainable.
+    pub fn x_label(self, label: impl IntoSignal<String>) -> Self {
+        self.follow("x-label", label.into_signal(), |state, label| {
+            state.spec.x_label = label.clone()
+        })
     }
 
     /// Text above the y-axis, typically the unit. Chainable. On a histogram
     /// it also names the counts, in the read-out and the table view.
-    pub fn y_label(self, label: &str) -> Self {
-        self.update(|state| state.spec.y_label = label.to_string())
+    pub fn y_label(self, label: impl IntoSignal<String>) -> Self {
+        self.follow("y-label", label.into_signal(), |state, label| {
+            state.spec.y_label = label.clone()
+        })
     }
 
     /// Height of the drawing in pixels (default 320). The width always
@@ -401,7 +437,9 @@ impl Chart {
     /// ```
     ///
     /// - The series come in the order their values first appear in the
-    ///   data, and take their colours in that order.
+    ///   data, and take their colours in that order. When the data changes,
+    ///   a series that is still there keeps its colour, and a new one takes
+    ///   the first that is free.
     /// - Rows with the same x and the same series are added together. On a
     ///   scatter chart, each row stays a dot of its own.
     /// - Numbers and dates on x are put in order.
@@ -562,21 +600,15 @@ fn swatch(kind: ChartKind) -> &'static str {
 }
 
 /// One line of the read-out: a colour key, the value, and what it is.
-fn tooltip_row(
-    tooltip: &HtmlElement,
-    kind: ChartKind,
-    series_index: usize,
-    value: &str,
-    name: &str,
-) {
+fn tooltip_row(tooltip: &HtmlElement, kind: ChartKind, series: &SeriesLayout, value: &str) {
     let row = child(tooltip, "div", "dappr-chart-tooltip-row");
     child(
         &row,
         "span",
-        &format!("{} dappr-s{series_index}", swatch(kind)),
+        &format!("{} dappr-s{}", swatch(kind), series.colour),
     );
     child(&row, "strong", "").set_text_content(Some(value));
-    child(&row, "span", "dappr-chart-tooltip-name").set_text_content(Some(name));
+    child(&row, "span", "dappr-chart-tooltip-name").set_text_content(Some(&series.name));
 }
 
 /// Moves the read-out to `target` (or hides it), and remembers the choice.
@@ -651,9 +683,8 @@ fn select(state: &Rc<RefCell<State>>, parts: &Parts, target: Option<usize>) {
             tooltip_row(
                 &parts.tooltip,
                 layout.kind,
-                series_index,
+                &layout.series[series_index],
                 &value_text(point.value),
-                &layout.series[series_index].name,
             );
             anchor_x = layout.rows[row].x;
             anchor_y = (point.y - 12.0).max(layout.top);
@@ -693,7 +724,7 @@ fn select(state: &Rc<RefCell<State>>, parts: &Parts, target: Option<usize>) {
                     }
                 }
                 let value = point.map_or("\u{2013}".to_string(), |p| value_text(p.value));
-                tooltip_row(&parts.tooltip, kind, series_index, &value, &series.name);
+                tooltip_row(&parts.tooltip, kind, series, &value);
             }
             if layout.horizontal {
                 // Beside the end of the row's longest bar, level with the row.
@@ -765,14 +796,15 @@ fn redraw(state: &Rc<RefCell<State>>, parts: &Parts) {
         let state = &mut *guard;
         // The series the chart draws: the `y` columns, or one per value of
         // the `series_by` column.
-        let prepared = prepare(&state.spec, &state.data);
+        let mut prepared = prepare(&state.spec, &state.data);
+        if let Ok(prepared) = &mut prepared {
+            prepared.colours = state.colours.assign(prepared.spec.drawn_series());
+        }
         let plot = render_prepared(&state.spec, &prepared, state.width);
         // Our own SVG, with every piece of data text escaped by `render`.
         parts.drawing.set_inner_html(&plot.svg);
         state.layout = plot.layout;
 
-        parts.title.set_hidden(state.title.is_empty());
-        parts.title.set_text_content(Some(&state.title));
         parts.note.set_hidden(plot.note.is_none());
         parts.note.set_text_content(plot.note.as_deref());
 
@@ -792,7 +824,8 @@ fn redraw(state: &Rc<RefCell<State>>, parts: &Parts) {
             let swatch = swatch(state.spec.kind);
             for (index, name) in series.iter().enumerate() {
                 let item = child(&parts.legend, "span", "dappr-chart-legend-item");
-                child(&item, "span", &format!("{swatch} dappr-s{index}"));
+                let colour = prepared.as_ref().map_or(index, |p| p.colour(index));
+                child(&item, "span", &format!("{swatch} dappr-s{colour}"));
                 child(&item, "span", "").set_text_content(Some(name));
             }
         }

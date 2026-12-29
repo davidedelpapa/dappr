@@ -86,8 +86,8 @@ caption!("Figures are provisional.");
 ```
 
 The kinds are `title`, `subtitle`, `header`, `subheader`, `text` and
-`caption`, plus `markdown`, `latex` and `html` below. A Signal shows its
-current value at once, then each new one. For the methods, `live!` writes a
+`caption`, plus `markdown`, `latex` and `html` below; `dapp.link(label, url)`
+adds a link. A Signal shows its current value at once, then each new one. For the methods, `live!` writes a
 `Signal<String>` from a template: `card.text(live!("{} orders", count))`.
 See the [`text` example](https://github.com/davidedelpapa/dappr/tree/main/examples/text).
 
@@ -120,9 +120,10 @@ fn app(dapp: &Dapp) -> Result<(), DataError> {
 }
 ```
 
-- **Loading:** `DTable::from_csv`, `from_tsv`, `from_json`; `CsvOptions` for
-  other delimiters, files without headers, strict row lengths. Numbers and
-  booleans are recognised; empty fields are missing values.
+- **Loading:** `DTable::from_csv`, `from_tsv`, `from_json`, and `from_json_at`
+  for a table inside a larger JSON; `CsvOptions` for other delimiters, files
+  without headers, strict row lengths. Numbers and booleans are recognised;
+  empty fields are missing values.
 - **Working with it:** `group_by("region").sum("units")` or `.agg([Agg::…])`
   for totals, averages and counts per group; `dates_to("date",
   Period::Month)` for weeks, months and years, and `fill_dates` for the ones
@@ -327,8 +328,9 @@ Available: `text_input`, `textarea`, `number`, `slider`, `integer`,
 1 and show no decimals. Options of `select` and `radio` can be any type that is
 `Display + Clone + PartialEq`, including your own enums. `Signal::map` and
 `Signal::zip` derive new values from inputs, and `computed!` from any number
-of them: list Signals by name, or name an expression as above. See
-the [`inputs` example](https://github.com/davidedelpapa/dappr/tree/main/examples/inputs).
+of them: list Signals by name, or name an expression as above.
+`name.value().debounced(400)` waits for a pause in the typing, for looking
+something up. See the [`inputs` example](https://github.com/davidedelpapa/dappr/tree/main/examples/inputs).
 
 For long lists of options, `text_input("Crate").suggest(&names)` lists the
 best matches as you type, and `multiselect("Compare", &names)` picks several,
@@ -341,7 +343,8 @@ address when the choice changes, so a copied link opens the app as it was.
 
 A button runs code on each press with `pressed(..)`, and counts the presses
 with `clicks()`, a `Signal<u32>`: `text!("Pressed {} times", add.clicks())`.
-See the [`button` example](https://github.com/davidedelpapa/dappr/tree/main/examples/button).
+`copy_button("Copy", &text)` puts a text on the clipboard. See the
+[`button` example](https://github.com/davidedelpapa/dappr/tree/main/examples/button).
 
 Any component listens to any browser event with `add_event_listener`, and the
 callback gets an `Event` that says which key, which mouse button, where the
@@ -380,7 +383,7 @@ let [chart, data] = dapp.tabs(["Chart", "Data"]);
 
 Available: `container`, `section`, `columns`, `columns_weighted`, `columns_n`,
 `card`, `card_titled`, `expander`, `expander_open`, `tabs`, `tabs_in_address`
-(the tab shown in the address, `?tab=data`), `sidebar`. The nav bar
+(the tab shown in the address, `?tab=data`), `sidebar`, `footer`. The nav bar
 across the top is there in every app: `dapp.nav().title("Orders")` gives it a
 title, and `link(..)` and `dropdown(..)` a menu, which folds behind a ☰ on
 phones. See the [`layout` example](https://github.com/davidedelpapa/dappr/tree/main/examples/layout).

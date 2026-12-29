@@ -36,7 +36,11 @@ use web_sys::HtmlElement;
 /// let theme = dapp.radio("Theme", &[Theme::System, Theme::Light, Theme::Dark]);
 /// dapp.set_theme(theme.value());
 /// ```
+///
+/// More themes may be added in a minor release, so a `match` on it needs a
+/// `_` arm.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Theme {
     /// Follow the viewer's system setting, and its changes. The default.
     #[default]

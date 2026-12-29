@@ -312,7 +312,7 @@ fn close_after_a_pick(bar: &HtmlElement, menu: &HtmlElement) {
 
 /// Whether the app was opened with `?embed=true` (or `?embed`), as a page
 /// that frames it asks for: it then has chrome of its own.
-fn embedded() -> bool {
+pub(crate) fn embedded() -> bool {
     web_sys::window()
         .and_then(|window| window.location().search().ok())
         .is_some_and(|search| asks_to_embed(&search))

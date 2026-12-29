@@ -72,6 +72,22 @@ let columns = DTable::from_json(r#"{"name": ["Ada", "Alan"], "age": [36, 41]}"#)
 Loading returns a `Result`: a malformed file is an error that says what is
 wrong, never a half-loaded table.
 
+The answer of a web API often has the table inside something larger.
+`from_json_at` takes the text and where to look:
+
+```rust
+# use dappr::prelude::*;
+# fn demo() -> Result<(), DataError> {
+let answer = r#"{"crate": {"name": "serde"}, "versions": [{"num": "1.0.1"}, {"num": "1.0.0"}]}"#;
+let versions = DTable::from_json_at(answer, "/versions")?;
+# let _ = versions;
+# Ok(())
+# }
+```
+
+`"/versions"` is what the key `versions` holds; `"/meta/rows"` goes one level
+deeper, and a number is a place in a list, from 0 (`"/results/0/rows"`).
+
 ### Data that comes with the app
 
 `include_str!` compiles a file into the app, which is the simplest way to ship
