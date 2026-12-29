@@ -158,9 +158,9 @@ Cloudflare serves it, as a Worker with static files only, set up in
   the stylesheets, and deploys nothing;
 - builds and deploys it when a `v*` tag is pushed;
 - builds and deploys the chosen branch when run by hand: Actions, *Site*,
-  *Run workflow*. That is the way to try a build at the workers.dev address
-  before it goes live. (GitHub offers *Run workflow* once the workflow is on
-  `main`.)
+  *Run workflow*. This also goes live on dappr.dev, so it is the way to
+  update the site between releases, from `main`. (To look at a build first,
+  use `just site`.)
 
 It deploys with two repository secrets: `CLOUDFLARE_TOKEN`, an API token
 made from the *Edit Cloudflare Workers* template and scoped to the account,
@@ -172,11 +172,10 @@ and `CLOUDFLARE_ID`, the account ID.
    none. The first deploy creates the `dappr` Worker, served at
    `dappr.<subdomain>.workers.dev`; `site/_headers` keeps that address out
    of search engines.
-2. For the release, dappr.dev itself: uncomment the `[[routes]]` entry in
-   `site/wrangler.toml`, and add the dappr.dev zone to the token's zone
-   resources. The next deploy attaches the domain, and Cloudflare creates
-   its DNS record and certificate. (There must be no CNAME record for
-   `dappr.dev` already.)
+2. dappr.dev itself is the `[[routes]]` entry in `site/wrangler.toml`. Add
+   the dappr.dev zone to the token's zone resources: the next deploy
+   attaches the domain, and Cloudflare creates its DNS record and
+   certificate. (There must be no CNAME record for `dappr.dev` already.)
 3. www.dappr.dev to dappr.dev, in the dappr.dev zone:
    - a DNS record `A`, name `www`, content `192.0.2.0`, proxied: it only
      gives the redirect something to answer;

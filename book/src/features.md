@@ -17,7 +17,7 @@ To pick features yourself:
 
 ```toml
 [dependencies]
-dappr = { git = "https://github.com/davidedelpapa/dappr", default-features = false, features = ["csv"] }
+dappr = { version = "0.1", default-features = false, features = ["csv"] }
 ```
 
 ## What it costs
@@ -26,8 +26,11 @@ An app pays (in WebAssembly size) only for what it calls, whatever features are
 on. Turning features off mostly saves compile time. As a guide, the release
 builds of the examples:
 
-| App | Size of the `.wasm` |
-|---|---|
-| hello | about 170 KB |
-| charts | about 280 KB |
-| Markdown and LaTeX | about 600 KB |
+| App | Size of the `.wasm` | Downloaded, gzipped |
+|---|---:|---:|
+| `hello_dappr` | about 165 KiB | 42 KiB |
+| `inputs` | about 300 KiB | 90 KiB |
+| `data`: CSV, a table, figures | about 355 KiB | 125 KiB |
+| `charts` | about 575 KiB | 200 KiB |
+| `prose`: Markdown and LaTeX | about 615 KiB | 220 KiB |
+| `html`: it sanitizes | about 1,675 KiB | 590 KiB |

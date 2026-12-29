@@ -7,7 +7,8 @@ name: Site
 #   to catch a break before it ships. Nothing is deployed.
 # - On a release tag (v*), it is built and deployed.
 # - By hand, from the Actions tab ("Run workflow"), it is built from the
-#   chosen branch and deployed: the way to try it on the workers.dev address.
+#   chosen branch and deployed, live: the way to update the site between
+#   releases.
 on:
   pull_request:
     paths:

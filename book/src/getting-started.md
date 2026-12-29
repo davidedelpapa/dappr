@@ -38,13 +38,10 @@ edition = "2024"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-dappr = { git = "https://github.com/davidedelpapa/dappr" }
+dappr = "0.1"
 ```
 
-Dappr is the only dependency.
-
-> Until Dappr is published on crates.io, use the git repository (or a `path`
-> to your checkout).
+Dappr is the only dependency; `cargo add dappr` adds it for you.
 
 ### `index.html`
 

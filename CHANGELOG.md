@@ -1,16 +1,16 @@
 # Changelog
 
 All notable changes to Dappr are recorded here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions will
-follow [Semantic Versioning](https://semver.org/) once the first one is
-published.
-
-Nothing has been published to crates.io yet. Everything below is
-**Unreleased** and will become 0.1.0. The API is frozen for it: the breaking
-changes on the way here are listed under *Changed* with what to write instead,
-and there will be no more until 0.2.0.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/): an app that builds with 0.1.0
+builds with every later 0.1.x.
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-29
+
+The first release on crates.io. If your app used Dappr from the git repository
+before it, *Changed* and *Removed* say what to write instead.
 
 The starting point was the first commit (12 Nov 2026): a `Dapp` page with
 titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
@@ -721,8 +721,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   merges it once CI passes, and publishes from `main`, `dappr-macros` first;
   `CONTRIBUTING.md` has the steps. ([#14], [#18], [#32])
 
-[Unreleased]: https://github.com/davidedelpapa/dappr/commits/main
 [rustream]: https://codeberg.org/davidedelpapa/rustream
+[Unreleased]: https://github.com/davidedelpapa/dappr/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/davidedelpapa/dappr/releases/tag/v0.1.0
 [#1]: https://github.com/davidedelpapa/dappr/pull/1
 [#2]: https://github.com/davidedelpapa/dappr/pull/2
 [#3]: https://github.com/davidedelpapa/dappr/pull/3
