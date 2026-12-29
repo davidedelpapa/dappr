@@ -2,6 +2,9 @@
 use crate::communication::signals::Signal;
 use crate::data::load::Loadable;
 use crate::data::table::DTable;
+use std::borrow::Cow;
+use std::rc::Rc;
+use std::sync::Arc;
 
 /// What a component can show: a fixed value, or a [`Signal`] to follow.
 ///
@@ -15,10 +18,11 @@ use crate::data::table::DTable;
 ///
 /// A few types are converted on the way:
 ///
-/// - **Text** (`IntoSignal<String>`) also takes `&str`, and numbers, `bool`
-///   and `char` (or Signals of them), written as `format!("{}")` would
-///   write them. For a fixed number of decimals or a shorter form, format
-///   the value yourself: `total.map(|t| format!("{t:.2}"))`, or
+/// - **Text** (`IntoSignal<String>`) also takes `&str` (and `&&str`, what a
+///   loop over `&["a", "b"]` gives), and numbers, `bool` and `char` (or
+///   Signals of them), written as `format!("{}")` would write them. For a
+///   fixed number of decimals or a shorter form, format the value yourself:
+///   `total.map(|t| format!("{t:.2}"))`, or
 ///   [`format_compact`](crate::charts::format_compact). A Signal of your
 ///   own type becomes text with [`display`](Signal::display).
 /// - **Numbers** (`IntoSignal<f64>`) also take whole numbers and `f32`,
@@ -111,6 +115,19 @@ impl IntoSignal<String> for &str {
         Signal::new(self.to_string())
     }
 }
+
+/// Text borrowed in other ways: `&&str`, from a loop over `&["a", "b"]`, and
+/// the shared or borrowed strings that a data library may hand out.
+macro_rules! borrowed_text {
+    ($($t:ty),*) => {$(
+        impl IntoSignal<String> for $t {
+            fn into_signal(self) -> Signal<String> {
+                Signal::new(self.to_string())
+            }
+        }
+    )*};
+}
+borrowed_text!(&&str, &Cow<'_, str>, &Rc<str>, &Arc<str>, &Box<str>);
 
 /// A select over string slices has a `Signal<&'static str>`.
 impl IntoSignal<String> for Signal<&'static str> {
@@ -225,6 +242,22 @@ mod tests {
         let data = DTable::with_columns(&["a"]);
         assert_eq!(table(&data).get().n_cols(), 1);
         assert_eq!(table(data).get().n_cols(), 1);
+    }
+
+    #[test]
+    fn text_borrowed_in_other_ways() {
+        // What a loop over a list of names gives.
+        let mut names = Vec::new();
+        for name in &["north", "south"] {
+            names.push(text(name).get());
+        }
+        assert_eq!(names, ["north", "south"]);
+
+        let shared: Rc<str> = Rc::from("shared");
+        assert_eq!(text(&shared).get(), "shared");
+        assert_eq!(text(&Arc::<str>::from("across")).get(), "across");
+        assert_eq!(text(&Cow::Borrowed("borrowed")).get(), "borrowed");
+        assert_eq!(text(&Box::<str>::from("boxed")).get(), "boxed");
     }
 
     #[test]

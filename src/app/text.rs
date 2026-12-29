@@ -11,6 +11,7 @@
 //! | [`subheader`](Dapp::subheader) | [`subheader!`](crate::subheader) | a smaller heading (`<h3>`) |
 //! | [`text`](Dapp::text) | [`text!`](crate::text) | a paragraph |
 //! | [`caption`](Dapp::caption) | [`caption!`](crate::caption) | small muted text, under a chart or a table |
+//! | [`link`](Dapp::link) | — | a link on a line of its own |
 //! | `markdown` | `markdown!` | Markdown (the `markdown` feature) |
 //! | `latex` | `latex!` | an equation (the `latex` feature) |
 //! | [`html`](Dapp::html) | — | raw HTML, as it is |
@@ -29,6 +30,7 @@ use crate::communication::IntoSignal;
 use crate::components::html::RawHtml;
 #[cfg(any(feature = "sanitize", doc, test))]
 use crate::components::html::Sanitize;
+use crate::components::link::Link;
 use crate::components::text::Text;
 use crate::framework::traits::Component;
 
@@ -111,6 +113,36 @@ impl Dapp {
     /// ```
     pub fn caption(&self, text: impl IntoSignal<String>) -> Text {
         self.add_text("p", Some(crate::DAPPR_STYLE::dappr_caption), text)
+    }
+
+    /// A link on a line of its own, which reads `label` and opens `href`:
+    /// fixed texts, or Signals to follow.
+    ///
+    /// ```no_run
+    /// # use dappr::prelude::*;
+    /// # let dapp = Dapp::new();
+    /// dapp.link("Dappr on GitHub", "https://github.com/davidedelpapa/dappr");
+    ///
+    /// let name = dapp.text_input("Crate").with_value("serde").value();
+    /// dapp.link(
+    ///     live!("{} on crates.io", name),
+    ///     name.map(|name| format!("https://crates.io/crates/{name}")),
+    /// );
+    /// ```
+    ///
+    /// The address may come from the data: `http:`, `https:` and `mailto:`
+    /// ones become links, and so do those on the same site (`report.html`,
+    /// `?tab=versions`, `#top`). Without an address, or with any other, such
+    /// as `javascript:`, only the label shows, as plain text.
+    ///
+    /// The page opens in the app's place, as links do. For a new tab, chain
+    /// `.set_attribute("target", "_blank")`. For links within a text, use
+    /// `markdown`; for the cells of a table,
+    /// [`Table::link`](crate::components::table::Table::link).
+    pub fn link(&self, label: impl IntoSignal<String>, href: impl IntoSignal<String>) -> Link {
+        let el = Link::new(label, href);
+        self.append(el.element());
+        el
     }
 
     /// Raw HTML, inserted as it is: a fixed string or a Signal to follow.

@@ -44,7 +44,7 @@ pub(crate) use histogram::histogram_table_named;
 #[cfg(test)]
 pub(crate) use render::render;
 pub(crate) use render::render_prepared;
-pub(crate) use series::{Prepared, prepare};
+pub(crate) use series::{Prepared, SeriesColours, prepare};
 
 use crate::components::table::Format;
 
@@ -196,6 +196,8 @@ pub(crate) struct PointLayout {
 pub(crate) struct SeriesLayout {
     /// The column name.
     pub name: String,
+    /// Which of the palette's colours it has, from 0.
+    pub colour: usize,
     /// One entry per row; `None` where the value is missing.
     pub points: Vec<Option<PointLayout>>,
 }
@@ -223,7 +225,7 @@ pub(crate) struct Layout {
     pub band: f64,
     /// The x positions, left to right for line and bar charts.
     pub rows: Vec<RowLayout>,
-    /// The series, in the order given (which is also their colour order).
+    /// The series, in the order given.
     pub series: Vec<SeriesLayout>,
 }
 

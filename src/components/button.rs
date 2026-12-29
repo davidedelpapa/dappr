@@ -40,9 +40,13 @@ impl Button {
     /// A button showing `label`. [`Dapp::button`](crate::app::Dapp::button)
     /// makes one and adds it to the page.
     #[doc(hidden)]
-    pub fn new(label: &str) -> Self {
+    pub fn new(label: impl IntoSignal<String>) -> Self {
         let el = dom::create_element("button");
-        el.set_text_content(Some(label));
+        // The same link as `bind_text`, so calling that later replaces it.
+        let target = el.clone();
+        dom::follow(&el, "text", label.into_signal(), move |label| {
+            target.set_text_content(Some(label))
+        });
         let button = Button {
             el,
             dsp: Dispatcher::new(),

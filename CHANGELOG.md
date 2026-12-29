@@ -37,6 +37,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `Component::bind_text` gives any component text, fixed or following a
   Signal; calling it again replaces the earlier text.
 - `html` and `sanitized_html` take fixed HTML or a Signal to follow.
+- `dapp.link(label, address)`: a link on a line of its own (a `Link`), both
+  parts fixed or following a Signal. An address that is empty or could run
+  code, such as `javascript:`, leaves the label as plain text ([#63]).
 
 #### Styling
 
@@ -100,6 +103,12 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
     `layout="wide"`; `Normal`, Pico's container, stays the default.
   - A button in a plain `container()` now has room below it, as it has
     everywhere else.
+- `dapp.footer()`: one per app, below everything else, in small muted text.
+  It is as wide as the page, stays beside the sidebar, sits at the bottom of
+  the window on a short page, and starts hidden with `?embed=true` ([#63]).
+- The labels of `button`, `card_titled`, `expander` and `expander_open`, and a
+  chart's `title`, `x_label` and `y_label`, take a Signal to follow as well as
+  a fixed text ([#63]).
 
 #### Inputs and derived values ([#3])
 
@@ -114,6 +123,11 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `Signal::distinct` follows a Signal only when its value really changes, so
   that setting the value it already has does not, for instance, fetch a URL
   again: `fetch_table(url.distinct())` ([#59]).
+- `Signal::debounced(ms)` follows a Signal once it has settled: a value is
+  passed on when no other has come for that long, so that a name is looked up
+  when the typing stops, not at every letter ([#63]).
+- `dapp.copy_button(label, text)`: a button that puts a text on the clipboard,
+  as it is at that moment, and says "Copied!" for two seconds ([#63]).
 - `computed!` also takes `name = expression` in its list, for a Signal that
   is not in a variable of its own, such as a field's `.value()`, mixed freely
   with plain names: `computed!(price, units = quantity.value() => ..)`. The
@@ -180,6 +194,8 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   trimming, type inference) and from JSON (a list of records, an object of
   columns, or a list of rows), plus `DTable::from_ndarray`. Cargo features
   `csv`, `json` (on by default) and `ndarray`.
+- `DTable::from_json_at(text, "/versions")` reads the table from one part of a
+  larger JSON, as the answers of many web APIs have it ([#63]).
 - `dapp.table` shows a `DTable` or follows a `Signal<DTable>`. Cell text is
   always escaped, numbers are right-aligned without floating-point noise, and
   long tables are capped with a note.
@@ -293,7 +309,9 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   `Signal<DTable>` filtered to what was picked compares series chosen while
   the app runs. Rows sharing an x and a series are added together, numbers
   and dates on x are put in order, and a line passes over an x where its
-  series has no row. Line, area, bar and scatter charts ([#44]).
+  series has no row. Line, area, bar and scatter charts ([#44]). A series
+  keeps its colour for as long as the chart shows it, whichever others come
+  and go ([#63]).
 - `Chart::log_y` and `Chart::log_x`: log scales, for numbers that span powers
   of ten. Ticks at 1, 2 and 5 in each power of ten, or at powers of ten when
   those are too many. Values at or below zero are left out, with a note that
@@ -387,6 +405,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 - `dappr::web_sys`, the `web-sys` Dappr is built on, for a canvas's drawing
   context or an event's raw event without a second dependency to keep in
   step.
+- Text is also taken as `&&str`, what a loop over `&["a", "b"]` gives, and by
+  reference from a `Cow`, `Rc`, `Arc` or `Box` of `str` ([#63]).
+- `Theme` is `#[non_exhaustive]`, as `PageWidth` and `Cell` are: another theme
+  can come in a minor release. A `match` on it needs a `_` arm ([#63]).
 
 #### Project
 
@@ -733,3 +755,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#60]: https://github.com/davidedelpapa/dappr/pull/60
 [#61]: https://github.com/davidedelpapa/dappr/pull/61
 [#62]: https://github.com/davidedelpapa/dappr/pull/62
+[#63]: https://github.com/davidedelpapa/dappr/pull/63

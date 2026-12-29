@@ -29,9 +29,10 @@ Content
 
 - Notices -- OK (`error`, `warning`, `info`, `success`; an `Err` from the `#[dappr::main]` function is shown as one)
 
-- Links
+- Links -- OK (`link`, on a line of its own; in a sentence with `markdown`, in
+  a table with `.link()`, in the nav bar with `nav().link()`)
 
-- Buttons (outside forms) -- OK (`button`, with `pressed`, `clicks` and `disabled`; spaced like inputs, with no `<form>` around them)
+- Buttons (outside forms) -- OK (`button`, with `pressed`, `clicks` and `disabled`; spaced like inputs, with no `<form>` around them; `copy_button` puts a text on the clipboard)
 
 - Tables -- OK (`dapp.table`, static or from a `Signal<DTable>`)
   - sorting by header, search, formats per column, links in cells and
@@ -60,6 +61,9 @@ Components:
     `title` and the light/dark button; hidden with `?embed=true`)
   - Menu in the nav bar -- OK (`link`, and `dropdown` one level deep; folds
     behind a ☰ button below 768px)
+
+- Footer -- OK (`footer`: one per app, as wide as the page and beside the
+  sidebar, at the bottom of the window on a short page)
 
 - Light and dark -- OK (`set_theme`, `theme_switch`, `dark_mode`, and the nav
   bar's button)

@@ -8,5 +8,6 @@
 pub mod dom;
 /// The event a listener receives
 pub mod event;
+pub(crate) mod timer;
 /// The useful traits (Component)
 pub mod traits;

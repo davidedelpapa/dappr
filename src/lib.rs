@@ -43,7 +43,7 @@
 //! - [The Dappr book](https://github.com/davidedelpapa/dappr/blob/main/book/src/introduction.md):
 //!   a guide with an example for every component, from the first app to a
 //!   complete one.
-//! - [Twelve example apps](https://github.com/davidedelpapa/dappr/tree/main/examples),
+//! - [Thirteen example apps](https://github.com/davidedelpapa/dappr/tree/main/examples),
 //!   each a single file, with screenshots.
 //! - Here: [`Dapp`](crate::app::Dapp), the page and everything it can add,
 //!   and the [`prelude`], which an app imports whole.
@@ -119,6 +119,7 @@ pub mod prelude {
     pub use crate::components::drawing::{Canvas, Svg};
     pub use crate::components::field::{Field, UploadedFile};
     pub use crate::components::html::*;
+    pub use crate::components::link::Link;
     #[cfg(feature = "latex")]
     pub use crate::components::markdown::Latex;
     #[cfg(feature = "markdown")]

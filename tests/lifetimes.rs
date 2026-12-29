@@ -11,10 +11,14 @@ wasm_bindgen_test_configure!(run_in_browser);
 
 /// Lets the browser deliver its "the page changed" notifications.
 async fn settle() {
+    wait(20).await;
+}
+
+async fn wait(ms: i32) {
     let promise = js_sys::Promise::new(&mut |resolve, _| {
         web_sys::window()
             .unwrap()
-            .set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, 20)
+            .set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms)
             .unwrap();
     });
     JsFuture::from(promise).await.unwrap();
@@ -501,4 +505,66 @@ async fn test_set_after_delay_sets_the_value_later() {
     assert!(weak.upgrade().is_some(), "kept until the delay is over");
     settle().await;
     assert!(weak.upgrade().is_none(), "let go once it has been set");
+}
+
+/// `debounced` passes on the last value once nothing has come for a while.
+#[wasm_bindgen_test]
+async fn test_debounced_waits_for_a_pause() {
+    let typed = Signal::new("s".to_string());
+    let settled = typed.debounced(40);
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&seen);
+    let _reading = settled.subscribe(move |value: &String| log.borrow_mut().push(value.clone()));
+    // The value it starts with is there at once.
+    assert_eq!(settled.get(), "s");
+
+    for text in ["se", "ser", "serd", "serde"] {
+        typed.set(text.to_string());
+        wait(10).await;
+    }
+    assert_eq!(settled.get(), "s", "still typing");
+    assert!(seen.borrow().is_empty());
+    wait(80).await;
+    assert_eq!(*seen.borrow(), ["serde"], "once, with the last value");
+
+    // The next change waits again.
+    typed.set("tokio".to_string());
+    assert_eq!(settled.get(), "serde");
+    wait(80).await;
+    assert_eq!(settled.get(), "tokio");
+}
+
+/// Dropping the debounced Signal ends the wait and the link to its source,
+/// and a callback may set the source again.
+#[wasm_bindgen_test]
+async fn test_debounced_ends_with_its_signal() {
+    let source = Signal::new(0);
+    let settled = source.debounced(10);
+    let weak = settled.downgrade();
+    source.set(1);
+    drop(settled);
+    assert!(weak.upgrade().is_none());
+    assert_eq!(source.subscriber_count(), 0);
+    wait(40).await; // nothing left to run
+
+    // Setting the source from the callback replaces the wait that is just
+    // over, and dropping the last handle frees the one that is running.
+    let settled = source.debounced(5);
+    let held: Rc<RefCell<Option<Subscription>>> = Rc::default();
+    let (again, last) = (source.clone(), Rc::clone(&held));
+    let reading = settled.subscribe(move |value| {
+        if *value < 5 {
+            again.set(value + 1);
+        } else {
+            last.borrow_mut().take();
+        }
+    });
+    *held.borrow_mut() = Some(reading);
+    let weak = settled.downgrade();
+    drop(settled);
+    source.set(2);
+    wait(120).await;
+    assert_eq!(source.get(), 5);
+    assert!(weak.upgrade().is_none());
+    assert_eq!(source.subscriber_count(), 0);
 }

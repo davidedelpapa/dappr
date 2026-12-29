@@ -123,8 +123,8 @@ Every chart takes these, chained:
 
 | Option | Does |
 |---|---|
-| `.title("…")` | a title above the chart |
-| `.x_label("…")`, `.y_label("…")` | axis labels; the y label usually names the unit |
+| `.title("…")` | a title above the chart: text, or a Signal to follow |
+| `.x_label("…")`, `.y_label("…")` | axis labels, the same; the y label usually names the unit |
 | `.height(px)` | the height (default 320); the width always fits the page |
 | `.stacked()` | bar charts: stack the series |
 | `.horizontal()` | bar charts: sideways |
@@ -242,7 +242,9 @@ dapp.line_chart(&shown, "date", "downloads")
 ```
 
 - **Order and colours:** the series come in the order their values first
-  appear in the data, and take their colours in that order.
+  appear in the data, and take their colours in that order. After that, each
+  keeps its colour for as long as the chart shows it: take one out, and the
+  others stay as they were. A new one takes the first colour that is free.
 - **Rows that share an x and a series are added together,** so a table of
   orders gives revenue per region and product without adding up first. On a
   scatter chart, each row stays a dot of its own.
@@ -308,8 +310,8 @@ dapp.scatter_chart(&crates, "versions", "downloads")
   as in a table of your own, `.show_data(false)` leaves it out.
 - **Light and dark**: it follows the page's theme.
 - **Colour-blind-safe colours**, in a fixed order: a column keeps its colour
-  whatever the data is filtered to. (With `series_by`, the colours go in the
-  order the values first appear.)
+  whatever the data is filtered to, and with `series_by`, so does a series for
+  as long as it is shown.
 
 The colour order is also why there is a limit: a line, area or bar chart draws
 at most 8 series, and a scatter chart 3. Beyond that, colours can no longer be

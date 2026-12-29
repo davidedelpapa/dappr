@@ -6,10 +6,9 @@ use super::format::{
 };
 use super::render::{join_notes, message};
 use super::scale::{Scale, log_ticks, nice_ticks};
-use super::{
-    CHAR_WIDTH, ChartKind, ChartSpec, FONT_SIZE, Layout, Plot, PointLayout, RowLayout, SeriesLayout,
-};
-use crate::data::table::{Cell, DTable};
+use super::series::Prepared;
+use super::{CHAR_WIDTH, ChartKind, FONT_SIZE, Layout, Plot, PointLayout, RowLayout, SeriesLayout};
+use crate::data::table::Cell;
 use std::fmt::Write;
 
 /// Where each segment of a stacked bar starts and ends, in data units:
@@ -91,7 +90,8 @@ fn horizontal_bar_path(y: f64, thickness: f64, from: f64, to: f64, round_end: bo
 /// A bar chart turned on its side: categories down the left, values along
 /// the bottom. Unlike the other charts it grows taller with the number of
 /// categories, so every one keeps a readable row.
-pub(super) fn render_horizontal_bars(spec: &ChartSpec, data: &DTable, width: f64) -> Plot {
+pub(super) fn render_horizontal_bars(prepared: &Prepared, width: f64) -> Plot {
+    let (spec, data) = (&*prepared.spec, &*prepared.data);
     let width = width.max(160.0);
     let Some(category_column) = data.column(&spec.x) else {
         return message(
@@ -252,6 +252,7 @@ pub(super) fn render_horizontal_bars(spec: &ChartSpec, data: &DTable, width: f64
         .enumerate()
         .map(|(index, name)| SeriesLayout {
             name: name.clone(),
+            colour: prepared.colour(index),
             points: values[index]
                 .iter()
                 .enumerate()
@@ -348,7 +349,8 @@ pub(super) fn render_horizontal_bars(spec: &ChartSpec, data: &DTable, width: f64
         })
     };
     for (index, series) in series.iter().enumerate() {
-        let _ = write!(svg, "<g class=\"dappr-chart-bars dappr-s{index}\">");
+        let colour = series.colour;
+        let _ = write!(svg, "<g class=\"dappr-chart-bars dappr-s{colour}\">");
         for (position, point) in series.points.iter().enumerate() {
             let Some(point) = point else { continue };
             let path = if stacked {

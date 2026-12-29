@@ -18,6 +18,7 @@ Each takes fixed text, or a Signal to follow.
 | `title`, `subtitle` | the page title, and a muted line under it |
 | `header`, `subheader` | headings (`<h2>`, `<h3>`) |
 | `text`, `caption` | a paragraph; small, muted text |
+| `link(label, address)` | a link on a line of its own |
 | `markdown`, `markdown_with_html` | Markdown |
 | `latex` | an equation |
 | `html`, `sanitized_html(html, level)` | raw HTML; HTML sanitized first |
@@ -45,7 +46,8 @@ fixed text or a Signal. Each returns a `Notice`; there are no notice macros.
 | `select(label, &options)`, `radio(label, &options)` | the option (`&str` for string options) |
 | `multiselect(label, &options)` | a `MultiSelect<T>`, a field of `Vec<T>`: the options picked, as chips; `.placeholder(..)`, `.match_as(f)`, `.in_address(name)` as `?name=a,b` |
 | `file_upload(label)` | `Option<UploadedFile>` |
-| `button(label)` | a `Button`: `.pressed(..)`, `.clicks()` (a `Signal<u32>`), `.disabled(..)` |
+| `button(label)` | a `Button`: `.pressed(..)`, `.clicks()` (a `Signal<u32>`), `.disabled(..)`; the label is text or a Signal |
+| `copy_button(label, text)` | a `Button` that puts the text on the clipboard |
 
 `Field` methods: `value()`, `get()`, `set(v)`, `update(|v| ..)`, `with_value(v)`,
 `disabled(..)`, `set_disabled(..)` (a `bool` or a `Signal<bool>`), `in_address(name)`
@@ -59,7 +61,8 @@ after it for spellings that mean the same. The address itself:
 
 `container()`, `section()`, `columns::<N>()`, `columns_weighted([..])`,
 `columns_n(n)` (a `Vec`), `card()`, `card_titled(title)`, `expander(label)`,
-`expander_open(label)`, `sidebar()`. Tabs: `tabs([labels])` and
+`expander_open(label)`, `sidebar()`, `footer()`; titles and labels are text or
+a Signal. Tabs: `tabs([labels])` and
 `tabs_in_address(name, [labels])`, one `Tab` per label: a container, with
 `select()` and `shown()` (a `Signal<bool>`). The bar at the top: `nav()` (a `Nav`),
 with `title(..)`, `link(label, href)`, `dropdown(label)` (a `NavDropdown`,
@@ -83,7 +86,7 @@ clone is another handle to the same component.
 | `load_status(&signal)` | a spinner while loading; an error notice if it fails |
 | `svg(text)`, `canvas(w, h)` | your own drawing |
 
-Chart options: `title`, `x_label`, `y_label`, `height`, `stacked`,
+Chart options: `title`, `x_label`, `y_label` (text or a Signal), `height`, `stacked`,
 `horizontal`, `bins`, `date_format`, `time_in_utc`, `time_offset`,
 `series_by` (one series per value of a column), `log_y` and `log_x` (log
 scales), `format(Format::…)` (how the values are written),
@@ -95,7 +98,7 @@ scales), `format(Format::…)` (how the values are written),
 ## `DTable`
 
 Build: `with_columns`, `push_row`, `push_column`, `from_csv`, `from_tsv`,
-`from_json`, `from_ndarray`, `CsvOptions`.
+`from_json`, `from_json_at(text, "/path")`, `from_ndarray`, `CsvOptions`.
 Read: `n_rows`, `n_cols`, `headers`, `get`, `row`, `rows`, `column`.
 Reshape (each a new table): `filter`, `sort_by`, `select`, `head`, `tail`,
 `slice`, `with_column`, `rename`, `drop`, `distinct`, `drop_missing`,
@@ -115,7 +118,8 @@ Rows: `number`, `text`, `bool`, `get`, `cells`.
 ## Signals
 
 `Signal::new`, `get`, `set`, `update(|v| ..)`, `map`, `zip`, `distinct`
-(passes on only real changes), `subscribe`
+(passes on only real changes), `debounced(ms)` (passes on a value after a
+pause), `subscribe`
 (→ `Subscription`: keep it or `.detach()`), `set_after_delay`,
 `subscriber_count`,
 `computed!(a, b => expr)` (or `computed!(a, n = field.value() => expr)`),

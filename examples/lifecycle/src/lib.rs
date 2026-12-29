@@ -85,10 +85,8 @@ listener -- it isn't just hidden.",
                 "Notification #{number} \u{b7} {} active \u{2014} click to dismiss",
                 count
             );
-            let button = chip.button("");
+            let button = chip.button(label);
             button.add_class(notification::chip);
-            // The label shows the current text at once, then follows it.
-            button.bind_text(label);
 
             // Clicking removes the whole notification. `unmount` ends
             // its listener and its link to `count` as well -- and it is

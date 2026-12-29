@@ -824,3 +824,105 @@ async fn test_show_data_can_be_turned_off() {
     assert!(details.offset_height() > 0);
     assert_eq!(count(&el, "details tbody tr"), 2);
 }
+
+/// The colour of each entry in the legend, by its name.
+fn legend_colours(el: &Element) -> Vec<(String, String)> {
+    let items = el.query_selector_all(".dappr-chart-legend-item").unwrap();
+    (0..items.length())
+        .map(|i| {
+            let item: Element = items.item(i).unwrap().unchecked_into();
+            let class = item.first_element_child().unwrap().class_name();
+            let colour = class.split(' ').next_back().unwrap().to_string();
+            (item.text_content().unwrap(), colour)
+        })
+        .collect()
+}
+
+#[wasm_bindgen_test]
+async fn test_a_series_keeps_its_colour_as_others_come_and_go() {
+    let dapp = Dapp::new();
+    let downloads = DTable::from_csv(
+        "date,crate,downloads\n\
+         2026-03-01,serde,410\n2026-03-01,tokio,250\n2026-03-01,rand,90\n\
+         2026-03-02,serde,430\n2026-03-02,tokio,270\n2026-03-02,rand,95",
+    )
+    .unwrap();
+    let picked = Signal::new(vec!["serde", "tokio", "rand"]);
+    let shown = picked.map(move |picked| {
+        downloads.filter(|row| row.text("crate").is_some_and(|name| picked.contains(&name)))
+    });
+    let pair = |name: &str, colour: &str| (name.to_string(), colour.to_string());
+    let lines = dapp
+        .line_chart(&shown, "date", "downloads")
+        .series_by("crate");
+    let bars = dapp
+        .bar_chart(&shown, "date", "downloads")
+        .series_by("crate")
+        .horizontal();
+    sleep(60).await;
+    assert_eq!(
+        legend_colours(lines.element()),
+        [
+            pair("serde", "dappr-s0"),
+            pair("tokio", "dappr-s1"),
+            pair("rand", "dappr-s2")
+        ]
+    );
+
+    // Without the first, the others stay as they were: in the legend, the
+    // marks, the dots of the read-out, and the read-out itself.
+    picked.set(vec!["tokio", "rand"]);
+    for el in [lines.element(), bars.element()] {
+        assert_eq!(
+            legend_colours(el),
+            [pair("tokio", "dappr-s1"), pair("rand", "dappr-s2")]
+        );
+        assert_eq!(count(el, "svg .dappr-s0"), 0);
+    }
+    for marks in [".dappr-chart-line", ".dappr-chart-hover"] {
+        assert_eq!(count(lines.element(), &format!("svg {marks}.dappr-s1")), 1);
+        assert_eq!(count(lines.element(), &format!("svg {marks}.dappr-s2")), 1);
+    }
+    assert_eq!(count(bars.element(), "svg .dappr-chart-bars.dappr-s2"), 1);
+    pointer_to(&lines, 0.9, 0.5);
+    let row = one(lines.element(), ".dappr-chart-tooltip-row:last-child");
+    assert!(row.text_content().unwrap().contains("rand"));
+    assert!(row.query_selector(".dappr-s2").unwrap().is_some());
+
+    // Nothing for a moment, as when the data loads again.
+    picked.set(vec![]);
+    picked.set(vec!["rand", "serde"]);
+    assert_eq!(
+        legend_colours(lines.element()),
+        [pair("serde", "dappr-s0"), pair("rand", "dappr-s2")]
+    );
+}
+
+#[wasm_bindgen_test]
+fn test_the_title_and_axis_labels_follow_a_signal() {
+    let dapp = Dapp::new();
+    let region = Signal::new("north".to_string());
+    let unit = Signal::new("Units".to_string());
+    let chart = dapp
+        .line_chart(sales(), "month", &["north", "south"])
+        .title(live!("Sales: {}", region))
+        .x_label(&region)
+        .y_label(&unit);
+    let el = chart.element();
+    assert_eq!(texts(el, "figcaption"), ["Sales: north"]);
+
+    region.set("south".to_string());
+    unit.set("Thousands".to_string());
+    assert_eq!(texts(el, "figcaption"), ["Sales: south"]);
+    let drawn = texts(el, "svg text");
+    assert!(drawn.contains(&"south".to_string()), "{drawn:?}");
+    assert!(drawn.contains(&"Thousands".to_string()), "{drawn:?}");
+    assert!(!drawn.contains(&"Units".to_string()), "{drawn:?}");
+
+    // Another title takes over, and an empty one takes no room.
+    let chart = chart.title("Fixed");
+    region.set("east".to_string());
+    assert_eq!(texts(chart.element(), "figcaption"), ["Fixed"]);
+    let chart = chart.title("");
+    assert!(one(chart.element(), "figcaption").hidden());
+}
