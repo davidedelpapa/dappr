@@ -2,6 +2,8 @@
 
 The whole shape of a data app in one file: load a table, filter it from the sidebar, and show it with a few headline figures. Click a header to sort the table, and an order to see it in the sidebar.
 
+**[Try it live](https://dappr.dev/examples/data/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Orders explorer: filters in the sidebar, with the order picked below them, three headline figures (60 orders, 211 units, 15.2K revenue) and the first page of the orders table, sorted by units" src="screenshot-light.png">

@@ -2,6 +2,8 @@
 
 Sidebar, columns, cards, tabs and expanders, nested as deep as you like.
 
+**[Try it live](https://dappr.dev/examples/layout/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Layout example: a nav bar with the links Cards, Tabs, Columns and More, a sidebar holding &quot;Ada&quot; and &quot;Rome&quot;, two cards greeting Ada in Rome, two tabs with Notes picked and showing &quot;Notes for Ada in Rome.&quot;, a wide column with three nested cards, and a narrow one with a click counter" src="screenshot-light.png">

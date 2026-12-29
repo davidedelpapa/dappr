@@ -3,6 +3,8 @@
 Pin cafés and libraries on a small town map with the mouse, take them back
 with the keyboard, and watch the counts and the table follow.
 
+**[Try it live](https://dappr.dev/examples/events/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Pins on a map: a street map with four orange café pins and three blue library pins, beside the counts (4 cafés, 3 libraries) and a table of each pin's kind and position" src="screenshot-light.png">

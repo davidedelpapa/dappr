@@ -2,6 +2,8 @@
 
 HTML of your own, shown as it is, and HTML from elsewhere, sanitized first.
 
+**[Try it live](https://dappr.dev/examples/html/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Raw HTML example: injected headings and paragraphs, two sanitized lines, and typed HTML shown with its tags removed" src="screenshot-light.png">

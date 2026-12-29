@@ -2,6 +2,8 @@
 
 Adding and removing components while the app runs, with nothing left behind.
 
+**[Try it live](https://dappr.dev/examples/lifecycle/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Component lifecycle: &quot;Post notification&quot; and &quot;Clear all&quot; buttons above three notification chips, one of four already dismissed" src="screenshot-light.png">

@@ -2,6 +2,8 @@
 
 The smallest Dappr app: a title, a text box, and a greeting that follows what you type.
 
+**[Try it live](https://dappr.dev/examples/hello_dappr/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Hello Dappr: a text box holding &quot;Ada&quot; and the line &quot;Hello, Ada!&quot; below it" src="screenshot-light.png">

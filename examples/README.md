@@ -4,6 +4,8 @@ Thirteen small apps, each one `src/lib.rs`, from a hello-world to a filterable
 orders explorer with charts. Every one compiles to WebAssembly and
 runs entirely in the browser: no server, no JavaScript to write.
 
+**[Try them live on dappr.dev](https://dappr.dev/#examples)**
+
 Each folder has its own README with a screenshot, what the example shows, and
 the code that matters. The screenshots follow your light or dark theme, as the
 apps do.
