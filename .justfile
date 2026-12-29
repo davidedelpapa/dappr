@@ -41,6 +41,12 @@ site:
 api-check:
     scripts/api-check.sh
 
+# An app made from template/ the way a user makes one builds, with no
+# warnings and the published Dappr. Needs Trunk and cargo-generate
+# (`cargo install cargo-generate`).
+template-check *folder:
+    scripts/template-check.sh {{folder}}
+
 # Everything a release needs, without publishing (see CONTRIBUTING.md): both
 # crates packaged as crates.io will see them, each built from its package,
 # and the documentation built as docs.rs builds it. Needs a nightly

@@ -133,26 +133,27 @@
     <h2>Start your own</h2>
     <ol>
       <li>
-        <p>Install the WebAssembly target, and Trunk, which builds the app and serves it.</p>
+        <p>Once, install the WebAssembly target, Trunk, which builds the app and serves
+          it, and cargo-generate, which makes it from a template.</p>
         <pre><code>rustup target add wasm32-unknown-unknown
-cargo install trunk</code></pre>
+cargo install trunk cargo-generate</code></pre>
       </li>
       <li>
-        <p>Make a library crate and add Dappr.</p>
-        <pre><code>cargo new --lib my_app
-cd my_app
-cargo add dappr</code></pre>
-      </li>
-      <li>
-        <p>Give it a page: two lines in <code>Cargo.toml</code>, an <code>index.html</code>
-          of a few lines, and your app in <code>src/lib.rs</code>.
-          <a href="/book/getting-started.html">The book shows each one.</a></p>
+        <p>Make an app: a small one over a CSV file, to swap for your own data.</p>
+        <pre><code>cargo generate davidedelpapa/dappr template --name my-app
+cd my-app</code></pre>
       </li>
       <li>
         <p>Run it, and keep it running: the page reloads as you save.</p>
         <pre><code>trunk serve --open</code></pre>
       </li>
+      <li>
+        <p>Put it online. The app comes with a workflow that publishes it on GitHub
+          Pages; its <code>README.md</code> has the steps.</p>
+      </li>
     </ol>
+    <p>Rather start from an empty crate?
+      <a href="/book/getting-started.html">The book shows each file.</a></p>
   </section>
 </main>
 

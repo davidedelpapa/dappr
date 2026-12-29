@@ -7,6 +7,17 @@ builds with every later 0.1.x.
 
 ## [Unreleased]
 
+### Added
+
+- A starter template: `cargo generate davidedelpapa/dappr template` makes a
+  small app over a CSV file, with a workflow that publishes it on GitHub Pages.
+- Forms for bugs and ideas, a security policy, a code of conduct, and in
+  `CONTRIBUTING.md` how soon to expect an answer.
+
+### Changed
+
+- The README and each example's page open the examples live on dappr.dev.
+
 ## [0.1.0] - 2026-12-29
 
 The first release on crates.io. If your app used Dappr from the git repository

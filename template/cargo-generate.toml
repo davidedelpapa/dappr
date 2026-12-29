@@ -1,0 +1,5 @@
+# What `cargo generate davidedelpapa/dappr template` does with this folder.
+# Checked by scripts/template-check.sh.
+[template]
+# Copied as it is: GitHub's own ${{ }} would be read as placeholders.
+exclude = [".github/workflows/deploy.yml"]

@@ -3,6 +3,24 @@
 How to build, test and measure Dappr, how a change gets in, how a release is
 made, and how the site is built and deployed.
 
+## Questions, bugs and ideas
+
+- **A question:** ask in
+  [Discussions](https://github.com/davidedelpapa/dappr/discussions).
+- **A bug or an idea:** open an
+  [issue](https://github.com/davidedelpapa/dappr/issues/new/choose).
+- **A security problem:** report it privately, as [`SECURITY.md`](SECURITY.md)
+  says.
+
+You get a first answer within two working days, even if it is only to say when a
+real one will come. Before writing a large change, open an issue about it: it
+saves you work if it does not fit.
+
+Issues labelled
+[good first issue](https://github.com/davidedelpapa/dappr/labels/good%20first%20issue)
+are small, and say where to start. The
+[code of conduct](CODE_OF_CONDUCT.md) applies everywhere.
+
 ## Tools
 
 - The `wasm32-unknown-unknown` Rust target:
@@ -36,6 +54,19 @@ Each example has a README with screenshots: see
 just --list
 just example-hello
 ```
+
+## The starter template
+
+`template/` is what `cargo generate davidedelpapa/dappr template` turns into an
+app. It is read from `main`, so a change there reaches users as soon as it is
+merged, and it must work with the published Dappr. To make an app from your copy
+and build it (CI does the same):
+
+```bash
+just template-check
+```
+
+With a folder, as in `just template-check /tmp/try`, the app stays there.
 
 ## Read the book
 
@@ -209,7 +240,9 @@ carry the same version.
    uncommitted changes. CI runs the same checks on every pull request.
 2. In a pull request: the new version in both crates' `Cargo.toml` and in
    the workspace's `dappr-macros` dependency, and the CHANGELOG's
-   *Unreleased* section turned into the version's, with its date.
+   *Unreleased* section turned into the version's, with its date. After a
+   breaking version (0.2.0) is published, raise the one in
+   `template/Cargo.toml` too.
 3. Once that is merged, from an up-to-date `main`:
 
    ```bash
