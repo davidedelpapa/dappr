@@ -6,8 +6,9 @@ follow [Semantic Versioning](https://semver.org/) once the first one is
 published.
 
 Nothing has been published to crates.io yet. Everything below is
-**Unreleased** and will become 0.1.0. Until then, breaking changes are listed
-under *Changed* with what to write instead.
+**Unreleased** and will become 0.1.0. The API is frozen for it: the breaking
+changes on the way here are listed under *Changed* with what to write instead,
+and there will be no more until 0.2.0.
 
 ## [Unreleased]
 
@@ -461,6 +462,10 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 
 ### Changed
 
+- The public API is frozen: an app that builds with 0.1.0 builds with every
+  later 0.1.x. The book's new appendix *What stays the same* says what that
+  covers. `tests/api.rs` uses every public function with its exact types, and CI
+  compares each pull request with the last release (`just api-check`). ([#65])
 - [Crate Pulse](https://davidedelpapa.github.io/CratePulse/), a full app made
   with Dappr, is on the site's front page, in the README and in the book, whose
   new appendix *Rebuilding Crate Pulse* builds a small version of it from
@@ -613,6 +618,14 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
   | Before | After |
   |---|---|
   | a `match` on `Theme` | the same, with a `_ =>` arm |
+
+- **Breaking:** `DTable::from_ndarray` takes the arrays of `ndarray` 0.17, the
+  current version. An app that used 0.17 could not pass it an array: to Rust,
+  each version's arrays are a different type. ([#65])
+
+  | Before | After |
+  |---|---|
+  | `ndarray = "0.16"` in an app that uses `from_ndarray` | `ndarray = "0.17"` |
 
 - Dappr, its macros, the examples and the book are written in Rust 2024.
   Editions are chosen per crate, so apps on any edition use Dappr as before,
@@ -770,3 +783,4 @@ titles, headings, paragraphs and raw or sanitized HTML, the `dapp!` and
 [#62]: https://github.com/davidedelpapa/dappr/pull/62
 [#63]: https://github.com/davidedelpapa/dappr/pull/63
 [#64]: https://github.com/davidedelpapa/dappr/pull/64
+[#65]: https://github.com/davidedelpapa/dappr/pull/65

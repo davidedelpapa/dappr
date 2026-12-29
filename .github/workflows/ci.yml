@@ -104,6 +104,26 @@ jobs:
           RUSTDOCFLAGS: --cfg docsrs -D warnings
         run: cargo +nightly doc --no-deps -p dappr -p dappr-macros --all-features
 
+  # An app written for the last release builds with this code: nothing public
+  # is gone or stricter. (Types that change are found by `tests/api.rs`, among
+  # the native tests above.)
+  api:
+    name: Public API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The release it compares with, and the tags to find it.
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-semver-checks
+
+      - name: Compare the public API with the last release
+        run: scripts/api-check.sh
+
   # The oldest Rust Dappr supports, `rust-version` in Cargo.toml, with the
   # dependencies an app on that Rust would get: Cargo picks the newest
   # versions that still support it.

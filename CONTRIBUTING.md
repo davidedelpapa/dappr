@@ -13,6 +13,9 @@ made, and how the site is built and deployed.
 - [just](https://just.systems/), for the recipes in `.justfile`.
 - [mdBook](https://rust-lang.github.io/mdBook/) (`cargo install mdbook`), to
   read the book locally.
+- [cargo-semver-checks](https://github.com/obi1kenobi/cargo-semver-checks)
+  (`cargo install cargo-semver-checks --locked`), to compare the public API
+  with the last release.
 - Python 3, to build the site.
 
 ## Build
@@ -94,6 +97,32 @@ filter, and memory. It needs Python 3, Node and Playwright, downloads the
 frameworks into `target/bench` the first time, and runs on Linux. The
 versions are pinned; `bench/README.md` says how each number is measured and
 how to update them. The run the book quotes is kept in `bench/results/`.
+
+## The public API
+
+The API is frozen for 0.1.0: an app that builds with it builds with every
+0.1.x. New things may come; nothing public goes, changes its name or type, or
+asks for more than it did. The book's [What stays the
+same](book/src/versions.md) says what is covered.
+
+Two checks hold it, because each finds what the other misses:
+
+- `tests/api.rs`, one of the native tests, uses every public function once
+  with its exact types. When you add a public function, add its line. A line
+  that no longer compiles is a breaking change.
+- `just api-check` compares with the last release using
+  [cargo-semver-checks](https://github.com/obi1kenobi/cargo-semver-checks),
+  and finds what is gone, renamed or stricter. CI runs it on every pull
+  request.
+
+To replace something in 0.1.x, add the new one beside it, and mark the old one
+`#[deprecated]` with what to write instead. What has to break waits for 0.2.0:
+raise the version in the same pull request, and `just api-check` lets it
+through. `backburner.md` is the place to note it until then.
+
+Two dependencies show in the API, so their breaking versions are Dappr's too:
+`web-sys` (`element()`, `Event::raw`, the canvas) and `ndarray`
+(`from_ndarray`).
 
 ## Minimum Rust version
 
@@ -192,4 +221,5 @@ carry the same version.
    `dappr-macros` to be available before publishing `dappr`.
 
 4. Tag the merge commit `v<version>` and push the tag. That also deploys
-   the site (see [The site](#the-site)).
+   the site (see [The site](#the-site)), and from then on
+   `just api-check` compares with that release.

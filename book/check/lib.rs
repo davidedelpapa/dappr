@@ -47,6 +47,7 @@ chapters! {
     CratePulse: "crate-pulse.md",
     Features: "features.md",
     Reference: "reference.md",
+    Versions: "versions.md",
     Benchmarks: "benchmarks.md",
 }
 

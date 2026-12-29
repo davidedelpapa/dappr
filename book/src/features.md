@@ -9,7 +9,7 @@ uses.
 | `json` | yes | `DTable::from_json` |
 | `markdown` | yes | `dapp.markdown`, `markdown!(..)` |
 | `latex` | yes | `dapp.latex`, `latex!(..)`, math in Markdown |
-| `ndarray` | no | `DTable::from_ndarray` |
+| `ndarray` | no | `DTable::from_ndarray`, for arrays of `ndarray` 0.17 |
 | `sanitize` | no | `sanitized_html`, `Sanitize` |
 | `all` | no | all of the above |
 

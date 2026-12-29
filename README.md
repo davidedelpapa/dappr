@@ -440,6 +440,12 @@ example grows from 24 to 575 KiB gzipped by sanitizing. Turning the feature on
 costs nothing until the app sanitizes, and HTML that is part of your app needs
 no sanitizing: `dapp.html` shows it as it is.
 
+## Versions
+
+An app that builds with Dappr 0.1.0 builds with every later 0.1.x: new things
+come, nothing goes. [What stays the
+same](https://github.com/davidedelpapa/dappr/blob/main/book/src/versions.md) says what that covers.
+
 ## Contributing
 
 How to build, test and measure Dappr, and how a change gets in, is in

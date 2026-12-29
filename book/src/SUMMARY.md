@@ -42,4 +42,5 @@
 - [Rebuilding Crate Pulse](crate-pulse.md)
 - [Cargo features](features.md)
 - [Quick reference](reference.md)
+- [What stays the same](versions.md)
 - [How Dappr compares](benchmarks.md)
