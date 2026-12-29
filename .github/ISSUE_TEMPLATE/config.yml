@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A question
+    url: https://github.com/davidedelpapa/dappr/discussions
+    about: How to do something with Dappr, or whether it suits your app
+  - name: The Dappr book
+    url: https://dappr.dev/book/
+    about: An example for every component
+  - name: A security problem
+    url: https://github.com/davidedelpapa/dappr/security/advisories/new
+    about: Please report it privately

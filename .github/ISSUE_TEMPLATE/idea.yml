@@ -1,0 +1,20 @@
+name: An idea
+description: A component, an option or a data operation that Dappr does not have
+labels: [enhancement]
+body:
+  - type: textarea
+    id: app
+    attributes:
+      label: What are you making, and where does Dappr fall short?
+      description: The app matters more than the feature. There may already be a way, or a better one.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The code you would like to write
+      render: rust
+  - type: textarea
+    id: now
+    attributes:
+      label: What you do instead for now

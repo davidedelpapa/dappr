@@ -2,6 +2,8 @@
 
 Typed inputs driving computed values: every control hands you a Signal of the right type, and the order total follows them.
 
+**[Try it live](https://dappr.dev/examples/inputs/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Pizza order: name, size, topping, extras picked as chips, how many and extra cheese on the left; a card with the order and its total on the right" src="screenshot-light.png">

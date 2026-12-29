@@ -2,6 +2,8 @@
 
 When Dappr's own charts are not enough, bring a plotting crate: SVG text goes through `dapp.svg`, canvas drawing through `dapp.canvas`.
 
+**[Try it live](https://dappr.dev/examples/chart_crates/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Charts from other crates: a poloto bell curve on the left and a plotters curve on a canvas on the right, each under its own slider" src="screenshot-light.png">

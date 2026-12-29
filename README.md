@@ -33,21 +33,22 @@ Each comes with screenshots and a walk-through of the code that matters.
 <table>
 <tr>
 <td width="33%" align="center">
-<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/data"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/data/screenshot-dark.png"><img alt="An orders explorer: filters in the sidebar, headline figures and the table" src="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/data/screenshot-light.png" width="280"></picture></a><br>
-<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/data">Orders explorer</a>
+<a href="https://dappr.dev/examples/data/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/data/screenshot-dark.png"><img alt="An orders explorer: filters in the sidebar, headline figures and the table" src="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/data/screenshot-light.png" width="280"></picture></a><br>
+<a href="https://dappr.dev/examples/data/">Orders explorer</a>
 </td>
 <td width="33%" align="center">
-<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/charts"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/charts/screenshot-dark.png"><img alt="Charts: a line chart with its read-out open, above a stacked bar chart" src="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/charts/screenshot-light.png" width="280"></picture></a><br>
-<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/charts">Charts</a>
+<a href="https://dappr.dev/examples/charts/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/charts/screenshot-dark.png"><img alt="Charts: a line chart with its read-out open, above a stacked bar chart" src="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/charts/screenshot-light.png" width="280"></picture></a><br>
+<a href="https://dappr.dev/examples/charts/">Charts</a>
 </td>
 <td width="33%" align="center">
-<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/prose"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/prose/screenshot-dark.png"><img alt="Markdown and LaTeX: a compound-interest report with live equations" src="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/prose/screenshot-light.png" width="280"></picture></a><br>
-<a href="https://github.com/davidedelpapa/dappr/tree/main/examples/prose">Markdown and LaTeX</a>
+<a href="https://dappr.dev/examples/prose/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/prose/screenshot-dark.png"><img alt="Markdown and LaTeX: a compound-interest report with live equations" src="https://raw.githubusercontent.com/davidedelpapa/dappr/main/examples/prose/screenshot-light.png" width="280"></picture></a><br>
+<a href="https://dappr.dev/examples/prose/">Markdown and LaTeX</a>
 </td>
 </tr>
 </table>
 
-**[Browse all the examples →](https://github.com/davidedelpapa/dappr/tree/main/examples)**
+**[Try all thirteen live on dappr.dev](https://dappr.dev/#examples)**, or
+[read their source](https://github.com/davidedelpapa/dappr/tree/main/examples).
 
 For a full app made with Dappr, open
 **[Crate Pulse](https://davidedelpapa.github.io/CratePulse/)**: the downloads of
@@ -68,12 +69,30 @@ Every code example in it is compiled, and run where it can be, by
 ## Getting started
 
 An app is a Rust library compiled to WebAssembly and served with
-[Trunk](https://trunkrs.dev/). You need the `wasm32-unknown-unknown` target
-(`rustup target add wasm32-unknown-unknown`) and Trunk
-(`cargo install trunk`); then a library crate with Dappr in it
-(`cargo add dappr`), an `index.html` of a few lines, and the app function above. The book's chapter [Installation and your first
-app](https://github.com/davidedelpapa/dappr/blob/main/book/src/getting-started.md) goes through it, and
-[How a Dappr app works](https://github.com/davidedelpapa/dappr/blob/main/book/src/how-it-works.md) explains what
+[Trunk](https://trunkrs.dev/). Once, install the WebAssembly target, Trunk, and
+[cargo-generate](https://cargo-generate.github.io/cargo-generate/), which makes
+an app from a template:
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install trunk cargo-generate
+```
+
+Then make an app from the
+[starter template](https://github.com/davidedelpapa/dappr/tree/main/template),
+and run it:
+
+```bash
+cargo generate davidedelpapa/dappr template --name my-app
+cd my-app
+trunk serve --open
+```
+
+It is a small app over a CSV file, to swap for your own data, with a workflow
+that puts it online on GitHub Pages. To start from an empty crate instead, the
+book's chapter [Installation and your first
+app](https://dappr.dev/book/getting-started.html) goes through each file, and
+[How a Dappr app works](https://dappr.dev/book/how-it-works.html) explains what
 happens when the page loads.
 
 ## Text

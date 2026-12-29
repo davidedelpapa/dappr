@@ -2,6 +2,8 @@
 
 Every kind of text, each with a method and a macro, fixed or following an input, and the four notices.
 
+**[Try it live](https://dappr.dev/examples/text/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Dappr text examples: a title and muted subtitle, headings, a paragraph and a caption, and a text box holding &quot;Ada&quot; with lines that follow it" src="screenshot-light.png">

@@ -2,6 +2,8 @@
 
 A button, the count of its presses, and a callback that adds to the page.
 
+**[Try it live](https://dappr.dev/examples/button/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Dappr buttons: a &quot;Press me!&quot; button, the line &quot;Pressed 2 times&quot;, and the lines &quot;Press number 1&quot; and &quot;Press number 2&quot;" src="screenshot-light.png">

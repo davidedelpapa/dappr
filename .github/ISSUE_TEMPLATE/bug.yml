@@ -1,0 +1,33 @@
+name: Something is wrong
+description: A component misbehaves, a page breaks, the docs say something untrue
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: A screenshot helps when it is about how something looks.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The smallest app that shows it
+      description: Often a few lines in the app function are enough.
+      render: rust
+    validations:
+      required: true
+  - type: textarea
+    id: errors
+    attributes:
+      label: Errors
+      description: From the browser's console (F12), or from the compiler.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Of Dappr, of Rust (`rustc --version`), and the browser.
+      placeholder: Dappr 0.1.0, Rust 1.101, Firefox on Linux
+    validations:
+      required: true

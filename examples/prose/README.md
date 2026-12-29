@@ -2,6 +2,8 @@
 
 Write the words around your numbers: Markdown with math, equations that follow the inputs, and a live preview editor.
 
+**[Try it live](https://dappr.dev/examples/prose/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Markdown and LaTeX: a compound-interest report with an equation and a table, inputs for the sum, rate and years, and the formula filled in with the result" src="screenshot-light.png">

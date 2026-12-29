@@ -61,6 +61,24 @@ as `dappr-tabs-segmented`, set from Rust). Only CSS changes: in
 takes `--pico-primary-background` with `--pico-primary-inverse` text. Keep
 the same markup, roles and keyboard handling, so nothing else changes.
 
+## A lowest value for a chart's axis
+
+**What:** a way for a chart to say that its values never go below a number,
+usually 0, so that its axis does not either. Opt-in, some time after 0.1.0:
+the default stays as it is, since negative numbers are fine on some charts.
+
+**Why:** a chart whose values are all 0 gets an axis from -1 to 1. A crate
+published today shows it in Crate Pulse: weeks of 0 downloads, above an empty
+half that downloads can never reach.
+
+**Where:** `ticks` in `src/charts/scale.rs`. When every value is the same it
+widens the axis on both sides, by 1 when that value is 0. With a lowest value
+of 0, the axis would go from 0 to 1.
+
+**Form, still open:** a chainable method for the axis's lowest value would also
+suit data with a fixed range, such as percentages (with one for the highest).
+It only adds to the API, so any 0.1.x can have it.
+
 ## Fuzzy matching for suggestions
 
 **What:** a third way for `suggest` and `multiselect` to match what is

@@ -15,6 +15,25 @@ cargo install trunk
 
 That is all. There is no Node.js, no bundler and no JavaScript to write.
 
+## From the template
+
+The quickest start is the
+[starter template](https://github.com/davidedelpapa/dappr/tree/main/template): a
+small app over a CSV file, to swap for your own data, with a workflow that puts
+it online on GitHub Pages.
+[cargo-generate](https://cargo-generate.github.io/cargo-generate/) makes an app
+from it:
+
+```bash
+cargo install cargo-generate
+cargo generate davidedelpapa/dappr template --name my-dapp
+cd my-dapp
+trunk serve --open
+```
+
+Its `README.md` says how to put it online. The rest of this chapter makes an app
+by hand, one file at a time.
+
 ## A new app
 
 Create a library crate:

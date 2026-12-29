@@ -2,6 +2,8 @@
 
 Data that arrives while the app runs: fetched from a URL, or read from a file the user picks.
 
+**[Try it live](https://dappr.dev/examples/loading/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Loading data: a sidebar to choose a URL or a file, showing the URL box and a Fetch button, and the fetched table of bike-share numbers" src="screenshot-light.png">

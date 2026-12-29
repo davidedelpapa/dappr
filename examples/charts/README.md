@@ -2,6 +2,8 @@
 
 Line, area, bar, scatter and histogram charts, drawn in Rust as SVG, with a legend, a read-out that follows the pointer, and a "Show data" table.
 
+**[Try it live](https://dappr.dev/examples/charts/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Charts: a line chart of units sold per month in three regions, with the read-out open on August, above a stacked bar chart" src="screenshot-light.png">

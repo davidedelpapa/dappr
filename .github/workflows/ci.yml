@@ -124,6 +124,25 @@ jobs:
       - name: Compare the public API with the last release
         run: scripts/api-check.sh
 
+  # The starter template, made into an app the way a user does it, with the
+  # published Dappr.
+  template:
+    name: Starter template
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: trunk,cargo-generate
+
+      - name: Make an app and build it
+        run: scripts/template-check.sh
+
   # The oldest Rust Dappr supports, `rust-version` in Cargo.toml, with the
   # dependencies an app on that Rust would get: Cargo picks the newest
   # versions that still support it.
