@@ -3,7 +3,7 @@
 ## What you need
 
 A Dappr app is a Rust library compiled to WebAssembly and served as a web
-page. You need three things besides Rust itself:
+page. You need two things besides Rust itself:
 
 ```bash
 # The WebAssembly target for the Rust compiler
@@ -22,9 +22,10 @@ The quickest start is the
 small app over a CSV file, to swap for your own data, with a workflow that puts
 it online on GitHub Pages.
 [cargo-generate](https://cargo-generate.github.io/cargo-generate/) makes an app
-from it:
+from it. It needs a recent Rust, so update first:
 
 ```bash
+rustup update stable
 cargo install cargo-generate
 cargo generate davidedelpapa/dappr template --name my-dapp
 cd my-dapp

@@ -133,9 +133,10 @@
     <h2>Start your own</h2>
     <ol>
       <li>
-        <p>Once, install the WebAssembly target, Trunk, which builds the app and serves
-          it, and cargo-generate, which makes it from a template.</p>
-        <pre><code>rustup target add wasm32-unknown-unknown
+        <p>Once, update Rust, then install the WebAssembly target, Trunk, which builds
+          the app and serves it, and cargo-generate, which makes it from a template.</p>
+        <pre><code>rustup update stable
+rustup target add wasm32-unknown-unknown
 cargo install trunk cargo-generate</code></pre>
       </li>
       <li>
